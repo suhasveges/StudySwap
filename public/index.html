@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudySwap</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; color: #222; background: #fff; }
+    #status { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>StudySwap</h1>
+  <p>Coming soon.</p>
+  <p>Last updated: November 4, 2026</p>
+  <p id="status">Connecting to Firebase…</p>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+    import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAc7Pmxy6JuVfxQ6ksNTSyZStgy6Z481-0",
+      authDomain: "studyswap-d0cd1.firebaseapp.com",
+      projectId: "studyswap-d0cd1",
+      storageBucket: "studyswap-d0cd1.firebasestorage.app",
+      messagingSenderId: "803414050090",
+      appId: "1:803414050090:web:6982468bc17baaa03eca53",
+      measurementId: "G-Z80KDCR9Q9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = (await isSupported()) ? getAnalytics(app) : null;
+    document.getElementById("status").textContent =
+      "Firebase connected" + (analytics ? " (Analytics on)" : "");
+  </script>
+</body>
+</html>
