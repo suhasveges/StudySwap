@@ -67,6 +67,17 @@ Update this at the end of every work session, then commit it.
   - Tested in Firefox's engine (what Zen uses) on local and live: Settings link always visible at 6 sizes, through clicks and Back/Forward; every Settings tab shows; dark mode saves
   - If a browser ever shows an old page: Cmd + Shift + R once (copies saved before PR #9 could last up to an hour)
 
+- Settings refinement (2026-11-07, branch feat/settings-refine)
+  - Cleaner: one card per section with thin dividers, one small "Preview" pill per section instead of repeated banners and tags
+  - Quality of life: search settings (press /), Cmd/Ctrl+S saves, Esc cancels, "Saved just now" next to the title, dot on the category with unsaved changes, "Reset section", Undo on the saved message (Appearance/Accessibility)
+  - Profile, LinkedIn/Instagram style: cover band (graph paper / notebook / plain) with overlapping avatar, headline, avatar color picker (initials only, no photo uploads), topics as round bubbles (solid ring = can help, dashed = wants help), live preview with "View as: Classmate / Connection" that follows the Privacy choices
+  - Connections: Connected / Requests / Sent tabs with counts, search by name or course, cards with cover, shared courses, "how you know each other", mutual connections, Message + menu (Remove, Block, Report with confirm); requests with a ring around the avatar
+  - Notifications: "Allow notifications" master switch mutes the rest (important notices stay on)
+  - Password form folds away behind "Change password"; Help has a keyboard shortcuts list and a "why no profile photo" answer
+  - Keeps the teammate's sign-in work: auth guard on the page and the real Sign out button. Wording changed from "until sign-in is ready" to "not connected to your account yet"
+  - No follower counts, likes or scores (spec cuts gamification)
+  - Tested in Chrome and Firefox engines: every feature, every button gives feedback, 6 screen sizes x light/dark x normal/larger text with no sideways scroll, no text under 12px, no errors
+
 ## In progress
 - Settings preferences (theme, text size...) are still saved per browser (localStorage), not per account. Move them into the account to match the scope rule (separate task)
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
