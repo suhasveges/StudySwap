@@ -35,10 +35,6 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
           <span class="nav-label">Swap</span>
         </a>
-        <a class="nav-link" href="chat.html">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
-          <span class="nav-label">Chat</span>
-        </a>
         <a class="nav-link" href="connections.html" aria-current="page">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg>
           <span class="nav-label"><span class="nl-long">Connections</span><span class="nl-short">People</span></span>
@@ -71,7 +67,7 @@
         <header class="topbar reveal" style="--i:0">
           <div>
             <h1>Connections</h1>
-            <p class="topbar-sub">Classmates you study with. Only your connections can message you.</p>
+            <p class="topbar-sub">Your study partners and your chats, in one place. Only connections can message you.</p>
           </div>
           <div class="user-chip">
             <span class="avatar avatar--sm avatar--me" aria-hidden="true"></span>
@@ -79,37 +75,71 @@
           </div>
         </header>
 
-        <section class="card conn-page reveal" style="--i:1" aria-label="Your connections">
-          <div class="conn-toolbar">
-            <div class="seg conn-tabs" data-seg="cv" role="group" aria-label="Show">
-              <button class="seg-btn" type="button" data-silent aria-pressed="true" data-value="connected">Connected <span class="seg-count" id="count-connected">0</span></button>
-              <button class="seg-btn" type="button" data-silent aria-pressed="false" data-value="requests">Requests <span class="seg-count seg-count--new" id="count-requests">0</span></button>
-              <button class="seg-btn" type="button" data-silent aria-pressed="false" data-value="sent">Sent <span class="seg-count" id="count-sent">0</span></button>
-              <button class="seg-btn" type="button" data-silent aria-pressed="false" data-value="recommended">Recommended <span class="seg-count" id="count-recommended">0</span></button>
+        <!-- Two panes: the list (tabs + people) and the chat. Without a chat open, the list fills the page.
+             With a chat open: list on the left, chat on the right ("Hide list" gives the chat the whole width).
+             On phones the chat opens full screen with a Back button. Run by js/connections.js. -->
+        <div class="cx" id="cx">
+          <section class="card cx-list reveal" style="--i:1" aria-label="Your connections">
+            <div class="conn-toolbar">
+              <div class="seg conn-tabs" data-seg="cv" role="group" aria-label="Show">
+                <button class="seg-btn" type="button" data-silent aria-pressed="true" data-value="connected">Connected <span class="seg-count" id="count-connected">0</span></button>
+                <button class="seg-btn" type="button" data-silent aria-pressed="false" data-value="requests">Requests <span class="seg-count seg-count--new" id="count-requests">0</span></button>
+                <button class="seg-btn" type="button" data-silent aria-pressed="false" data-value="sent">Sent <span class="seg-count" id="count-sent">0</span></button>
+                <button class="seg-btn" type="button" data-silent aria-pressed="false" data-value="recommended">Recommended <span class="seg-count" id="count-recommended">0</span></button>
+              </div>
+              <div class="conn-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <label class="sr-only" for="conn-q">Search by name or topic</label>
+                <input class="input input--sm" id="conn-q" type="search" placeholder="Search by name or topic  ( / )" autocomplete="off">
+              </div>
             </div>
-            <div class="conn-search">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <label class="sr-only" for="conn-q">Search by name or topic</label>
-              <input class="input input--sm" id="conn-q" type="search" placeholder="Search by name or topic" autocomplete="off">
-            </div>
-          </div>
 
-          <div class="conn-view" data-view="connected">
-            <ul class="conn-grid" id="conn-connected" aria-live="polite"><li class="empty-note">Loading…</li></ul>
-          </div>
-          <div class="conn-view" data-view="requests" hidden>
-            <ul class="req-list" id="conn-requests" aria-live="polite"></ul>
-          </div>
-          <div class="conn-view" data-view="sent" hidden>
-            <ul class="req-list" id="conn-sent" aria-live="polite"></ul>
-          </div>
-          <div class="conn-view" data-view="recommended" hidden>
-            <p class="card-note conn-why-note">Mutual swaps at your school: you can help them, and they can help you. Each card says why.</p>
-            <ul class="conn-grid" id="conn-recommended" aria-live="polite"></ul>
-          </div>
-          <p class="empty-note conn-empty" id="conn-empty" role="status" hidden></p>
-          <p class="field-hint conn-note" id="conn-note">Removing someone ends your chat with them. They aren’t told, and you can connect again later.</p>
-        </section>
+            <div class="conn-view" data-view="connected">
+              <ul class="pgrid" id="conn-connected" aria-live="polite"><li class="empty-note">Loading…</li></ul>
+            </div>
+            <div class="conn-view" data-view="requests" hidden>
+              <ul class="pgrid" id="conn-requests" aria-live="polite"></ul>
+            </div>
+            <div class="conn-view" data-view="sent" hidden>
+              <ul class="pgrid" id="conn-sent" aria-live="polite"></ul>
+            </div>
+            <div class="conn-view" data-view="recommended" hidden>
+              <p class="card-note conn-why-note">Mutual swaps at your school: you can help them, and they can help you. Each card says why.</p>
+              <ul class="pgrid" id="conn-recommended" aria-live="polite"></ul>
+            </div>
+            <p class="empty-note conn-empty" id="conn-empty" role="status" hidden></p>
+          </section>
+
+          <section class="card thread cx-chat" id="cx-chat" aria-labelledby="thread-title" hidden>
+            <div class="thread-head">
+              <div class="person">
+                <button class="icon-btn cx-back" type="button" data-silent id="cx-back" aria-label="Back to connections"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+                <a class="person-link" id="thread-avatar-link" href="profile.html"><span class="avatar" id="thread-avatar" aria-hidden="true"></span></a>
+                <div class="cx-who">
+                  <h2 class="person-name" id="thread-title">Chat</h2>
+                  <p class="person-sub" id="thread-sub"></p>
+                </div>
+              </div>
+              <div class="cx-tools">
+                <button class="btn btn--ghost cx-toggle" type="button" data-silent id="cx-toggle" aria-pressed="false" aria-controls="cx">Hide list</button>
+                <a class="report" id="thread-profile" href="profile.html">Profile</a>
+                <button class="report" type="button" data-silent id="thread-report">Report</button>
+                <button class="report" type="button" data-silent id="thread-block">Block</button>
+                <button class="icon-btn" type="button" data-silent id="cx-close" aria-label="Close chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              </div>
+            </div>
+
+            <div class="messages" id="messages" role="log" aria-live="polite" aria-labelledby="thread-title"></div>
+            <button class="btn btn--primary btn--sm cx-jump" type="button" data-silent id="cx-jump" hidden>New messages ↓</button>
+
+            <form class="composer" id="composer" novalidate>
+              <label class="sr-only" for="message" id="message-label">Message</label>
+              <textarea class="textarea" id="message" maxlength="1000" rows="1" placeholder="Write a message…"></textarea>
+              <button class="btn btn--primary" type="submit" id="send-btn" data-silent>Send</button>
+            </form>
+            <p class="composer-note"><span>Enter sends, Shift + Enter adds a line. Text and links only. Be kind, and never share your phone number or address.</span> <span class="cx-count" id="cx-count" hidden></span></p>
+          </section>
+        </div>
 
         <p class="draft-note draft-note--page">Be kind, and report anything that feels wrong.</p>
       </div>

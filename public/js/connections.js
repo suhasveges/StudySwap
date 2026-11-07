@@ -1,8 +1,14 @@
-// Connections page: Connected / Requests / Sent / Recommended, live from Firestore.
-//   Recommended = mutual swaps at your school (same rules as Home): you can help them
-//   AND they can help you. People you're already connected with (or asked) aren't repeated.
+// Connections page: your people AND your chats.
+//   Tabs: Connected / Requests / Sent / Recommended (+ search, press "/" to jump there).
+//   Recommended = mutual swaps at your school (same rules as Home), minus people you already
+//   have a connection or request with.
+//   Chat opens next to the list (connections.html?c=<connection id>). "Hide list" gives the chat
+//   the whole width (remembered on this device). On phones the chat is full screen with Back.
 // Every name opens that person's profile (profile.html?u=...).
-import { watchConnections, answerConnection, removeConnection, requestConnection, loadBlocks, otherOf } from './social.js';
+import {
+  watchConnections, answerConnection, removeConnection, requestConnection, loadBlocks, otherOf,
+  watchMessages, sendMessage
+} from './social.js';
 import { loadMine } from './profile-data.js';
 import {
   loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, findSwaps, swapReason, uniqueTopics, isSwap, LEVELS
@@ -15,97 +21,106 @@ const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
 const name = (c) => c.firstName + (c.lastInitial ? ' ' + c.lastInitial + '.' : '');
 const initials = (c) => ((c.firstName || '?').charAt(0) + (c.lastInitial || '')).toUpperCase();
 const profileUrl = (uid) => 'profile.html?u=' + encodeURIComponent(uid);
+const ms = (ts) => (ts && ts.toMillis ? ts.toMillis() : Date.now());
+const store = {   // small per-device conveniences (list hidden, unsent drafts); never required
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+};
 const MENU_DOTS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+const phone = window.matchMedia('(max-width: 767px)');
 
 let me = null, mine = null, conns = [], hidden = new Set(), classmates = new Map(), recs = [];
 let view = ['connected', 'requests', 'sent', 'recommended'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'connected';
+let chatId = new URLSearchParams(location.search).get('c'), stopMessages = null, sending = false, firstLoad = true;
 
-function cardFor(c) {
-  const uid = otherOf(c, me.uid);
-  return { uid, ...(c.cards && c.cards[uid]) };
-}
-const coverOf = (uid) => (classmates.get(uid) && classmates.get(uid).cover) || 'graph';
+const cardFor = (c) => { const uid = otherOf(c, me.uid); return { uid, ...(c.cards && c.cards[uid]) }; };
 const levelOf = (uid) => (classmates.get(uid) && LEVELS[classmates.get(uid).level]) || '';
 
-function personBlock(p, cls = '') {
-  return `<a class="person-link" href="${profileUrl(p.uid)}">
-      <span class="conn-avatar ${cls} av-${esc(p.avatarColor || 'blue')}" aria-hidden="true">${esc(initials(p))}</span>
-    </a>`;
+// ---------- The list ----------
+function personCard(p, { search, sub, extra = '', actions, active = false, ring = false }) {
+  return `<li class="pcard${active ? ' is-active' : ''}" data-search="${esc(search.toLowerCase())}">
+    <a class="pcard-av person-link${ring ? ' ring-av' : ''}" href="${profileUrl(p.uid)}" tabindex="-1" aria-hidden="true">
+      <span class="conn-avatar conn-avatar--sm av-${esc(p.avatarColor || 'blue')}">${esc(initials(p))}</span>
+    </a>
+    <div class="pcard-main">
+      <a class="pcard-name person-link" href="${profileUrl(p.uid)}">${esc(name(p))}</a>
+      ${sub ? `<p class="pcard-sub">${sub}</p>` : ''}
+      ${extra}
+    </div>
+    <div class="pcard-actions">${actions}</div>
+  </li>`;
+}
+function moreMenu(c, p) {
+  return `<div class="menu-wrap">
+    <button class="icon-btn" type="button" data-silent aria-haspopup="menu" aria-expanded="false" aria-label="More options for ${esc(name(p))}" data-cmenu>${MENU_DOTS}</button>
+    <div class="menu" role="menu" aria-label="Options for ${esc(name(p))}" hidden>
+      <a class="menu-item" role="menuitem" href="${profileUrl(p.uid)}">View profile</a>
+      <button class="menu-item" role="menuitem" type="button" data-silent data-do="remove" data-id="${esc(c.id)}">Remove connection</button>
+      <button class="menu-item" role="menuitem" type="button" data-silent data-do="block" data-id="${esc(c.id)}">Block</button>
+      <button class="menu-item menu-item--danger" role="menuitem" type="button" data-silent data-do="report" data-id="${esc(c.id)}">Report</button>
+    </div>
+  </div>`;
+}
+
+function lists() {
+  const visible = conns.filter((c) => !hidden.has(otherOf(c, me.uid)));
+  return {
+    connected: visible.filter((c) => c.status === 'accepted').sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt)),
+    incoming: visible.filter((c) => c.status === 'pending' && c.addressee === me.uid),
+    sent: visible.filter((c) => c.status !== 'accepted' && c.requester === me.uid)   // declined still looks "sent" (they aren't told)
+  };
 }
 
 function render() {
-  const visible = conns.filter((c) => !hidden.has(otherOf(c, me.uid)));
-  const connected = visible.filter((c) => c.status === 'accepted');
-  const incoming = visible.filter((c) => c.status === 'pending' && c.addressee === me.uid);
-  const sent = visible.filter((c) => c.status !== 'accepted' && c.requester === me.uid);   // declined still looks "sent" (they aren't told)
+  const { connected, incoming, sent } = lists();
 
   $('conn-connected').innerHTML = connected.map((c) => {
     const p = cardFor(c);
-    return `<li class="conn-card" data-search="${esc((name(p) + ' ' + (c.topic || '')).toLowerCase())}">
-      <div class="conn-cover" data-cover="${esc(coverOf(p.uid))}"></div>
-      ${personBlock(p)}
-      <a class="conn-name person-link" href="${profileUrl(p.uid)}">${esc(name(p))}</a>
-      ${c.topic ? `<p class="conn-why">Connected about <strong>${esc(c.topic)}</strong></p>` : '<p class="conn-why">Study partner</p>'}
-      <div class="conn-actions">
-        <a class="btn btn--primary btn--sm" href="chat.html?c=${encodeURIComponent(c.id)}">Message</a>
-        <a class="btn btn--ghost" href="${profileUrl(p.uid)}">Profile</a>
-        <div class="menu-wrap">
-          <button class="icon-btn" type="button" data-silent aria-haspopup="menu" aria-expanded="false" aria-label="More options for ${esc(name(p))}" data-cmenu>${MENU_DOTS}</button>
-          <div class="menu" role="menu" aria-label="Options for ${esc(name(p))}" hidden>
-            <button class="menu-item" role="menuitem" type="button" data-silent data-do="remove" data-id="${esc(c.id)}">Remove connection</button>
-            <button class="menu-item" role="menuitem" type="button" data-silent data-do="block" data-id="${esc(c.id)}">Block</button>
-            <button class="menu-item menu-item--danger" role="menuitem" type="button" data-silent data-do="report" data-id="${esc(c.id)}">Report</button>
-          </div>
-        </div>
-      </div>
-    </li>`;
+    const active = c.id === chatId;
+    return personCard(p, {
+      search: name(p) + ' ' + (c.topic || ''),
+      sub: c.topic ? `About <strong>${esc(c.topic)}</strong>` : 'Study partner',
+      active,
+      actions: `<button class="btn ${active ? 'btn--secondary' : 'btn--primary'} btn--sm" type="button" data-silent data-chat="${esc(c.id)}"${active ? ' aria-current="true"' : ''}>${active ? 'Chatting' : 'Message'}</button>${moreMenu(c, p)}`
+    });
   }).join('');
 
-  const row = (c, text, actions, ring) => {
+  $('conn-requests').innerHTML = incoming.map((c) => {
     const p = cardFor(c);
-    return `<li class="req-row" data-search="${esc((name(p) + ' ' + (c.topic || '')).toLowerCase())}">
-      ${ring ? `<span class="ring-av">${personBlock(p, 'conn-avatar--sm')}</span>` : personBlock(p, 'conn-avatar--sm')}
-      <div class="req-row-text">
-        <p>${text(`<a class="person-link" href="${profileUrl(p.uid)}"><strong>${esc(name(p))}</strong></a>`)}</p>
-        ${c.topic ? `<p class="person-sub">About ${esc(c.topic)}</p>` : ''}
-      </div>
-      ${actions}
-    </li>`;
-  };
-  $('conn-requests').innerHTML = incoming.map((c) => row(c, (n) => `${n} wants to study together`, `
-      <div class="row row--tight">
-        <button class="btn btn--primary btn--sm" type="button" data-silent data-do="accept" data-id="${esc(c.id)}">Accept</button>
-        <button class="btn btn--ghost" type="button" data-silent data-do="decline" data-id="${esc(c.id)}">Decline</button>
-      </div>`, true)).join('');
-  $('conn-sent').innerHTML = sent.map((c) => row(c, (n) => `You asked ${n} to study together`,
-    `<button class="btn btn--ghost" type="button" data-silent data-do="cancel" data-id="${esc(c.id)}">Cancel request</button>`)).join('');
+    return personCard(p, {
+      search: name(p) + ' ' + (c.topic || ''), ring: true,
+      sub: 'Wants to study together' + (c.topic ? ` · about <strong>${esc(c.topic)}</strong>` : ''),
+      actions: `<button class="btn btn--primary btn--sm" type="button" data-silent data-do="accept" data-id="${esc(c.id)}">Accept</button>
+        <button class="btn btn--ghost" type="button" data-silent data-do="decline" data-id="${esc(c.id)}">Decline</button>`
+    });
+  }).join('');
 
-  // Recommended: mutual swaps, minus anyone you already have a connection (or request) with
+  $('conn-sent').innerHTML = sent.map((c) => {
+    const p = cardFor(c);
+    return personCard(p, {
+      search: name(p) + ' ' + (c.topic || ''),
+      sub: 'Waiting for them to accept' + (c.topic ? ` · about <strong>${esc(c.topic)}</strong>` : ''),
+      actions: `<button class="btn btn--ghost" type="button" data-silent data-do="cancel" data-id="${esc(c.id)}">Cancel request</button>`
+    });
+  }).join('');
+
   const taken = new Set(conns.map((c) => otherOf(c, me.uid)));
   const shownRecs = recs.filter((m) => !taken.has(m.uid) && !hidden.has(m.uid));
-  $('conn-recommended').innerHTML = shownRecs.map((m) => `
-    <li class="conn-card conn-card--rec" data-search="${esc((name(m) + ' ' + m.give.need + ' ' + m.get.need).toLowerCase())}">
-      <div class="conn-cover" data-cover="${esc(coverOf(m.uid))}"></div>
-      ${personBlock(m)}
-      <a class="conn-name person-link" href="${profileUrl(m.uid)}">${esc(name(m))}</a>
-      <p class="conn-level">${esc(LEVELS[m.level] || levelOf(m.uid))}</p>
-      <p class="conn-swap"><span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span></p>
-      <p class="conn-why">${esc(swapReason(m))}</p>
-      <div class="conn-actions">
-        <button class="btn btn--primary btn--sm" type="button" data-silent data-connect="${esc(m.uid)}">Connect</button>
-        <a class="btn btn--ghost" href="${profileUrl(m.uid)}">Profile</a>
-      </div>
-    </li>`).join('');
+  $('conn-recommended').innerHTML = shownRecs.map((m) => personCard(m, {
+    search: name(m) + ' ' + m.give.need + ' ' + m.get.need,
+    sub: `<span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span> ${esc(LEVELS[m.level] || levelOf(m.uid))}`,
+    extra: `<p class="pcard-why">${esc(swapReason(m))}</p>`,
+    actions: `<button class="btn btn--primary btn--sm" type="button" data-silent data-connect="${esc(m.uid)}">Connect</button>`
+  })).join('');
 
   $('count-connected').textContent = connected.length;
   $('count-requests').textContent = incoming.length;
-  document.querySelectorAll('[data-conn-badge]').forEach((b) => { b.hidden = !incoming.length; b.textContent = incoming.length > 9 ? '9+' : incoming.length; });
   $('count-sent').textContent = sent.length;
   $('count-recommended').textContent = shownRecs.length;
+  document.querySelectorAll('[data-conn-badge]').forEach((b) => { b.hidden = !incoming.length; b.textContent = incoming.length > 9 ? '9+' : incoming.length; });
   filter();
 }
 
-// Tabs + search
 function filter() {
   const q = $('conn-q').value.trim().toLowerCase();
   let shown = 0;
@@ -119,7 +134,6 @@ function filter() {
       if (match) shown++;
     });
   });
-  $('conn-note').hidden = view !== 'connected' || !shown;
   $('conn-empty').hidden = shown > 0;
   $('conn-empty').innerHTML = q ? `No one matches “${esc($('conn-q').value.trim())}”. Try a name or a topic.` : {
     connected: 'No connections yet. Check <strong>Recommended</strong> for classmates you can swap with.',
@@ -130,25 +144,192 @@ function filter() {
       : 'No new mutual swaps right now. Check back when more classmates join or post swaps.'
   }[view];
 }
+
 function setView(v) {
   view = v;
   document.querySelectorAll('.conn-tabs .seg-btn').forEach((b) => {
     if (b.dataset.value === v && b.getAttribute('aria-pressed') !== 'true') b.click();   // ui.js slides the pill
   });
-  // phones: slide the tab row so the chosen tab is in view (after the page has drawn)
-  requestAnimationFrame(() => {
+  requestAnimationFrame(() => {   // phones: slide the tab row so the chosen tab is in view
     const tabs = document.querySelector('.conn-tabs');
     const b = tabs.querySelector(`[data-value="${v}"]`);
     if (b.offsetLeft + b.offsetWidth > tabs.scrollLeft + tabs.clientWidth || b.offsetLeft < tabs.scrollLeft) tabs.scrollLeft = b.offsetLeft - 8;
   });
-  history.replaceState(null, '', v === 'connected' ? location.pathname : '#' + v);
+  updateUrl();
   closeMenus();
   filter();
 }
 document.querySelectorAll('.conn-tabs .seg-btn').forEach((b) => b.addEventListener('click', () => { if (view !== b.dataset.value) setView(b.dataset.value); }));
 $('conn-q').addEventListener('input', filter);
+$('conn-q').addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('conn-q').value) { e.stopPropagation(); $('conn-q').value = ''; filter(); } });
 
-// "⋯" menus
+function updateUrl() {
+  const q = chatId ? '?c=' + encodeURIComponent(chatId) : '';
+  history.replaceState(null, '', location.pathname + q + (view === 'connected' ? '' : '#' + view));
+}
+
+// ---------- Chat ----------
+const msgBox = $('messages'), input = $('message'), sendBtn = $('send-btn');
+const timeFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+const dayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+function dayLabel(t) {
+  const d = new Date(t), today = new Date(), y = new Date();
+  y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return dayFmt.format(d);
+}
+// Links in messages become clickable (http/https only, open in a new tab). Everything else stays plain text.
+function linkify(text) {
+  return esc(text).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer nofollow">${url}</a>`);
+}
+const nearBottom = () => msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 80;
+
+function renderMessages(list, other) {
+  const stick = nearBottom() || firstLoad;
+  const before = msgBox.querySelectorAll('.msg').length;
+  let html = '', lastDay = '';
+  if (!list.length) html = `<p class="empty-note chat-empty">You and ${esc(name(other))} are connected. Say hi and share what you’re working on.</p>`;
+  list.forEach((m, i) => {
+    const t = ms(m.sentAt);
+    const day = dayLabel(t);
+    if (day !== lastDay) { html += `<p class="day">${day}</p>`; lastDay = day; }
+    const mineMsg = m.from === me.uid;
+    html += `<p class="msg ${mineMsg ? 'msg--me' : 'msg--them'}">${linkify(m.text)}</p>`;
+    const next = list[i + 1];
+    if (!next || next.from !== m.from || ms(next.sentAt) - t > 5 * 60000) {
+      html += `<p class="msg-time${mineMsg ? ' msg-time--me' : ''}">${mineMsg ? 'You, ' : ''}${timeFmt.format(new Date(t))}</p>`;
+    }
+  });
+  msgBox.innerHTML = html;
+  if (stick) { msgBox.scrollTop = msgBox.scrollHeight; $('cx-jump').hidden = true; }
+  else if (list.length > before && before > 0) $('cx-jump').hidden = false;   // new message while you were reading older ones
+  firstLoad = false;
+}
+msgBox.addEventListener('scroll', () => { if (nearBottom()) $('cx-jump').hidden = true; });
+$('cx-jump').addEventListener('click', () => { msgBox.scrollTo({ top: msgBox.scrollHeight, behavior: 'smooth' }); $('cx-jump').hidden = true; input.focus(); });
+
+function setLayout() {
+  const open = !!chatId && !$('cx-chat').hidden;
+  const listHidden = open && (phone.matches || store.get('studyswap-cx-list') === 'hidden');
+  $('cx').classList.toggle('is-chatting', open);
+  $('cx').classList.toggle('list-hidden', listHidden);
+  document.body.classList.toggle('cx-chatting', open);   // phones hide the page title while chatting
+  document.querySelector('.cx-list').hidden = listHidden;
+  $('cx-toggle').textContent = listHidden ? 'Show list' : 'Hide list';
+  $('cx-toggle').setAttribute('aria-pressed', String(listHidden));
+}
+
+function closeChat(focusBack) {
+  saveDraft();
+  if (stopMessages) { stopMessages(); stopMessages = null; }
+  const was = chatId;
+  chatId = null;
+  $('cx-chat').hidden = true;
+  setLayout();
+  updateUrl();
+  render();
+  if (focusBack && was) { const b = document.querySelector(`[data-chat="${CSS.escape(was)}"]`); if (b) b.focus(); }
+}
+
+function openChat(id, focus) {
+  const c = conns.find((x) => x.id === id && x.status === 'accepted');
+  if (!c || hidden.has(otherOf(c, me.uid))) { if (chatId) closeChat(false); return; }
+  saveDraft();
+  if (stopMessages) { stopMessages(); stopMessages = null; }
+  chatId = id;
+  firstLoad = true;
+  const p = cardFor(c);
+  $('cx-chat').hidden = false;
+  $('thread-title').innerHTML = `<a class="person-link" href="${profileUrl(p.uid)}">${esc(name(p))}</a>`;
+  $('thread-sub').textContent = c.topic ? 'Studying ' + c.topic : 'Study partner';
+  $('thread-avatar').className = 'avatar av-' + (p.avatarColor || 'blue');
+  $('thread-avatar').textContent = initials(p);
+  $('thread-avatar-link').href = profileUrl(p.uid);
+  $('thread-profile').href = profileUrl(p.uid);
+  $('message-label').textContent = 'Message ' + name(p);
+  input.value = store.get('studyswap-draft:' + id) || '';
+  growInput();
+  $('cx-jump').hidden = true;
+  msgBox.innerHTML = '<p class="empty-note chat-empty">Loading messages…</p>';
+  stopMessages = watchMessages(id, c.createdAt, (list) => renderMessages(list, p), (err) => {
+    console.error(err);
+    msgBox.innerHTML = '<p class="empty-note chat-empty">Couldn’t load messages. Check your connection and reload.</p>';
+  });
+  setLayout();
+  updateUrl();
+  render();
+  if (focus) input.focus();
+}
+
+// The message box grows with what you type (up to about 6 lines), so there's no scrollbar for short messages.
+function growInput() {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight + 2, 160) + 'px';
+  input.style.overflowY = input.scrollHeight > 158 ? 'auto' : 'hidden';
+  const n = input.value.length;
+  $('cx-count').hidden = n < 800;
+  $('cx-count').textContent = `${n} / 1000`;
+  sendBtn.disabled = !input.value.trim() || sending;
+}
+function saveDraft() { if (chatId) store.set('studyswap-draft:' + chatId, input.value); }
+input.addEventListener('input', () => { growInput(); saveDraft(); });
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('composer').requestSubmit(); }
+});
+$('composer').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text || !chatId || sending) return;
+  sending = true;
+  sendBtn.disabled = true;
+  try {
+    await sendMessage(chatId, me.uid, text);
+    input.value = '';
+    store.set('studyswap-draft:' + chatId, '');
+    msgBox.scrollTop = msgBox.scrollHeight;
+  } catch (err) {
+    console.error(err);
+    toast('Couldn’t send. Check your internet connection, or this chat may have ended.', 'error');
+  } finally {
+    sending = false;
+    growInput();
+    input.focus();
+  }
+});
+
+$('cx-close').addEventListener('click', () => closeChat(true));
+$('cx-back').addEventListener('click', () => closeChat(true));
+$('cx-toggle').addEventListener('click', () => {
+  store.set('studyswap-cx-list', $('cx').classList.contains('list-hidden') ? '' : 'hidden');
+  setLayout();
+});
+if (phone.addEventListener) phone.addEventListener('change', setLayout);
+const current = () => { const c = conns.find((x) => x.id === chatId); return c ? { c, p: cardFor(c) } : null; };
+$('thread-report').addEventListener('click', (e) => {
+  const x = current();
+  if (x) openReport(me, { uid: x.p.uid, type: 'user', id: x.c.id, card: x.p }, name(x.p), e.currentTarget);
+});
+$('thread-block').addEventListener('click', async (e) => {
+  const x = current();
+  if (x) await confirmBlock(me, x.p, name(x.p), e.currentTarget);
+});
+
+// Keyboard: "/" jumps to search, Esc closes the chat (when you're not typing and no menu or pop-up is open)
+document.addEventListener('keydown', (e) => {
+  const el = document.activeElement;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable;
+  const popup = document.querySelector('dialog[open]') || document.querySelector('[data-cmenu][aria-expanded="true"]');
+  if (e.key === '/' && !typing && !popup) {
+    e.preventDefault();
+    if ($('cx').classList.contains('list-hidden')) { if (phone.matches) closeChat(false); else { store.set('studyswap-cx-list', ''); setLayout(); } }
+    $('conn-q').focus();
+  } else if (e.key === 'Escape' && !typing && chatId && !popup) {
+    closeChat(true);
+  }
+});
+
+// ---------- "⋯" menus ----------
 function closeMenus() {
   document.querySelectorAll('[data-cmenu][aria-expanded="true"]').forEach((b) => { b.setAttribute('aria-expanded', 'false'); b.nextElementSibling.hidden = true; });
 }
@@ -170,12 +351,15 @@ document.addEventListener('keydown', (e) => {
   const i = items.indexOf(document.activeElement);
   if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-  else if (e.key === 'Escape') { e.preventDefault(); const t = menu.previousElementSibling; closeMenus(); t.focus(); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const t = menu.previousElementSibling; closeMenus(); t.focus(); }
   else if (e.key === 'Tab') closeMenus();
 }, true);
 
-// Actions
+// ---------- Actions ----------
 document.addEventListener('click', async (e) => {
+  const chatBtn = e.target.closest('[data-chat]');
+  if (chatBtn) { openChat(chatBtn.dataset.chat, true); return; }
+
   const connectBtn = e.target.closest('[data-connect]');
   if (connectBtn && me && !connectBtn.disabled) {
     const m = recs.find((x) => x.uid === connectBtn.dataset.connect);
@@ -205,7 +389,11 @@ document.addEventListener('click', async (e) => {
     if (btn.dataset.do === 'accept' || btn.dataset.do === 'decline') {
       btn.disabled = true;
       await answerConnection(c.id, btn.dataset.do === 'accept');
-      toast(btn.dataset.do === 'accept' ? `You’re connected with ${who}. Say hi in Chat.` : 'Request declined. They aren’t told.', 'success');
+      if (btn.dataset.do === 'accept') {
+        toast(`You’re connected with ${who}. Say hi!`, 'success');
+        setView('connected');
+        setTimeout(() => openChat(c.id, true), 50);   // straight into the chat
+      } else toast('Request declined. They aren’t told.', 'success');
     } else if (btn.dataset.do === 'cancel') {
       btn.disabled = true;
       await removeConnection(c.id);
@@ -225,8 +413,14 @@ document.addEventListener('click', async (e) => {
     toast('That didn’t work. Check your internet connection and try again.', 'error');
   }
 });
-document.addEventListener('studyswap:blocked', (e) => { hidden.add(e.detail.uid); render(); });
+document.addEventListener('studyswap:blocked', (e) => {
+  hidden.add(e.detail.uid);
+  const x = current();
+  if (x && x.p.uid === e.detail.uid) closeChat(false);
+  render();
+});
 
+// ---------- Start ----------
 async function loadRecommended() {
   const [d, posts, profiles, wants] = await Promise.all([
     loadMine(me.uid),
@@ -249,9 +443,19 @@ async function start(detail) {
   if (me) return;
   me = detail;
   setView(view);
+  growInput();
   try { hidden = (await loadBlocks(me.uid)).hidden; } catch (err) { console.error(err); }
   try { await loadRecommended(); } catch (err) { console.error('Could not load recommendations', err); }
-  watchConnections(me.uid, (list) => { conns = list; render(); }, (err) => {
+  watchConnections(me.uid, (list) => {
+    conns = list;
+    const live = chatId && conns.some((c) => c.id === chatId && c.status === 'accepted' && !hidden.has(otherOf(c, me.uid)));
+    if (chatId && live && !stopMessages) openChat(chatId, false);   // opened from a link (?c=...)
+    else if (chatId && !live) {
+      const wasOpen = !!stopMessages;
+      closeChat(false);                                              // removed or blocked meanwhile
+      if (wasOpen) toast('That chat has ended.', 'info');
+    } else render();
+  }, (err) => {
     console.error(err);
     $('conn-connected').innerHTML = '<li class="empty-note">Couldn’t load your connections. Check your connection and reload.</li>';
   });

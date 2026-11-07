@@ -177,7 +177,7 @@ $('ask-helpers').addEventListener('click', async (e) => {
       { uid: m.uid, firstName: m.firstName, lastInitial: m.lastInitial, avatarColor: m.avatarColor }, `Swap: ${m.get.need} / ${m.give.need}`);
     if (res.sent) { btn.textContent = 'Requested'; toast(`Swap request sent to ${shortName(m)}. When they accept, you can chat.`, 'success'); return; }
     btn.disabled = false;
-    toast(res.already === 'accepted' ? `You’re already connected with ${shortName(m)}. Find them in Chat.` : `There’s already a request between you and ${shortName(m)}.`, 'info');
+    toast(res.already === 'accepted' ? `You’re already connected with ${shortName(m)}. Find them in Connections.` : `There’s already a request between you and ${shortName(m)}.`, 'info');
   } catch (err) {
     console.error(err);
     btn.disabled = false;
