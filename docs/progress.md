@@ -41,6 +41,10 @@ Update this at the end of every work session, then commit it.
   - Fixed: on short or zoomed-in windows the bottom of the sidebar got cut off; the draft note now moves into the page and the sidebar scrolls if needed
   - "Settings disappeared on Ask for help" was the browser's old 1-hour saved copy (fixed by PR #9); the live page has the link
 
+- Smoother clicks (2026-11-07, branch fix/smooth-nav): removed the page-to-page cross-fade. In Chrome it held the old page and snapshotted the whole screen on every click, which felt laggy on big displays (Zen/Firefox never ran it, so it felt fine there). Card entrance animation shortened (380ms, smaller stagger)
+  - Tested in Firefox's engine (what Zen uses) on local and live: Settings link always visible at 6 sizes, through clicks and Back/Forward; every Settings tab shows; dark mode saves
+  - If a browser ever shows an old page: Cmd + Shift + R once (copies saved before PR #9 could last up to an hour)
+
 ## In progress
 - Settings merged (PR #8) and deployed. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
 - Full reference: docs/project-overview.md
