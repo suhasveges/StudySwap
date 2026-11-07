@@ -5,7 +5,9 @@
 // Once in, the sample "Alex M." placeholders (header, sidebar, profile cards,
 // Settings > Account) become your real name, email, school and level.
 // Your display settings (theme, text size...) are saved in your account at
-// prefs/{your user id}, so they follow you to any device.
+// prefs/{your user id}, and everything else from Settings (name, bio, topics,
+// privacy, notifications) at settings/{your user id}, so they follow you to any device.
+// Settings saves automatically (js/settings.js uses window.StudySwapAccount).
 // Any button with data-sign-out signs you out (and resets this device's settings).
 // If you haven't accepted the current Terms of Service yet (e.g. your account is
 // older than the terms), a popup asks you to accept them before you can continue.
@@ -16,7 +18,7 @@ import { TERMS_VERSION } from './terms.js';
 
 const Prefs = window.StudySwapPrefs;   // from js/prefs.js
 
-// Load this account's settings onto this device. If the account has none yet,
+// Load this account's display settings onto this device. If the account has none yet,
 // keep what's on this device and save it to the account (first time only).
 async function syncPrefs(uid) {
   if (!Prefs) return;
@@ -25,7 +27,7 @@ async function syncPrefs(uid) {
     const snap = await getDoc(ref);
     if (snap.exists()) {
       const { updatedAt, ...saved } = snap.data();
-      Prefs.save(saved, true);
+      Prefs.save(saved);
       Prefs.apply(saved);
     } else if (Prefs.hasLocal()) {
       await setDoc(ref, { ...Prefs.read(), updatedAt: serverTimestamp() });
@@ -33,11 +35,29 @@ async function syncPrefs(uid) {
   } catch (e) {
     console.error('Could not load your settings', e);
   }
-  // From now on, every Save in Settings also goes to the account.
-  document.addEventListener('studyswap:prefs-saved', (e) => {
-    setDoc(ref, { ...e.detail, updatedAt: serverTimestamp() })
-      .catch((err) => console.error('Could not save your settings to your account', err));
-  });
+}
+
+// Everything else from Settings (name classmates see, bio, topics, privacy,
+// notifications) lives at settings/{your user id}. Returns {} if nothing saved yet.
+async function loadSettings(uid) {
+  try {
+    const snap = await getDoc(doc(db, 'settings', uid));
+    if (!snap.exists()) return {};
+    const { updatedAt, ...saved } = snap.data();
+    return saved;
+  } catch (e) {
+    console.error('Could not load your saved settings', e);
+    return null;   // null = couldn't reach the database (different from "nothing saved")
+  }
+}
+
+// Used by js/settings.js to save automatically. Each returns a promise
+// that finishes when the account has the change (or fails if it couldn't).
+function shareSaving(uid) {
+  window.StudySwapAccount = {
+    savePrefs: (prefs) => setDoc(doc(db, 'prefs', uid), { ...prefs, updatedAt: serverTimestamp() }),
+    saveSettings: (data) => setDoc(doc(db, 'settings', uid), { ...data, updatedAt: serverTimestamp() })
+  };
 }
 
 const LEVELS = { middle: 'Middle school', high: 'High school', college: 'College' };
@@ -46,11 +66,14 @@ function setText(selector, text) {
   document.querySelectorAll(selector).forEach((el) => { el.textContent = text; });
 }
 
-function showMe(profile, user) {
+function showMe(profile, user, settings) {
   const first = profile.firstName;
   const last = profile.lastName || '';
-  const short = last ? `${first} ${last[0].toUpperCase()}.` : first;   // "Sam K."
-  const initials = (first[0] + (last[0] || '')).toUpperCase();
+  const fromProfile = last ? `${first} ${last[0].toUpperCase()}.` : first;   // "Sam K."
+  // The "Name classmates see" from Settings wins, if they set one.
+  const short = (settings && settings.displayName) || fromProfile;
+  const words = short.split(/\s+/).filter(Boolean);
+  const initials = words.map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   const level = LEVELS[profile.level] || '';
   setText('.me-name, .user-name, #pc-name, #profile-name, #pv-name, [data-me-name]', short);
@@ -66,8 +89,8 @@ function showMe(profile, user) {
   setText('#pv-meta', [level, profile.school].filter(Boolean).join(', '));
   const joined = profile.createdAt && profile.createdAt.toDate ? profile.createdAt.toDate() : null;
   setText('#a-joined', joined ? joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '');
-  // Tell settings.js so it can fill the name box without counting it as an unsaved change.
-  document.dispatchEvent(new CustomEvent('studyswap:me', { detail: { name: short } }));
+  // Tell settings.js so it can fill in the form with what's saved in the account.
+  document.dispatchEvent(new CustomEvent('studyswap:me', { detail: { name: short, settings } }));
 }
 
 // Popup: "Please accept the Terms of Service". It can't be closed with Escape;
@@ -140,8 +163,9 @@ onAuthStateChanged(auth, async (user) => {
     location.replace('welcome.html');
     return;
   }
-  showMe(snap.data(), user);
-  await syncPrefs(user.uid);
+  shareSaving(user.uid);
+  const [settings] = await Promise.all([loadSettings(user.uid), syncPrefs(user.uid)]);
+  showMe(snap.data(), user, settings);
   document.documentElement.classList.remove('auth-pending');
   if (snap.data().termsVersion !== TERMS_VERSION) askForTerms(user.uid);
 });

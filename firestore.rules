@@ -8,6 +8,8 @@ rules_version = '2';
 //     a birthdate that makes you 13 or older.
 //   - A profile also records which Terms of Service version you accepted and when.
 //     New accounts must accept them. The "when" is always the server's clock.
+//   - prefs/{uid} (theme, text size...) and settings/{uid} (name, bio, topics,
+//     privacy, notifications) are also owner-only, with every value checked.
 //   - Everything else in the database is locked until we write rules for it.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -88,6 +90,54 @@ service cloud.firestore {
         && request.resource.data.focus is bool
         && request.resource.data.links is bool
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // A list of up to 8 topics, each a non-empty string of up to 40 characters.
+    // (Rules have no loops, so each of the 8 possible spots is checked.)
+    function topicOk(l, i) {
+      return l.size() <= i || (l[i] is string && l[i].size() > 0 && l[i].size() <= 40);
+    }
+    function validTopics(l) {
+      return l is list && l.size() <= 8
+        && topicOk(l, 0) && topicOk(l, 1) && topicOk(l, 2) && topicOk(l, 3)
+        && topicOk(l, 4) && topicOk(l, 5) && topicOk(l, 6) && topicOk(l, 7);
+    }
+
+    // Everything else from Settings (Account name, Profile, Privacy, Notifications).
+    // Saved automatically as you change it. Owner only for now; when classmates can
+    // see profiles, new rules will decide what they may read (following Privacy).
+    match /settings/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['displayName', 'avatarColor', 'cover', 'headline', 'bio',
+                                                 'courses', 'skills', 'wants',
+                                                 'profileVis', 'wantsVis', 'suggest', 'msgPreview',
+                                                 'notifyAll', 'notifyChat', 'connReq', 'connAcc',
+                                                 'responses', 'notifyMatches', 'updatedAt'])
+        && validSettings(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    function validSettings(d) {
+      return (!('displayName' in d) || (d.displayName is string && d.displayName.size() >= 2 && d.displayName.size() <= 30))
+        && d.get('avatarColor', 'blue') in ['blue', 'navy', 'sky', 'green', 'coral', 'ink']
+        && d.get('cover', 'graph') in ['graph', 'notebook', 'plain']
+        && d.get('headline', '') is string && d.get('headline', '').size() <= 60
+        && d.get('bio', '') is string && d.get('bio', '').size() <= 160
+        && d.get('courses', []) is list && d.get('courses', []).size() <= 4
+        && d.get('courses', []).hasOnly(['Algebra II', 'Biology', 'Geometry', 'Chemistry'])
+        && validTopics(d.get('skills', []))
+        && validTopics(d.get('wants', []))
+        && d.get('profileVis', 'class') in ['class', 'connections']
+        && d.get('wantsVis', 'class') in ['class', 'connections']
+        && d.get('suggest', true) is bool
+        && d.get('msgPreview', true) is bool
+        && d.get('notifyAll', true) is bool
+        && d.get('notifyChat', true) is bool
+        && d.get('connReq', true) is bool
+        && d.get('connAcc', true) is bool
+        && d.get('responses', true) is bool
+        && d.get('notifyMatches', false) is bool;
     }
 
     // Default: deny everything not listed above.

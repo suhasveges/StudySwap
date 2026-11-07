@@ -1,9 +1,8 @@
 /* =========================================================
    StudySwap display preferences (Appearance + Accessibility).
-   These are the only settings that really work right now.
-   They are saved to the signed-in person's account (Firestore,
-   see js/auth-guard.js) and kept on this device (localStorage)
-   so pages draw in the right theme straight away. Loaded in <head> on every page so the theme
+   Saved automatically to the signed-in person's account (Firestore
+   prefs/{uid}, see js/settings.js + js/auth-guard.js) and kept on this
+   device (localStorage) so pages draw in the right theme straight away. Loaded in <head> on every page so the theme
    and text size are applied before the page draws (no flash).
    ========================================================= */
 (function () {
@@ -33,16 +32,10 @@
     catch (e) { return copy(null); } // private window or storage blocked
   }
 
-  // fromAccount = true when we're just copying what the account already has
-  // (so we don't send it straight back).
-  function save(prefs, fromAccount) {
-    var ok = true;
-    try { localStorage.setItem(KEY, JSON.stringify(copy(prefs))); }
-    catch (e) { ok = false; }
-    if (!fromAccount) {
-      document.dispatchEvent(new CustomEvent('studyswap:prefs-saved', { detail: copy(prefs) }));
-    }
-    return ok;
+  // Keep a copy on this device (saving to the account is done by js/settings.js).
+  function save(prefs) {
+    try { localStorage.setItem(KEY, JSON.stringify(copy(prefs))); return true; }
+    catch (e) { return false; }
   }
 
   // On sign out: forget this person's settings on this device.

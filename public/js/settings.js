@@ -1,9 +1,12 @@
 /* =========================================================
    StudySwap Settings page.
-   - Appearance + Accessibility really save, to your account
-     (js/prefs.js + js/auth-guard.js).
-   - Everything else is a preview: you can edit it, but nothing is
-     saved or sent anywhere until it's connected to the account.
+   Everything saves to your account automatically, no Save button:
+   - switches, choices and topics save straight away
+   - typing (name, headline, bio) saves a moment after you stop
+   - Appearance + Accessibility go to prefs/{uid} (and this device, js/prefs.js)
+   - Account name, Profile, Privacy, Notifications go to settings/{uid}
+   The saving itself is done by window.StudySwapAccount (js/auth-guard.js).
+   Not connected yet: password, delete account, connections (sample data).
    ========================================================= */
 (function () {
   var Prefs = window.StudySwapPrefs;
@@ -12,14 +15,7 @@
   if (!wrap || !Prefs) return;
 
   var NOT_READY = 'This isn’t connected yet';
-  var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   var mobile = window.matchMedia('(max-width: 767px)');
-  var bar = document.getElementById('savebar');
-  var barWhere = document.getElementById('savebar-where');
-
-  // Show the right shortcut for Mac (⌘) or Windows (Ctrl)
-  document.getElementById('sb-keys').textContent = isMac ? '⌘S' : 'Ctrl+S';
-  document.querySelectorAll('[data-key-save]').forEach(function (k) { k.textContent = isMac ? '⌘ S' : 'Ctrl S'; });
 
   var panels = {};
   var names = {};
@@ -32,9 +28,10 @@
   });
 
   var current = null;   // which panel is open
-  var snapshot = {};    // each panel's last saved state, to compare against
-  var initial = {};     // each panel's state when the page opened (for "Reset section")
+  var initial = {};     // each panel's starting (default) state, for "Reset section"
   var savedAt = {};     // when each panel was last saved
+  var status = {};      // each panel's save status: 'saving', 'saved', 'error' or 'invalid'
+  var kindOf = function (k) { return panels[k].getAttribute('data-kind'); };
 
   var esc = function (t) {
     return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -66,17 +63,6 @@
     clearErrors(form);
     form.dispatchEvent(new Event('restored'));
   };
-  var isDirty = function () { return !!current && readState(panels[current]) !== snapshot[current]; };
-
-  var updateBar = function () {
-    var dirty = isDirty();
-    if (dirty) barWhere.textContent = names[current];
-    bar.classList.toggle('is-on', dirty);
-    bar.inert = !dirty;
-    document.body.classList.toggle('has-savebar', dirty);
-    links.forEach(function (a) { a.classList.toggle('is-dirty', dirty && a.getAttribute('href') === '#' + current); });
-  };
-
   /* ---------- Errors ---------- */
   var setError = function (input, message) {
     var out = document.getElementById(input.id + '-err');
@@ -88,11 +74,16 @@
     form.querySelectorAll('[aria-invalid]').forEach(function (el) { setError(el, ''); });
   }
 
-  /* ---------- "Saved just now" next to each title ---------- */
+  /* ---------- Save status next to each title ("Saving…", "Saved just now") ---------- */
   var renderSaved = function () {
     Object.keys(panels).forEach(function (k) {
       var el = panels[k].querySelector('.saved-at');
       if (!el) return;
+      var st = status[k];
+      el.classList.toggle('is-error', st === 'error' || st === 'invalid');
+      if (st === 'saving') { el.textContent = 'Saving…'; return; }
+      if (st === 'error') { el.textContent = 'Couldn’t save'; return; }
+      if (st === 'invalid') { el.textContent = 'Not saved: fix the name'; return; }
       if (!savedAt[k]) { el.textContent = ''; return; }
       var mins = Math.floor((Date.now() - savedAt[k]) / 60000);
       el.textContent = mins < 1 ? 'Saved just now' : 'Saved ' + mins + ' min ago';
@@ -124,22 +115,7 @@
     return p;
   };
   fillDisplay(Prefs.read());
-  // After sign-in, js/auth-guard.js loads this account's settings and then shows the page
-  // (removes html.auth-pending). Refresh the form then, so it matches the account.
-  if (document.documentElement.classList.contains('auth-pending') && 'MutationObserver' in window) {
-    var authWatch = new MutationObserver(function () {
-      if (document.documentElement.classList.contains('auth-pending')) return;
-      authWatch.disconnect();
-      var dirtyLocal = current && panels[current].getAttribute('data-kind') === 'local' && isDirty();
-      if (dirtyLocal) return; // don't wipe something the person is editing
-      fillDisplay(Prefs.read());
-      snapshot.appearance = readState(appForm);
-      snapshot.accessibility = readState(accForm);
-      updateBar();
-    });
-    authWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  }
-  // live preview while you change things (only kept once you press Save)
+  // live preview while you change things (saved automatically, see "Autosave" below)
   [appForm, accForm].forEach(function (form) {
     form.addEventListener('change', function () { Prefs.apply(displayFromForms()); });
   });
@@ -166,7 +142,7 @@
     var set = function (arr) {
       hidden.value = arr.join('|');
       render();
-      hidden.form.dispatchEvent(new Event('input', { bubbles: true }));
+      hidden.form.dispatchEvent(new Event('change', { bubbles: true }));   // saves it
     };
     var add = function () {
       var t = input.value.replace(/\s+/g, ' ').trim().replace(/\|/g, '');
@@ -294,45 +270,133 @@
     return msg ? input : null;
   };
 
-  /* ---------- Save, Cancel, Reset section, Undo ---------- */
-  var save = function () {
-    if (!current || !isDirty()) return;
-    var form = panels[current];
-    var bad = validate(current);
-    if (bad) { toast('Fix the highlighted field, then save again.', 'error'); bad.focus(); return; }
-    if (form.getAttribute('data-kind') === 'local') {
-      var before = Prefs.read();
-      if (!Prefs.save(displayFromForms())) { toast('Couldn’t save on this device. Your browser may be blocking storage, like in a private window.', 'error'); return; }
-      toast('Saved to your account.', 'success', {
-        action: 'Undo',
-        onAction: function () {
-          Prefs.save(before);
-          Prefs.apply(before);
-          fillDisplay(before);
-          snapshot.appearance = readState(appForm);
-          snapshot.accessibility = readState(accForm);
-          updateBar();
-          toast('Change undone.', 'info');
-        }
-      });
+  /* ---------- Autosave ---------- */
+  var settingsLoaded = false;   // true once we've loaded what's saved in the account
+  var lastGoodName = '';        // last name that passed the checks
+  var timers = {};              // waiting saves (while you're still typing)
+  var busy = 0;                 // saves on their way to the account
+  var seq = {};                 // newest save per panel, so an old reply can't overwrite the status
+
+  var listOf = function (v) { return v ? v.split('|') : []; };
+  var notif = panels.notifications.elements;
+
+  // Everything that goes to settings/{uid}, read from the Account, Profile,
+  // Privacy and Notifications forms. Matches the checks in firestore.rules.
+  var collectSettings = function () {
+    var data = {
+      avatarColor: pro.avatarColor.value || 'blue',
+      cover: pro.cover.value || 'graph',
+      headline: pro.headline.value.trim(),
+      bio: pro.bio.value.trim(),
+      courses: Array.prototype.filter.call(panels.profile.querySelectorAll('input[name="course"]'), function (c) { return c.checked; }).map(function (c) { return c.value; }),
+      skills: listOf(pro.skills.value),
+      wants: listOf(pro.wants.value),
+      profileVis: priv.profileVis.value || 'class',
+      wantsVis: priv.wantsVis.value || 'class',
+      suggest: priv.suggest.checked,
+      msgPreview: priv.msgPreview.checked,
+      notifyAll: notif.notifyAll.checked,
+      notifyChat: notif.notifyChat.checked,
+      connReq: notif.connReq.checked,
+      connAcc: notif.connAcc.checked,
+      responses: notif.responses.checked,
+      notifyMatches: notif.notifyMatches.checked
+    };
+    // If the name box has a mistake in it, keep the last good name.
+    var name = validate('account') ? lastGoodName : acc.displayName.value.trim();
+    if (name) data.displayName = name;
+    return data;
+  };
+
+  // Put what's saved in the account into the forms (doesn't save anything).
+  var fillSettings = function (d) {
+    if (d.displayName) acc.displayName.value = d.displayName;
+    if (d.avatarColor) pro.avatarColor.value = d.avatarColor;
+    if (d.cover) pro.cover.value = d.cover;
+    if ('headline' in d) pro.headline.value = d.headline;
+    if ('bio' in d) pro.bio.value = d.bio;
+    if (d.courses) panels.profile.querySelectorAll('input[name="course"]').forEach(function (c) { c.checked = d.courses.indexOf(c.value) > -1; });
+    if (d.skills) pro.skills.value = d.skills.join('|');
+    if (d.wants) pro.wants.value = d.wants.join('|');
+    if (d.profileVis) priv.profileVis.value = d.profileVis;
+    if (d.wantsVis) priv.wantsVis.value = d.wantsVis;
+    ['suggest', 'msgPreview'].forEach(function (n) { if (n in d) priv[n].checked = d[n]; });
+    ['notifyAll', 'notifyChat', 'connReq', 'connAcc', 'responses', 'notifyMatches'].forEach(function (n) { if (n in d) notif[n].checked = d[n]; });
+    ['profile', 'privacy', 'notifications'].forEach(function (k) { panels[k].dispatchEvent(new Event('restored')); });
+  };
+
+  var saveNow = function (k) {
+    clearTimeout(timers[k]);
+    delete timers[k];
+    var A = window.StudySwapAccount;
+    var job;
+    if (kindOf(k) === 'local') {
+      var p = displayFromForms();
+      Prefs.save(p);   // this device's copy, so the next page draws right away
+      job = A ? A.savePrefs(p) : Promise.reject(new Error('Not signed in'));
     } else {
-      toast('Looks good. This is a preview, so changes aren’t saved to your account yet.', 'info');
+      if (k === 'account' && validate('account')) { status[k] = 'invalid'; renderSaved(); return; }
+      if (!settingsLoaded) {
+        // We couldn't load what's in the account, so saving now could wipe it out.
+        status[k] = 'error';
+        renderSaved();
+        toast('We couldn’t load your saved settings, so changes can’t be saved. Reload the page to try again.', 'error');
+        return;
+      }
+      var data = collectSettings();
+      if (data.displayName) lastGoodName = data.displayName;
+      job = A ? A.saveSettings(data) : Promise.reject(new Error('Not signed in'));
     }
-    snapshot[current] = readState(form);
-    savedAt[current] = Date.now();
+    var mine = seq[k] = (seq[k] || 0) + 1;
+    status[k] = 'saving';
     renderSaved();
-    updateBar();
+    busy++;
+    job.then(function () {
+      if (seq[k] !== mine) return;
+      status[k] = 'saved';
+      savedAt[k] = Date.now();
+    }, function (err) {
+      console.error('Could not save your settings', err);
+      if (seq[k] !== mine) return;
+      status[k] = 'error';
+      toast('Couldn’t save that. Check your internet connection, then change it again.', 'error');
+    }).then(function () { busy--; renderSaved(); });
   };
-  var cancel = function () {
-    if (!current || !isDirty()) return;
-    restoreState(panels[current], snapshot[current]);
-    if (panels[current].getAttribute('data-kind') === 'local') Prefs.apply(Prefs.read());
-    updateBar();
-    toast('Changes canceled.', 'info');
+  var queueSave = function (k, wait) {
+    clearTimeout(timers[k]);
+    timers[k] = setTimeout(function () { saveNow(k); }, wait);
   };
+  var saveWaiting = function () { Object.keys(timers).forEach(saveNow); };
+
+  var isTyping = function (el) { return el.matches('textarea, input:not([type]), input[type="text"]'); };
+  Object.keys(panels).forEach(function (k) {
+    var form = panels[k];
+    if (kindOf(k) !== 'account' && kindOf(k) !== 'local') return;
+    form.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t === form || !t.name || t.hasAttribute('data-ignore')) return;
+      if (isTyping(t)) queueSave(k, 700);   // wait until you pause typing
+    });
+    form.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t !== form && (!t.name || t.hasAttribute('data-ignore'))) return;
+      queueSave(k, isTyping(t) ? 0 : 150);  // switches, choices, topics: right away
+    });
+  });
+
+  // Leaving or hiding the page: send anything still waiting.
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveWaiting(); });
+  window.addEventListener('pagehide', saveWaiting);
+  window.addEventListener('beforeunload', function (e) {
+    saveWaiting();
+    if (busy > 0) { e.preventDefault(); e.returnValue = ''; }   // a save hasn't reached the account yet
+  });
+
+  /* ---------- Reset section (puts the defaults back, and saves them) ---------- */
   var resetSection = function (k) {
     var form = panels[k];
-    if (form.getAttribute('data-kind') === 'local') {
+    var before = readState(form);
+    if (kindOf(k) === 'local') {
       var d = Prefs.defaults;
       if (k === 'appearance') { appForm.elements.theme.value = d.theme; appForm.elements.effects.checked = d.effects; }
       else {
@@ -343,21 +407,15 @@
     } else {
       restoreState(form, initial[k]);
     }
-    updateBar();
-    toast(isDirty() ? 'Back to defaults. Press Save to keep it.' : 'This section is already at its defaults.', 'info');
+    if (readState(form) === before) { toast('This section is already at its defaults.', 'info'); return; }
+    saveNow(k);
+    toast('Back to defaults.', 'info');
   };
-  document.getElementById('sb-save').addEventListener('click', save);
-  document.getElementById('sb-cancel').addEventListener('click', cancel);
   document.querySelectorAll('[data-reset]').forEach(function (b) {
     b.addEventListener('click', function () { resetSection(b.closest('.set-panel').getAttribute('data-panel')); });
   });
   Object.keys(panels).forEach(function (k) {
-    panels[k].addEventListener('submit', function (e) { e.preventDefault(); save(); }); // Enter in a text field
-    panels[k].addEventListener('input', updateBar);
-    panels[k].addEventListener('change', updateBar);
-  });
-  window.addEventListener('beforeunload', function (e) {
-    if (isDirty()) { e.preventDefault(); e.returnValue = ''; }
+    panels[k].addEventListener('submit', function (e) { e.preventDefault(); if (timers[k]) saveNow(k); }); // Enter in a text field
   });
 
   /* ---------- Confirm dialog ---------- */
@@ -588,12 +646,13 @@
     if (o) go(matches[+o.getAttribute('data-i')]);
   });
 
-  /* ---------- Keyboard shortcuts: / search, ⌘S / Ctrl+S save, Esc cancel ---------- */
+  /* ---------- Keyboard shortcuts: / search, Esc closes menus ---------- */
   var typing = function (el) { return el && (el.matches('input, textarea, select') || el.isContentEditable); };
   document.addEventListener('keydown', function (e) {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') {
-      e.preventDefault();
-      if (isDirty()) save(); else toast('No changes to save.', 'info');
+      e.preventDefault();   // no need: everything saves by itself
+      saveWaiting();
+      toast('No need to save. Your settings save automatically.', 'info');
       return;
     }
     if (e.key === '/' && !typing(document.activeElement) && !document.querySelector('dialog[open]')) {
@@ -603,8 +662,7 @@
       return;
     }
     if (e.key === 'Escape' && !document.querySelector('dialog[open]') && !e.defaultPrevented) {
-      if (document.querySelector('[data-menu][aria-expanded="true"]')) { closeMenus(); return; }
-      if (isDirty()) cancel();
+      if (document.querySelector('[data-menu][aria-expanded="true"]')) closeMenus();
     }
   });
 
@@ -618,7 +676,6 @@
     wrap.setAttribute('data-view', id ? 'panel' : 'list');
     current = id;
     closeMenus();
-    updateBar();
     if (pendingFlash && id && panels[id].contains(pendingFlash)) {
       var el = pendingFlash;
       pendingFlash = null;
@@ -640,35 +697,29 @@
   var route = function () {
     var id = wanted();
     if (id === current) { show(id, false); return; }
-    if (isDirty()) {
-      var leaving = current;
-      ask({ title: 'Discard changes?', body: 'You changed ' + names[leaving] + ' settings but didn’t save them.', no: 'Keep editing', yes: 'Discard' })
-        .then(function (ok) {
-          if (!ok) { pendingFlash = null; history.replaceState(null, '', '#' + leaving); return; }
-          restoreState(panels[leaving], snapshot[leaving]);
-          if (panels[leaving].getAttribute('data-kind') === 'local') Prefs.apply(Prefs.read());
-          show(id, { from: leaving });
-        });
-      return;
-    }
     show(id, { from: current });
   };
 
-  // remember how every panel starts, so we can tell when something changed
-  Object.keys(panels).forEach(function (k) { snapshot[k] = initial[k] = readState(panels[k]); });
+  // remember how every panel starts (the defaults, for "Reset section")
+  Object.keys(panels).forEach(function (k) { initial[k] = readState(panels[k]); });
 
-  // When your account loads (js/auth-guard.js), put your real name in the name box.
-  // This is the new starting point, so it doesn't count as an unsaved change.
+  // When your account loads (js/auth-guard.js), fill in everything that's saved in it.
+  // e.detail.settings is null if it couldn't be loaded; then nothing in those
+  // sections is saved, so we never overwrite the account with blanks.
   document.addEventListener('studyswap:me', function (e) {
-    var form = panels.account;
-    if (current === 'account' && isDirty()) return;   // don't overwrite something you're typing
     acc.displayName.value = e.detail.name;
-    snapshot.account = initial.account = readState(form);
+    lastGoodName = e.detail.name;
+    initial.account = readState(panels.account);
+    fillDisplay(Prefs.read());   // the account's theme, text size...
+    if (e.detail.settings) {
+      fillSettings(e.detail.settings);
+      settingsLoaded = true;
+    }
     updatePreview();
   });
   filterConn();
   show(wanted(), false);
   window.addEventListener('hashchange', route);
-  var onBreakpoint = function () { if (!isDirty()) show(wanted(), false); };
+  var onBreakpoint = function () { show(wanted(), false); };
   if (mobile.addEventListener) mobile.addEventListener('change', onBreakpoint);
 })();

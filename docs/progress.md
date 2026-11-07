@@ -107,6 +107,19 @@ Update this at the end of every work session, then commit it.
   - "Grade 10" under your name (home card, profile, Ask preview) now shows your level; the "How classmates will see it" card on the Ask page shows your name
   - Filling the name box doesn't count as an unsaved change in Settings
 
+- Autosave in Settings (2026-11-07, branch feat/autosave)
+  - No Save button any more: every change saves to your account by itself. Switches, choices and topics save right away; typing (name, headline, bio) saves about a second after you stop. Anything still waiting is sent when you leave the page
+  - Removed: the Save/Cancel bar, Cmd/Ctrl+S saving (it now just says "saves automatically"), "Discard changes?", the unsaved-change dots, Undo
+  - Next to each section title: "Saving…", "Saved just now", "Couldn't save" (red, plus a message), or "Not saved: fix the name"
+  - New database spot settings/{uid}: name classmates see, avatar color, cover, headline, bio, courses, topics you can help with, topics you want help with, Privacy choices, Notification switches. Owner-only rule, every value checked (bio 160, headline 60, up to 8 topics of 40 characters, only allowed choices)
+  - Theme and Accessibility still live at prefs/{uid}, now saved automatically too
+  - Loads on any device after sign-in. The chosen "Name classmates see" now shows in the sidebar and header on every page
+  - New accounts start with an empty bio, headline, topics and courses (the "Alex" sample text is gone from Settings)
+  - Safety: if your saved settings can't be loaded (offline), nothing in those sections is saved, so the account is never overwritten with blanks
+  - Still not connected: change password, delete account, connections (sample data). Profile and Home pages still show sample topics/bio
+  - Tested in Chrome and Firefox engines with a fake Firebase (no server): 32 checks each, all pass. Rules compile (firebase dry run)
+  - Needs the new rules deployed: `npx firebase-tools deploy --only firestore:rules`
+
 ## In progress
 - 2026-11-07: live site is deployed from fix/real-account-info (PR #23). Until that PR is merged, deploy from fix/real-account-info, not main
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
@@ -122,7 +135,8 @@ Update this at the end of every work session, then commit it.
 ## Next
 - Teammate reviews + merges the sign-up PR, then the sign-in PR
 - Owner tests a real Google sign-in and a real email sign-up on the live site
-- Connect Account/Profile/Privacy/Notifications settings to Firebase (Security Rules must enforce Privacy)
+- Show the saved topics, bio and avatar color on the Profile and Home pages (they still show sample data)
+- When classmates can see profiles: Security Rules must enforce the Privacy choices saved in settings/{uid}
 - First slice: post a help request -> see a list of requests
 
 ## Decisions

@@ -50,7 +50,7 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Design draft. Only Appearance and Accessibility settings work so far. Everyone shown is sample data.</p>
+        <p class="draft-note">Your settings save to your account automatically. Connections, password and delete account aren’t connected yet; everyone shown there is sample data.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
@@ -115,14 +115,14 @@
                 </a></li>
               </ul>
             </nav>
-            <p class="set-side-note">Appearance and Accessibility save to your account. Everything else is a preview that isn’t connected to your account yet.</p>
+            <p class="set-side-note">Changes save to your account automatically. No Save button needed.</p>
           </div>
 
           <!-- ===== Right column: one panel at a time ===== -->
           <div class="set-panels">
 
             <!-- ===== Account ===== -->
-            <form class="set-panel" id="set-account" data-panel="account" data-kind="preview" aria-labelledby="h-account" novalidate hidden>
+            <form class="set-panel" id="set-account" data-panel="account" data-kind="account" aria-labelledby="h-account" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -130,7 +130,7 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. These changes aren’t saved to your account yet.</p>
+                <p class="works-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Your name saves to your account automatically. Password and delete account aren’t connected yet.</p>
               </div>
 
               <div class="set-card">
@@ -226,7 +226,7 @@
             </form>
 
             <!-- ===== Profile ===== -->
-            <form class="set-panel set-panel--wide" id="set-profile" data-panel="profile" data-kind="preview" aria-labelledby="h-profile" novalidate hidden>
+            <form class="set-panel set-panel--wide" id="set-profile" data-panel="profile" data-kind="account" aria-labelledby="h-profile" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -234,7 +234,7 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Try editing, but changes aren’t saved to your account yet.</p>
+                <p class="works-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Saves to your account automatically as you type.</p>
               </div>
 
               <div class="profile-edit">
@@ -265,12 +265,12 @@
                     <h3 id="g-about">About you</h3>
                     <div class="field">
                       <label class="field-label" for="pr-headline">Headline</label>
-                      <input class="input" id="pr-headline" name="headline" maxlength="60" value="Graphing fan, working on quadratics" aria-describedby="pr-headline-hint">
+                      <input class="input" id="pr-headline" name="headline" maxlength="60" value="" placeholder="Like: Biology fan, working on quadratics" aria-describedby="pr-headline-hint">
                       <p class="field-hint" id="pr-headline-hint">One line under your name. Up to 60 characters.</p>
                     </div>
                     <div class="field">
                       <label class="field-label" for="pr-bio">Bio</label>
-                      <textarea class="textarea" id="pr-bio" name="bio" maxlength="160" rows="3" aria-describedby="pr-bio-hint pr-bio-count">Sophomore. Good at graphing, still figuring out quadratics. Free most days after 4.</textarea>
+                      <textarea class="textarea" id="pr-bio" name="bio" maxlength="160" rows="3" placeholder="A line or two about what you study and when you’re free." aria-describedby="pr-bio-hint pr-bio-count"></textarea>
                       <div class="field-foot">
                         <p class="field-hint" id="pr-bio-hint">Keep it about school. No phone numbers or social handles.</p>
                         <p class="field-hint counter" id="pr-bio-count" aria-live="polite"></p>
@@ -281,8 +281,8 @@
                   <fieldset class="set-sec" data-keywords="courses classes subjects">
                     <legend><h3>Courses</h3></legend>
                     <div class="check-chips">
-                      <label class="check-chip"><input type="checkbox" name="course" value="Algebra II" checked><span>Algebra II</span></label>
-                      <label class="check-chip"><input type="checkbox" name="course" value="Biology" checked><span>Biology</span></label>
+                      <label class="check-chip"><input type="checkbox" name="course" value="Algebra II"><span>Algebra II</span></label>
+                      <label class="check-chip"><input type="checkbox" name="course" value="Biology"><span>Biology</span></label>
                       <label class="check-chip"><input type="checkbox" name="course" value="Geometry"><span>Geometry</span></label>
                       <label class="check-chip"><input type="checkbox" name="course" value="Chemistry"><span>Chemistry</span></label>
                     </div>
@@ -292,7 +292,7 @@
                     <h3 id="g-skills">Topics you can help with</h3>
                     <p class="field-hint">This is how classmates find you, so your class can always see it.</p>
                     <div class="chip-editor" data-label="topic you can help with">
-                      <input type="hidden" name="skills" value="Graphing lines|Linear equations|Cell division">
+                      <input type="hidden" name="skills" value="">
                       <ul class="chips" aria-label="Topics you can help with"></ul>
                       <div class="chip-add">
                         <label class="sr-only" for="add-skill">Add a topic you can help with</label>
@@ -306,7 +306,7 @@
                     <h3 id="g-want">Topics you want help with</h3>
                     <p class="field-hint">Choose who sees this in <a class="text-link" href="#privacy">Privacy</a>.</p>
                     <div class="chip-editor chip-editor--want" data-label="topic you want help with">
-                      <input type="hidden" name="wants" value="Quadratics|Factoring|Cell transport">
+                      <input type="hidden" name="wants" value="">
                       <ul class="chips" aria-label="Topics you want help with"></ul>
                       <div class="chip-add">
                         <label class="sr-only" for="add-want">Add a topic you want help with</label>
@@ -349,7 +349,7 @@
             </form>
 
             <!-- ===== Privacy ===== -->
-            <form class="set-panel" id="set-privacy" data-panel="privacy" data-kind="preview" aria-labelledby="h-privacy" novalidate hidden>
+            <form class="set-panel" id="set-privacy" data-panel="privacy" data-kind="account" aria-labelledby="h-privacy" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -357,7 +357,7 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Once connected, StudySwap’s server rules will enforce these, not just this page.</p>
+                <p class="works-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Saves to your account automatically. Classmates can’t see profiles yet; when they can, StudySwap’s server rules will enforce these choices.</p>
               </div>
 
               <div class="always-private">
@@ -414,7 +414,7 @@
             </form>
 
             <!-- ===== Notifications ===== -->
-            <form class="set-panel" id="set-notifications" data-panel="notifications" data-kind="preview" aria-labelledby="h-notifications" novalidate hidden>
+            <form class="set-panel" id="set-notifications" data-panel="notifications" data-kind="account" aria-labelledby="h-notifications" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -422,7 +422,7 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Notifications appear inside StudySwap (email comes later).</p>
+                <p class="works-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Your choices save automatically. Notifications themselves come later and will appear inside StudySwap.</p>
               </div>
 
               <div class="set-card">
@@ -607,7 +607,7 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="works-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Works now. Saved to your account, on any device.</p>
+                <p class="works-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Saves to your account automatically, on any device.</p>
               </div>
 
               <div class="set-card">
@@ -654,7 +654,7 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="works-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Works now. Saved to your account, on any device.</p>
+                <p class="works-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Saves to your account automatically, on any device.</p>
               </div>
 
               <div class="set-card">
@@ -748,8 +748,7 @@
                   <h3 id="g-keys">Keyboard shortcuts</h3>
                   <dl class="keys-list">
                     <div><dt><kbd class="kbd">/</kbd></dt><dd>Search settings</dd></div>
-                    <div><dt><kbd class="kbd" data-key-save>⌘ S</kbd></dt><dd>Save changes</dd></div>
-                    <div><dt><kbd class="kbd">Esc</kbd></dt><dd>Cancel changes, or close a menu or dialog</dd></div>
+                    <div><dt><kbd class="kbd">Esc</kbd></dt><dd>Close a menu or dialog</dd></div>
                   </dl>
                 </section>
 
@@ -779,25 +778,16 @@
           </div>
         </div>
 
-        <p class="draft-note draft-note--page">Design draft. Only Appearance and Accessibility settings work so far. Everyone shown is sample data.</p>
+        <p class="draft-note draft-note--page">Your settings save to your account automatically. Connections, password and delete account aren’t connected yet; everyone shown there is sample data.</p>
       </div>
     </main>
   </div>
 
-  <!-- Save bar: slides up when something changes -->
-  <div class="savebar" id="savebar" role="region" aria-label="Unsaved changes" inert>
-    <p class="savebar-text"><span class="savebar-dot" aria-hidden="true"></span><span>Unsaved changes<span class="savebar-where"> in <strong id="savebar-where">Account</strong></span></span></p>
-    <div class="row row--tight">
-      <button class="btn btn--ghost savebar-cancel" type="button" id="sb-cancel" data-silent>Cancel</button>
-      <button class="btn btn--primary btn--sm" type="button" id="sb-save" data-silent>Save changes <kbd class="kbd kbd--on-blue" id="sb-keys" aria-hidden="true">⌘S</kbd></button>
-    </div>
-  </div>
-
-  <!-- Confirm dialog (discard, remove, block, report, unblock) -->
+  <!-- Confirm dialog (remove, block, report, unblock) -->
   <dialog class="dialog" id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
     <form method="dialog">
-      <h2 id="confirm-title">Discard changes?</h2>
-      <p id="confirm-body">You have changes that aren’t saved.</p>
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-body"></p>
       <div class="dialog-actions">
         <button class="btn btn--ghost" value="cancel" id="confirm-no" data-silent>Keep editing</button>
         <button class="btn btn--primary btn--sm" value="ok" id="confirm-yes" data-silent>Discard</button>
