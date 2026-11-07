@@ -36,6 +36,11 @@ Update this at the end of every work session, then commit it.
   - Settings link added to the sidebar on every page (5 tabs on phones); Profile header links to Settings
   - Checked at 390, 800, 1024, 1470, 1920 px in light and dark, default and larger text: no sideways scrolling, no text under 12px, no console errors
 
+- Full review (2026-11-07, branch fix/full-review): tested every link and button on all 5 pages (39 buttons, all give feedback, all links work), every Settings switch/radio, save/cancel, dialogs, keyboard
+  - Fixed: Settings form fields named like built-in browser features (matches, focus, text, links) were breaking form code; renamed
+  - Fixed: on short or zoomed-in windows the bottom of the sidebar got cut off; the draft note now moves into the page and the sidebar scrolls if needed
+  - "Settings disappeared on Ask for help" was the browser's old 1-hour saved copy (fixed by PR #9); the live page has the link
+
 ## In progress
 - Settings merged (PR #8) and deployed. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
 - Full reference: docs/project-overview.md
