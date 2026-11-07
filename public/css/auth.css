@@ -1,0 +1,123 @@
+/* Welcome / sign-up page. Uses the tokens and buttons from styles.css. */
+
+.auth-body { background: var(--bg); }
+.auth { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 100vh; min-height: 100dvh; }
+
+/* Blue brand panel */
+.auth-brand {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-10);
+  padding: var(--s-10) var(--gutter);
+  background: var(--blue-700); color: #fff;
+}
+.auth-brand::before {
+  content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%;
+  border: 56px solid rgba(255, 255, 255, .06); right: -170px; bottom: -90px; pointer-events: none;
+}
+.auth-brand .wordmark { padding: 0; }
+.auth-brand-copy { position: relative; max-width: 440px; }
+.auth-brand-title { font-size: var(--text-2xl); color: #fff; }
+.auth-brand-sub { margin-top: var(--s-4); color: var(--side-text); font-size: var(--text-lg); }
+.auth-brand-foot { position: relative; color: var(--side-text); font-size: var(--text-sm); }
+
+/* Right side and the white card */
+.auth-panel { display: flex; align-items: center; justify-content: center; padding: var(--s-10) var(--gutter); }
+.auth-card {
+  width: 100%; max-width: 480px;
+  background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-2);
+  padding: var(--s-8);
+}
+.auth-view { display: flex; flex-direction: column; gap: var(--s-5); }
+.auth-view[hidden], .auth-step[hidden] { display: none; }
+.auth-title { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1.15; padding: 0; }
+.auth-title:focus { outline: none; }
+.auth-sub { color: var(--ink-2); }
+.auth-choices { display: flex; flex-direction: column; gap: var(--s-3); }
+.auth-wide { width: 100%; min-height: 48px; font-size: var(--text-base); }
+.auth-note { color: var(--ink-2); font-size: var(--text-sm); min-height: 1.5em; }
+
+/* Progress */
+.auth-progress { display: flex; flex-direction: column; gap: var(--s-2); }
+.auth-step-count { font-size: var(--text-sm); font-weight: 700; color: var(--blue-ink); }
+.auth-bar { height: 6px; border-radius: var(--r-pill); background: var(--blue-50); overflow: hidden; }
+.auth-bar-fill {
+  display: block; height: 100%; width: 25%; border-radius: inherit; background: var(--blue-600);
+  transition: width var(--t-slow) var(--ease-out);
+}
+
+/* Steps and fields */
+.auth-step { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s-4); }
+.auth-step:not([hidden]) { animation: auth-in var(--t-slow) var(--ease-out); }
+@keyframes auth-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.auth-step legend { margin-bottom: var(--s-3); }
+.auth-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+.auth-field { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.auth-input {
+  width: 100%; min-height: 46px; padding: 0 var(--s-4);
+  border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+  font-size: var(--text-base);
+  transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+select.auth-input { cursor: pointer; }
+.auth-input:hover { border-color: var(--blue-200); }
+.auth-input:focus { outline: none; border-color: var(--blue-600); box-shadow: 0 0 0 3px var(--blue-100); }
+.auth-input[aria-invalid="true"] { border-color: var(--coral-ink); }
+.auth-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--coral-50); }
+.auth-error { color: var(--coral-ink); font-size: var(--text-sm); font-weight: 600; }
+.auth-error:empty { display: none; }
+.auth-error--form { margin-top: calc(var(--s-2) * -1); }
+
+/* Password with Show/Hide */
+.auth-pw { position: relative; }
+.auth-pw .auth-input { padding-right: 76px; }
+.auth-pw-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  min-height: 34px; padding: 0 var(--s-3); border: 0; border-radius: var(--r-pill);
+  background: var(--blue-50); color: var(--blue-ink); font-weight: 700; font-size: var(--text-xs); cursor: pointer;
+}
+.auth-pw-toggle:hover { background: var(--blue-100); }
+
+/* Type-to-search dropdown for schools */
+.combo { position: relative; }
+.combo-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20;
+  max-height: 260px; overflow-y: auto; padding: var(--s-1);
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-2);
+}
+.combo-list[hidden] { display: none; }
+.combo-option { padding: var(--s-2) var(--s-3); border-radius: 8px; cursor: pointer; font-size: var(--text-sm); }
+.combo-option:hover, .combo-option.is-active { background: var(--blue-50); color: var(--blue-ink); }
+.combo-option[aria-selected="true"] { font-weight: 700; }
+.combo-empty { padding: var(--s-2) var(--s-3); color: var(--ink-2); font-size: var(--text-sm); }
+
+/* Back / Next */
+.auth-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); }
+.auth-actions .btn--primary { min-width: 140px; }
+.auth-actions .btn[hidden] { display: none; }
+.auth-actions .btn--primary:only-child, .auth-actions .btn[hidden] + .btn--primary { margin-left: auto; }
+.btn[disabled] { opacity: .6; cursor: progress; transform: none; }
+
+/* Phones and small tablets: stack the brand panel on top */
+@media (max-width: 860px) {
+  .auth { grid-template-columns: 1fr; }
+  .auth-brand { gap: var(--s-6); padding: var(--s-6) var(--s-4) var(--s-8); }
+  .auth-brand-foot { display: none; }
+  .auth-panel { align-items: flex-start; padding: var(--s-6) var(--s-4) var(--s-10); margin-top: calc(var(--s-6) * -1); }
+}
+/* The shared stylesheet hides the wordmark text on small screens (for the sidebar). Keep it here. */
+@media (max-width: 1024px) {
+  .auth-brand .wordmark { font-size: 22px; gap: var(--s-3); }
+  .auth-brand .wordmark-text { display: inline; }
+}
+@media (max-width: 767px) {
+  .auth-brand .wordmark { display: flex; }
+}
+@media (max-width: 480px) {
+  .auth-card { padding: var(--s-6) var(--s-5); }
+  .auth-row { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-step:not([hidden]) { animation: none; }
+  .auth-bar-fill { transition: none; }
+}

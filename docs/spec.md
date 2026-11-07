@@ -1,13 +1,27 @@
 # StudySwap Product Specification (v0.1)
 
 Prepared October 6, 2026 | Status: awaiting approval before any code is written
+Updated November 6, 2026: open sign-up for middle school, high school and college students (see "Changes since v0.1")
 
 Platform pricing below was checked against current sources; everything else is original design. Several recommendations differ from the original brief, and those come first because they change the rest of the spec.
+
+## Changes since v0.1 (November 6, 2026)
+
+The team decided to open sign-up instead of starting invite-only:
+
+- **Who can join:** anyone 13 or older who is in middle school, high school, or college. There is no maximum age.
+- **No invite code.** Students sign up on their own and choose their school during sign-up.
+- **Sign-up steps:** (1) first name, last name, email, password, country/region; (2) birthdate, which must make them 13+ today; (3) level of study (middle school, high school, college); (4) school. College students must pick their college from a list for their country (free public university list, stored in `public/data/universities.json`). Middle and high school students can pick from our own list (`public/data/schools.json`) or type their school's full name. Then email verification.
+- **Every page needs an account.** Signed-out visitors are sent to the welcome page.
+- **Birthdate:** the full date is stored (not just the year), so we can check age reliably. It is private: only the account owner can read it.
+- **Matching is still scoped:** students are matched with people at the same school (and level), so the "trusted class context" idea still holds without invite codes.
+
+Sections below are updated to match. Where older text still says "invite-only", this section wins.
 
 ## Where this spec disagrees with the brief
 
 - **Lead with help requests, not profile browsing.** The origin story is "I have a test tomorrow and don't get this." That is an urgent, specific request, not a browsing session. The core loop: post "I need help with quadratics, test Friday" → StudySwap finds the 3 best helpers → one accepts → you study. Profiles, strengths, and swap matching feed that loop.
-- **Cold start is the biggest product risk.** Matching only works if several students share your course and are on the app. Launch inside one school, one or two courses, invite-only.
+- **Cold start is the biggest product risk.** Matching only works if several students share your course and are on the app. Launch with open sign-up, but match students only within their own school, and focus early promotion on one or two schools so each has enough students.
 - **Direct messaging between students, many of them minors, is the biggest safety risk.** With a $0 budget there is no moderation team, so the MVP chat must be heavily restricted (see Moderation).
 - **File uploads should wait.** Uploads bring copyright problems, malware, inappropriate images, and storage limits. For the MVP, share text notes and links only.
 - **Cut for now:** study rooms, groups, gamification, trust scores, adaptive weights, the AI study assistant, diagnostics, and public material discovery. Each is a product on its own.
@@ -23,9 +37,9 @@ Students often leave class with gaps in specific concepts. Peers could fill thos
 
 ## C. Target users
 
-- **First:** high school students (13+) in one school, in one or two shared courses (e.g., Algebra II, AP World).
+- **First:** middle school, high school, and college students (13+), matched within their own school.
 - **Two roles, same person:** seekers (stuck now) and helpers (strong on a topic).
-- **Not yet:** teachers, parents, middle schoolers, college students.
+- **Not yet:** teachers, parents.
 
 ## D. Unique value proposition
 
@@ -41,8 +55,8 @@ The real differentiator is concept-level matching with reciprocity, inside a tru
 
 ## E. Core user journey
 
-- Sign up (13+ gate, email verification)
-- Pick school/class via invite code
+- Sign up in steps: basic info → birthdate (13+ gate) → level of study → school, then email verification
+- Pick classes at their school (no invite code)
 - Mark topic levels (strong / okay / struggling) for 1–2 courses
 - Dashboard shows "People who can help you" and "People you can help"
 - Post a help request or send a swap request (capped)
@@ -55,7 +69,7 @@ The real differentiator is concept-level matching with reciprocity, inside a tru
 
 ## F. MVP (P0 only)
 
-- Auth, profile, class join via code
+- Auth, multi-step sign-up, profile, class join (no code)
 - Curated topics for 1–2 courses, with self-rated levels
 - Rule-based matching with plain-language explanations
 - Help requests and swap requests (limited pending)
@@ -83,7 +97,8 @@ Postgres via Supabase. Every table gets row-level security (RLS).
 | Table | Purpose | Key fields |
 | --- | --- | --- |
 | profiles | Public student card | id (= auth user), display_name, grade, avatar_key, bio, age_confirmed_13plus |
-| schools / classes | Scoped communities | id, name, join_code, school_id |
+| users (private) | Sign-up info, owner-only | id (= auth user), first_name, last_name, country, birthdate, level (middle/high/college), school, school_from_list |
+| schools / classes | Scoped communities | id, name, country, level, school_id |
 | enrollments | Who is in which class | user_id, class_id (unique pair) |
 | topics | Curated topic list per class | id, class_id, name, order |
 | topic_levels | Strengths/weaknesses | user_id, topic_id, level (0–3), source (self/confirmed), updated_at; unique (user, topic) |
@@ -130,7 +145,7 @@ When AI is added: Frontend → backend function → AI service layer → provide
 
 ## K. UI/UX architecture
 
-Screens: Landing → Sign-up/age gate → Join class → Onboarding (topic rating, progressive, about 2 minutes) → Dashboard ("Need help now" button, People who can help, People you can help, Requests) → Match detail with explanation → Request composer → Chat → Notes → Profile/Privacy → Settings → Report/Block flows.
+Screens: Welcome (Sign up / Sign in) → Sign-up steps (basic info, birthdate/age gate, level, school) → Verify email → Join class → Onboarding (topic rating, progressive, about 2 minutes) → Dashboard ("Need help now" button, People who can help, People you can help, Requests) → Match detail with explanation → Request composer → Chat → Notes → Profile/Privacy → Settings → Report/Block flows.
 
 On mobile, use a bottom tab bar (Home, Help, Chat, Profile). Every list needs loading, empty, and error states.
 
@@ -155,14 +170,14 @@ Top risks for an AI-generated app: misconfigured row-level security (the most co
 
 ## O. Student privacy
 
-- 13+ only; collect birth year or an age confirmation, and store the minimum
+- 13+ only; collect the full birthdate (decided Nov 6, 2026) and keep it private to the account owner
 - No phone, address, or exact location; show display name and grade only
 - Profile visibility limited to the same class
 - Account and data deletion in-app
 - No analytics that track individuals; no ads, no selling data
 - Write a short, plain privacy policy; parents and schools will ask what you collect
 
-Not legal advice: COPPA applies to data from children under 13, which is why 13+ is a sound MVP choice. Some US states, Texas included, have their own rules for minors online. If a school ever adopts StudySwap, FERPA requirements come into play. Get a qualified review before any public launch. A school-run pilot with the teacher's blessing is also safer than open signups.
+Not legal advice: COPPA applies to data from children under 13, which is why 13+ is a sound MVP choice. Some US states, Texas included, have their own rules for minors online. If a school ever adopts StudySwap, FERPA requirements come into play. Get a qualified review before any public launch. A school-run pilot with the teacher's blessing is also safer than open signups. We chose open sign-up anyway (Nov 6, 2026), which makes block/report and fast review of reports even more important.
 
 ## P. Moderation (initial)
 
@@ -172,7 +187,7 @@ Not legal advice: COPPA applies to data from children under 13, which is why 13+
 - Basic word filter for obvious abuse, as a flag for review and never the sole defense
 - You (or a trusted adult/teacher) review reports in a simple admin view
 
-Honest warning: if you cannot commit to reviewing reports within a day, keep StudySwap invite-only with a small known group until you have help. Add an "I need urgent help" contact path for anything involving safety.
+Honest warning: if you cannot commit to reviewing reports within a day, keep StudySwap small (one or two schools) until you have help. Add an "I need urgent help" contact path for anything involving safety.
 
 ## Q. $0 architecture
 
@@ -239,7 +254,7 @@ Recommended first step: finalize the schema and RLS policy list, create the Supa
 Defaults unless changed:
 
 - Help-request-first product
-- Invite-only pilot in one school and one or two courses
+- Open sign-up for 13+ middle school, high school, and college students, no invite code (changed Nov 6, 2026)
 - 13+ with text-only restricted chat and no uploads
 - Option A, with C as fallback
 - No AI in the MVP

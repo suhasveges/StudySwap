@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// StudySwap Firestore Security Rules (first version).
+// Plain-language summary:
+//   - Each person has one profile document at users/{their user id}.
+//   - You can only read and write YOUR OWN profile. Nobody else's.
+//   - A profile is only accepted if every field looks right, including
+//     a birthdate that makes you 13 or older.
+//   - Everything else in the database is locked until we write rules for it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // true if a "YYYY-MM-DD" birthdate means the person is 13+ today (UTC).
+    function isAtLeast13(birthdate) {
+      let p = birthdate.split('-');
+      let y = int(p[0]) + 13;
+      let m = int(p[1]);
+      let d = int(p[2]);
+      let now = request.time;
+      return y < now.year()
+        || (y == now.year() && (m < now.month() || (m == now.month() && d <= now.day())));
+    }
+
+    function validProfile(data) {
+      return data.keys().hasOnly(['firstName', 'lastName', 'country', 'birthdate',
+                                  'level', 'school', 'schoolFromList', 'createdAt'])
+        && data.keys().hasAll(['firstName', 'lastName', 'country', 'birthdate',
+                               'level', 'school', 'schoolFromList', 'createdAt'])
+        && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 50
+        && data.lastName is string && data.lastName.size() > 0 && data.lastName.size() <= 50
+        && data.country is string && data.country.matches('^[A-Z]{2}$')
+        && data.birthdate is string && data.birthdate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isAtLeast13(data.birthdate)
+        && data.level in ['middle', 'high', 'college']
+        && data.school is string && data.school.size() >= 2 && data.school.size() <= 150
+        && data.schoolFromList is bool
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      // Updates: same checks, and birthdate + createdAt can't be changed later.
+      allow update: if request.auth != null && request.auth.uid == uid
+        && validProfile(request.resource.data)
+        && request.resource.data.birthdate == resource.data.birthdate
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    // Default: deny everything not listed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

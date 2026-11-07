@@ -4,7 +4,7 @@ Peer-to-peer study app. Students post a help request ("I need help with quadrati
 
 ## Product rules (from Spec v0.1, do not break these)
 - Lead with help requests, not profile browsing.
-- Invite-only pilot: one school, 1-2 courses.
+- Open sign-up (no invite code) for middle school, high school, and college students. Students are matched within their own school.
 - 13+ only.
 - Chat is restricted and text-only. No file uploads in the MVP (share text notes and links only).
 - Matching is transparent and rule-based. No fake match percentages. Explain why someone matched.

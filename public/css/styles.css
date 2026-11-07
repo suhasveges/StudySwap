@@ -911,3 +911,7 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
   .board, .cube, .bar, .seg-thumb, .road-detail-body, .road-pips span { transition: none; }
   .toast { transition: opacity var(--t-base); transform: translate(-50%, 0); }
 }
+
+/* ---------- Sign-in required ---------- */
+/* Hide the page until js/auth-guard.js knows someone is signed in. */
+.auth-pending body { visibility: hidden; }
