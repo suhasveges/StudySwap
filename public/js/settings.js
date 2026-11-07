@@ -1,7 +1,7 @@
 /* =========================================================
    StudySwap Settings page.
-   - Appearance + Accessibility really save (on this device only,
-     through js/prefs.js).
+   - Appearance + Accessibility really save, to your account
+     (js/prefs.js + js/auth-guard.js).
    - Everything else is a preview: you can edit it, but nothing is
      saved or sent anywhere until it's connected to the account.
    ========================================================= */
@@ -100,7 +100,7 @@
   };
   setInterval(renderSaved, 30000);
 
-  /* ---------- Appearance + Accessibility (real, saved on this device) ---------- */
+  /* ---------- Appearance + Accessibility (real: saved to your account, with a copy on this device) ---------- */
   var appForm = panels.appearance;
   var accForm = panels.accessibility;
   var fillDisplay = function (p) {
@@ -124,6 +124,21 @@
     return p;
   };
   fillDisplay(Prefs.read());
+  // After sign-in, js/auth-guard.js loads this account's settings and then shows the page
+  // (removes html.auth-pending). Refresh the form then, so it matches the account.
+  if (document.documentElement.classList.contains('auth-pending') && 'MutationObserver' in window) {
+    var authWatch = new MutationObserver(function () {
+      if (document.documentElement.classList.contains('auth-pending')) return;
+      authWatch.disconnect();
+      var dirtyLocal = current && panels[current].getAttribute('data-kind') === 'local' && isDirty();
+      if (dirtyLocal) return; // don't wipe something the person is editing
+      fillDisplay(Prefs.read());
+      snapshot.appearance = readState(appForm);
+      snapshot.accessibility = readState(accForm);
+      updateBar();
+    });
+    authWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }
   // live preview while you change things (only kept once you press Save)
   [appForm, accForm].forEach(function (form) {
     form.addEventListener('change', function () { Prefs.apply(displayFromForms()); });
@@ -288,7 +303,7 @@
     if (form.getAttribute('data-kind') === 'local') {
       var before = Prefs.read();
       if (!Prefs.save(displayFromForms())) { toast('Couldn’t save on this device. Your browser may be blocking storage, like in a private window.', 'error'); return; }
-      toast('Saved on this device.', 'success', {
+      toast('Saved to your account.', 'success', {
         action: 'Undo',
         onAction: function () {
           Prefs.save(before);
