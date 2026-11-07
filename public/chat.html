@@ -33,7 +33,7 @@
         </a>
         <a class="nav-link" href="help.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          <span class="nav-label">Ask for help</span>
+          <span class="nav-label">Ask<span class="nav-label-more"> for help</span></span>
         </a>
         <a class="nav-link" href="chat.html" aria-current="page">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
@@ -50,12 +50,12 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <p class="draft-note">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
             <p class="me-name">Alex M.</p>
-            <p class="me-sub">Grade 10</p>
+            <p class="me-sub" data-me="level">Grade 10</p>
           </div>
         </div>
       </div>
@@ -66,7 +66,7 @@
         <header class="topbar reveal" style="--i:0">
           <div>
             <h1>Chat</h1>
-            <p class="topbar-sub">Your study conversations. Text and links only.</p>
+            <p class="topbar-sub">Your study conversations with classmates you’ve connected with.</p>
           </div>
           <div class="user-chip">
             <span class="avatar avatar--sm avatar--me" aria-hidden="true">AM</span>
@@ -77,78 +77,43 @@
         <div class="chat">
           <section class="card convos reveal" style="--i:1" aria-labelledby="convos-title">
             <h2 class="card-title" id="convos-title">Conversations</h2>
-            <a class="convo" href="chat.html" aria-current="true">
-              <span class="avatar avatar--c avatar--sm" aria-hidden="true">MR<span class="online"></span></span>
-              <span class="convo-body">
-                <span class="convo-top"><span class="convo-name">Maya R.</span><span class="convo-time">4:12 PM</span></span>
-                <span class="convo-last">Try the one with b = 7 next</span>
-              </span>
-            </a>
-            <a class="convo convo--unread" href="chat.html">
-              <span class="avatar avatar--b avatar--sm" aria-hidden="true">DO</span>
-              <span class="convo-body">
-                <span class="convo-top"><span class="convo-name">Daniel O.</span><span class="convo-time">Yesterday</span></span>
-                <span class="convo-last">Thanks, the mitosis diagram finally makes sense</span>
-              </span>
-              <span class="unread-dot"><span class="sr-only">Unread</span></span>
-            </a>
-            <a class="convo" href="chat.html">
-              <span class="avatar avatar--a avatar--sm" aria-hidden="true">PS</span>
-              <span class="convo-body">
-                <span class="convo-top"><span class="convo-name">Priya S.</span><span class="convo-time">Mon</span></span>
-                <span class="convo-last">You: Good luck on the quiz!</span>
-              </span>
-            </a>
+            <div id="convo-list" class="convo-list"><p class="empty-note">Loading…</p></div>
           </section>
 
           <section class="card thread reveal" style="--i:2" aria-labelledby="thread-title">
             <div class="thread-head">
               <div class="person">
-                <span class="avatar avatar--c" aria-hidden="true">MR<span class="online"></span></span>
+                <span class="avatar" id="thread-avatar" aria-hidden="true" hidden></span>
                 <div>
-                  <h2 class="person-name" id="thread-title">Maya R. <span class="sr-only">(online)</span></h2>
-                  <p class="person-sub">Helping you with quadratics in Algebra II</p>
+                  <h2 class="person-name" id="thread-title">Pick a conversation</h2>
+                  <p class="person-sub" id="thread-sub"></p>
                 </div>
               </div>
-              <div class="form-actions">
-                <button class="report" type="button">Report</button>
-                <button class="report" type="button">Block</button>
+              <div class="form-actions" id="thread-actions" hidden>
+                <button class="report" type="button" data-silent id="thread-report">Report</button>
+                <button class="report" type="button" data-silent id="thread-block">Block</button>
               </div>
             </div>
 
-            <div class="messages" role="log" aria-label="Messages with Maya R.">
-              <p class="day">Today</p>
-              <p class="msg msg--me">Hi! I’m stuck on when to factor vs. use the formula.</p>
-              <p class="msg msg--me">Like for x² + 5x + 6 = 0</p>
-              <p class="msg-time msg-time--me">4:02 PM</p>
-              <p class="msg msg--them">Factor first. Look for two numbers that multiply to 6 and add to 5.</p>
-              <p class="msg msg--them">If you can’t find them in about 30 seconds, switch to the formula. That’s what I do.</p>
-              <p class="msg-time">4:05 PM</p>
-              <p class="msg msg--me">Oh, 2 and 3! So (x + 2)(x + 3)</p>
-              <p class="msg-time msg-time--me">4:07 PM</p>
-              <div class="msg msg--them">
-                Yes! This page has good practice ones:
-                <a class="link-card" href="https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:quadratics-multiplying-factoring" target="_blank" rel="noopener noreferrer">Khan Academy: Factoring quadratics</a>
-              </div>
-              <p class="msg msg--them">Try the one with b = 7 next</p>
-              <p class="msg-time">4:12 PM</p>
-              <div class="typing" role="status"><span></span><span></span><span></span><span class="sr-only">Maya is typing</span></div>
+            <div class="messages" id="messages" role="log" aria-live="polite" aria-labelledby="thread-title">
+              <p class="empty-note chat-empty" id="chat-empty">When a classmate accepts your request (or you accept theirs), your chat appears here. Find study partners by offering to help on Home.</p>
             </div>
 
-            <form class="composer" onsubmit="return false">
-              <label class="sr-only" for="message">Message Maya</label>
-              <textarea class="textarea" id="message" placeholder="Write a message…" readonly></textarea>
-              <button class="btn btn--primary" type="button">Send</button>
+            <form class="composer" id="composer" novalidate>
+              <label class="sr-only" for="message" id="message-label">Message</label>
+              <textarea class="textarea" id="message" maxlength="1000" placeholder="Write a message…" disabled></textarea>
+              <button class="btn btn--primary" type="submit" id="send-btn" data-silent disabled>Send</button>
             </form>
-            <p class="composer-note">Text and links only. No files.</p>
+            <p class="composer-note">Text only, no files. Be kind, keep it about school, and never share your phone number or address.</p>
           </section>
         </div>
 
-        <p class="draft-note draft-note--page">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <p class="draft-note draft-note--page">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
       </div>
     </main>
   </div>
 
   <script src="js/ui.js"></script>
+  <script type="module" src="js/chat.js"></script>
 </body>
 </html>

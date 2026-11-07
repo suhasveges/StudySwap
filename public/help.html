@@ -33,7 +33,7 @@
         </a>
         <a class="nav-link" href="help.html" aria-current="page">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          <span class="nav-label">Ask for help</span>
+          <span class="nav-label">Ask<span class="nav-label-more"> for help</span></span>
         </a>
         <a class="nav-link" href="chat.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
@@ -50,12 +50,12 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <p class="draft-note">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
             <p class="me-name">Alex M.</p>
-            <p class="me-sub">Grade 10</p>
+            <p class="me-sub" data-me="level">Grade 10</p>
           </div>
         </div>
       </div>
@@ -75,30 +75,34 @@
         </header>
 
         <div class="ask-layout">
-          <form class="card compose reveal" style="--i:1" aria-labelledby="compose-title" onsubmit="return false">
+          <form class="card compose reveal" style="--i:1" id="ask-form" aria-labelledby="compose-title" novalidate>
             <h2 class="sr-only" id="compose-title">Your request</h2>
             <p class="sentence">
               I need help with
-              <input class="blank" type="text" value="Quadratics" aria-label="Topic" readonly>
+              <input class="blank" type="text" id="ask-topic" name="topic" maxlength="60" placeholder="a topic" aria-label="Topic (required)" aria-describedby="ask-topic-err" required autocomplete="off">
               in
-              <input class="blank" type="text" value="Algebra II" aria-label="Course" readonly>
+              <input class="blank" type="text" id="ask-course" name="course" maxlength="40" placeholder="a course" aria-label="Course (optional)" list="my-course-list" autocomplete="off">
               before
-              <input class="blank" type="text" value="Friday" aria-label="Deadline (optional)" readonly>.
+              <input class="blank" type="text" id="ask-deadline" name="deadline" maxlength="30" placeholder="a day" aria-label="Deadline (optional), like Friday" autocomplete="off">.
             </p>
+            <datalist id="my-course-list"></datalist>
+            <p class="field-error" id="ask-topic-err" role="alert"></p>
 
             <div class="stack-sm">
               <label class="field-label" for="details">What’s confusing? (optional)</label>
-              <p class="field-hint" id="details-hint">A sentence or two helps a classmate know where to start.</p>
-              <textarea class="textarea" id="details" aria-describedby="details-hint" readonly placeholder="For example: I can factor, but I don’t know when to use the quadratic formula instead…"></textarea>
+              <p class="field-hint" id="details-hint">A sentence or two helps a classmate know where to start. Don’t share phone numbers or social handles.</p>
+              <textarea class="textarea" id="details" name="details" maxlength="300" aria-describedby="details-hint details-count" placeholder="For example: I can factor, but I don’t know when to use the quadratic formula instead…"></textarea>
+              <p class="field-hint counter" id="details-count" aria-live="polite">0 of 300</p>
             </div>
 
             <div class="visibility">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg>
-              <p>Only classmates in <strong>Algebra II</strong> can see this. They’ll see your display name and grade.</p>
+              <p>Only students at <strong data-me="school">your school</strong> can see this. They’ll see your first name, last initial, and level.</p>
             </div>
 
+            <p class="field-error" id="ask-form-err" role="alert"></p>
             <div class="form-actions">
-              <button class="btn btn--primary" type="button">Post request</button>
+              <button class="btn btn--primary" type="submit" id="ask-post" data-silent>Post request</button>
               <a class="btn btn--ghost" href="index.html">Cancel</a>
             </div>
           </form>
@@ -110,16 +114,13 @@
                 <div class="person">
                   <span class="avatar avatar--me" aria-hidden="true">AM</span>
                   <div>
-                    <p class="person-name" data-me-name>Alex M.</p>
-                    <p class="person-sub" data-me-sub>Grade 10</p>
+                    <p class="person-name" data-me="short">Alex M.</p>
+                    <p class="person-sub" data-me="level">Grade 10</p>
                   </div>
                 </div>
-                <div class="chips">
-                  <span class="chip">Algebra II</span>
-                  <span class="chip chip--due">Friday</span>
-                </div>
-                <h3 class="req-topic">Quadratics</h3>
-                <p class="req-text">I can factor, but I don’t know when to use the quadratic formula instead.</p>
+                <div class="chips" id="pv-chips"></div>
+                <h3 class="req-topic" id="pv-topic">Your topic</h3>
+                <p class="req-text" id="pv-details" hidden></p>
                 <div class="req-foot">
                   <span class="status status--waiting"><span class="status-dot" aria-hidden="true"></span>Waiting for a helper</span>
                 </div>
@@ -130,39 +131,20 @@
               <div class="card-head">
                 <h2 class="card-title" id="helpers-title">Who might help</h2>
               </div>
-              <div class="stack-sm">
-                <div class="helper">
-                  <span class="avatar avatar--c" aria-hidden="true">MR<span class="online"></span></span>
-                  <div>
-                    <p class="person-name">Maya R. <span class="sr-only">(online)</span></p>
-                    <p class="helper-why">Strong at quadratics. Helped you with factoring.</p>
-                  </div>
-                </div>
-                <div class="helper">
-                  <span class="avatar avatar--d" aria-hidden="true">LC</span>
-                  <div>
-                    <p class="person-name">Leo C.</p>
-                    <p class="helper-why">Strong at quadratics. Wants help with graphing, which you know.</p>
-                  </div>
-                </div>
-                <div class="helper">
-                  <span class="avatar avatar--a" aria-hidden="true">PS</span>
-                  <div>
-                    <p class="person-name">Priya S.</p>
-                    <p class="helper-why">Strong at factoring, which is on your list.</p>
-                  </div>
-                </div>
+              <div class="stack-sm" id="ask-helpers" aria-live="polite">
+                <p class="empty-note">Type a topic to see classmates who listed it.</p>
               </div>
-              <p class="how">We suggest classmates in your course who said they’re strong at the topic you need. Each suggestion says why.</p>
+              <p class="how">We suggest students at your school who listed the topic you need. Each suggestion says why. No scores, no guesswork.</p>
             </section>
           </aside>
         </div>
 
-        <p class="draft-note draft-note--page">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <p class="draft-note draft-note--page">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
       </div>
     </main>
   </div>
 
   <script src="js/ui.js"></script>
+  <script type="module" src="js/ask.js"></script>
 </body>
 </html>

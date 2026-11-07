@@ -51,23 +51,33 @@ function showMe(profile, user) {
   const last = profile.lastName || '';
   const short = last ? `${first} ${last[0].toUpperCase()}.` : first;   // "Sam K."
   const initials = (first[0] + (last[0] || '')).toUpperCase();
-
   const level = LEVELS[profile.level] || '';
+  const joinedDate = profile.createdAt && profile.createdAt.toDate ? profile.createdAt.toDate() : null;
+
   setText('.me-name, .user-name, #pc-name, #profile-name, #pv-name, [data-me-name]', short);
   setText('.avatar--me', initials);
   setText('.me-sub, [data-me-sub]', level);
   const hey = document.querySelector('.page h1');
   if (hey && hey.textContent.trim().startsWith('Hey,')) hey.textContent = `Hey, ${first}`;
 
-  // Settings > Account (only on the Settings page)
-  setText('#a-email', user.email || '');
-  setText('#a-school', profile.school || '');
-  setText('#a-level', level);
-  setText('#pv-meta', [level, profile.school].filter(Boolean).join(', '));
-  const joined = profile.createdAt && profile.createdAt.toDate ? profile.createdAt.toDate() : null;
-  setText('#a-joined', joined ? joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '');
-  // Tell settings.js so it can fill the name box without counting it as an unsaved change.
-  document.dispatchEvent(new CustomEvent('studyswap:me', { detail: { name: short } }));
+  // Anything marked data-me="..." shows that detail about you
+  // (short, first, initials, level, school, levelSchool, email, joined).
+  const me = {
+    uid: user.uid, name: short, first, last, short, initials, level, levelKey: profile.level,
+    school: profile.school || '',
+    levelSchool: [level, profile.school].filter(Boolean).join(', '),
+    email: user.email || '',
+    joined: joinedDate ? joinedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''
+  };
+  document.querySelectorAll('[data-me]').forEach((el) => {
+    const value = me[el.dataset.me];
+    if (value === undefined || value === '') return;
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = value;
+    else el.textContent = value;
+  });
+  // Let page scripts (like Settings) know who's signed in.
+  window.StudySwapMe = me;
+  document.dispatchEvent(new CustomEvent('studyswap:me', { detail: me }));
 }
 
 // Popup: "Please accept the Terms of Service". It can't be closed with Escape;

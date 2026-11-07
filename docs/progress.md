@@ -107,6 +107,43 @@ Update this at the end of every work session, then commit it.
   - "Grade 10" under your name (home card, profile, Ask preview) now shows your level; the "How classmates will see it" card on the Ask page shows your name
   - Filling the name box doesn't count as an unsaved change in Settings
 
+- Review + real names (2026-11-07, branch fix/review-2)
+  - The signed-in person's details now show everywhere: sidebar, headers, Home profile card, Profile page, Ask for help preview, and Settings (name box, email marked Verified, school, level, join date, profile preview initials). auth-guard.js fills anything marked data-me="..." and sends a "studyswap:me" event
+  - Settings: sample bio/headline removed (placeholders instead); no false "unsaved changes" bar when your name loads
+  - Phone bottom-bar labels raised to 12px; on tiny phones (under 360px) "Ask for help" reads "Ask"
+  - Verify-email screen: Continue shows a message instead of freezing when offline
+  - Full review, Chrome + Firefox engines: 6 pages (incl. welcome/sign-up) x 10 sizes (320 to 2560 px, plus a short window) x light/dark x normal/larger text: no errors, no broken files, no sideways scroll, no text under 12px, no unlabeled controls, no duplicate ids, no tiny tap targets
+  - Live site is behind main until someone runs: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
+
+- Part 1: Settings saves for real (2026-11-07, branch feat/settings-save, built on fix/review-2)
+  - Account: change first/last name (updates the private record and public profile together), change password (re-enter current one; Google users are told they have no StudySwap password), email me a reset link, delete account (type DELETE + password or Google popup; deletes profiles, settings, prefs, users docs, then the login)
+  - Profile: avatar color, cover, headline, bio, courses (free text now, any school), topics you can help with / want help with all save to Firestore
+  - Privacy: who sees your profile details and wanted topics, helper suggestions, message-text-in-notifications all save; Notifications switches save
+  - Profile page and the Home profile card show your real headline, bio, courses and topics
+  - New Firestore data: profiles/{uid} (school can read), profileMore/{uid} and profileWants/{uid} (school can read only if you chose "My class"), settings/{uid} (owner only). Split into documents so Security Rules can really hide parts (Firestore can't hide single fields). Writes are owner-only, every field checked, school/name/level must match your private record. users/{uid} can now be deleted by its owner
+  - Blocked list shows an honest empty state; blocking arrives with Part 3. Connections is still a preview
+  - Tested with a stand-in Firebase running the real site code: full save/reload journey, privacy + notifications, offline error, name change, wrong/right password, reset link, delete account (all docs gone, login gone), Google-account path. Full layout review (7 pages x 10 sizes x light/dark x normal/larger, long text): clean, no errors
+  - NOT yet tested against the real Firestore rules engine (the emulator needs Java, download was blocked). Deploy needs the rules: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
+
+- Part 2: Help requests (2026-11-07, branch feat/help-requests, built on feat/settings-save)
+  - Ask for help: editable topic / course / deadline / details, live preview, real "Who might help" (students at your school who listed the topic, with the reason), Post request saves to Firestore (requests/{id}); limit 5 open requests per person
+  - Home: the banner box works (carries the topic to Ask for help); "Classmates who could use you" shows real open requests at your school, matches with your topics first; "Your requests" with Mark solved / Close / Reopen; "Who might help" for your latest request; "Topics you could teach" counts open requests per topic; "open requests" stat is real
+  - Matching: plain rules, no scores: exact topic, one contains the other, or a shared word (plural endings ignored). Skips people who turned off "Suggest me as a helper"
+  - Learning hours, Coming up, Skills roadmap, Time by subject and 3 stat tiles are tagged "Sample" (no real data source until study sessions are tracked)
+  - Rules: requests readable by your school only, created only as yourself (name/level/school checked), only status can change, only by the owner; deleting your account deletes your requests
+  - "Offer to help" and "Report" say they arrive with Part 3
+  - Tested with stand-in Firebase: other schools and solved requests hidden, matching (incl. plural), banner hand-off, errors, post, solve/reopen, 5-request limit, offline. Full layout review with long text: clean
+
+- Part 3: Connections, chat, block, report (2026-11-07, branch feat/connections, built on feat/help-requests)
+  - "Offer to help" (Home) and "Ask" (next to suggested helpers on Home and Ask for help) send a study request; Settings > Connections shows Connected / Requests / Sent live, with Accept, Decline, Cancel, Remove, Block, Report; the sidebar count shows new requests
+  - Chat: only accepted connections; live messages (Firestore listeners), opens at the newest message (fixes the old "opens at oldest" limit), Enter sends, Shift+Enter new line, text only up to 1000 characters
+  - Block: instant, ends the connection and chat, hides both people from each other's requests, helpers, connections and chat; Security Rules stop connecting or messaging either way; unblock in Settings > Privacy
+  - Report: reason required, optional note, optional "also block"; saved to reports/{id}, which nobody can read from the app (a trusted adult reviews them in the Firebase console)
+  - Old messages stay hidden after remove + reconnect (rules only allow messages newer than the current connection)
+  - Deleting your account also removes your connections and blocks (messages become unreadable since the connection is gone)
+  - Tested with a stand-in Firebase as two students: offer, duplicate offer, decline, accept, chat both ways, empty message blocked, report (reason required), block (chat ends, hidden both ways), unblock, cancel. Full layout review incl. Chat with long text: clean
+  - Still not tested in Firebase's real rules engine (needs Java). Open question: who at the school reviews reports, and how fast?
+
 ## In progress
 - 2026-11-07: live site is deployed from fix/real-account-info (PR #23). Until that PR is merged, deploy from fix/real-account-info, not main
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
@@ -116,7 +153,6 @@ Update this at the end of every work session, then commit it.
 ## Known draft limits
 - Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)
-- Chat opens at the oldest message, not the newest (needs JavaScript)
 - The Firebase config script was removed from index.html. Recover it from commit 92b254b or the Firebase console when we wire things up
 
 ## Next

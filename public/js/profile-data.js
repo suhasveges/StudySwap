@@ -1,0 +1,110 @@
+// Load and save the signed-in person's profile and settings in Firestore.
+// Used by Settings (to save) and by Home / Profile (to show real data).
+//
+// Where things live (see firestore.rules for who can read each one):
+//   users/{uid}         private details from sign-up (name, birthdate, school...). Owner only.
+//   profiles/{uid}      name, level, school, avatar color, cover, topics you can help with.
+//                       Students at your school can see it, so they can find a helper.
+//   profileMore/{uid}   headline, bio, courses + who can see them ("class" or "connections").
+//   profileWants/{uid}  topics you want help with + who can see them.
+//   settings/{uid}      notification choices. Owner only.
+import {
+  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
+import { db } from './firebase.js';
+
+export const DEFAULTS = {
+  avatarColor: 'blue', cover: 'graph', skills: [], suggest: true,
+  headline: '', bio: '', courses: [], profileVis: 'class',
+  wants: [], wantsVis: 'class',
+  notifyAll: true, notifyChat: true, connReq: true, connAcc: true, responses: true, notifyMatches: false, msgPreview: true
+};
+
+// Everything about me, merged with defaults for anything not saved yet.
+export async function loadMine(uid) {
+  const [p, m, w, s] = await Promise.all([
+    getDoc(doc(db, 'profiles', uid)),
+    getDoc(doc(db, 'profileMore', uid)),
+    getDoc(doc(db, 'profileWants', uid)),
+    getDoc(doc(db, 'settings', uid))
+  ]);
+  const out = { ...DEFAULTS };
+  if (p.exists()) {
+    const d = p.data();
+    Object.assign(out, { avatarColor: d.avatarColor, cover: d.cover, skills: d.skills || [], suggest: d.suggest });
+  }
+  if (m.exists()) {
+    const d = m.data();
+    Object.assign(out, { headline: d.headline || '', bio: d.bio || '', courses: d.courses || [], profileVis: d.vis });
+  }
+  if (w.exists()) {
+    const d = w.data();
+    Object.assign(out, { wants: d.wants || [], wantsVis: d.vis });
+  }
+  if (s.exists()) {
+    const { updatedAt, ...rest } = s.data();
+    Object.assign(out, rest);
+  }
+  out.exists = p.exists();
+  return out;
+}
+
+// Save the three profile documents together (all succeed or none do).
+// `me` comes from auth-guard (uid, first, last, school, levelKey).
+export async function saveProfile(me, data) {
+  const batch = writeBatch(db);
+  const now = serverTimestamp();
+  batch.set(doc(db, 'profiles', me.uid), {
+    firstName: me.first,
+    lastInitial: (me.last || '').charAt(0).toUpperCase(),
+    level: me.levelKey,
+    school: me.school,
+    avatarColor: data.avatarColor,
+    cover: data.cover,
+    skills: data.skills.slice(0, 8),
+    suggest: !!data.suggest,
+    updatedAt: now
+  });
+  batch.set(doc(db, 'profileMore', me.uid), {
+    school: me.school,
+    headline: data.headline.slice(0, 60),
+    bio: data.bio.slice(0, 160),
+    courses: data.courses.slice(0, 8),
+    vis: data.profileVis === 'connections' ? 'connections' : 'class',
+    updatedAt: now
+  });
+  batch.set(doc(db, 'profileWants', me.uid), {
+    school: me.school,
+    wants: data.wants.slice(0, 8),
+    vis: data.wantsVis === 'connections' ? 'connections' : 'class',
+    updatedAt: now
+  });
+  await batch.commit();
+}
+
+export async function saveSettings(uid, data) {
+  await setDoc(doc(db, 'settings', uid), {
+    notifyAll: !!data.notifyAll, notifyChat: !!data.notifyChat, connReq: !!data.connReq, connAcc: !!data.connAcc,
+    responses: !!data.responses, notifyMatches: !!data.notifyMatches, msgPreview: !!data.msgPreview,
+    updatedAt: serverTimestamp()
+  });
+}
+
+// Change first/last name: the private record and (if it exists) the public profile, together.
+export async function saveName(uid, firstName, lastName, profileExists) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', uid), { firstName, lastName });
+  if (profileExists) {
+    batch.update(doc(db, 'profiles', uid), {
+      firstName, lastInitial: lastName.charAt(0).toUpperCase(), updatedAt: serverTimestamp()
+    });
+  }
+  await batch.commit();
+}
+
+// Delete everything this person has stored. (The login itself is deleted separately.)
+export async function deleteMyData(uid) {
+  for (const c of ['profiles', 'profileMore', 'profileWants', 'settings', 'prefs', 'users']) {
+    await deleteDoc(doc(db, c, uid));
+  }
+}

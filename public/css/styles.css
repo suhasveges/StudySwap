@@ -794,6 +794,8 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
 .profile-hero-body .avatar--lg { box-shadow: 0 0 0 5px var(--surface); }
 .profile-hero-body h1 { font-size: var(--text-2xl); }
 .profile-hero-body .grow { flex: 1; min-width: 180px; padding-top: 48px; }
+.profile-headline { font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.profile-bio { color: var(--ink-2); margin-bottom: var(--s-3); max-width: 64ch; overflow-wrap: anywhere; }
 
 /* ---------- 6d. Settings ---------- */
 [hidden] { display: none !important; }
@@ -1409,7 +1411,8 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   }
   .sidebar::before, .wordmark, .sidebar-foot { display: none; }
   .nav { flex-direction: row; justify-content: space-around; width: 100%; max-width: 480px; gap: 0; }
-  .nav-link { flex-direction: column; gap: 2px; width: auto; flex: 1; min-height: 56px; border-radius: var(--r-md); font-size: 11px; }
+  .nav-link { flex-direction: column; gap: 2px; width: auto; flex: 1; min-width: 0; min-height: 56px; padding: 0 2px; border-radius: var(--r-md); font-size: 12px; letter-spacing: -0.01em; }
+  .nav-label { white-space: nowrap; }
   .nav-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
   .nav-pill { border-radius: var(--r-md); }
   .page { padding: var(--s-4) var(--s-4) calc(96px + env(safe-area-inset-bottom)); }
@@ -1457,6 +1460,11 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .draft-note--page { display: block; margin-top: var(--s-8); color: var(--ink-2); background: var(--surface); border-color: var(--line); }
 }
 
+/* Tiny phones (iPhone SE size): "Ask for help" becomes "Ask" in the bottom bar */
+@media (max-width: 359px) {
+  .nav-label-more { display: none; }
+}
+
 /* ---------- 10. Reduced motion ---------- */
 /* Fewer, gentler animations: no movement, keep color/opacity feedback.
    js/prefs.js adds .rm to <html> when the device asks for less motion
@@ -1491,3 +1499,23 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .terms-dialog .check-row { margin-top: var(--s-4); }
 .terms-dialog .auth-error { color: var(--coral-ink); font-size: var(--text-sm); font-weight: 600; margin-top: var(--s-2); }
 .terms-dialog .auth-error:empty { display: none; }
+
+/* "Sample" tag: marks cards that still show example data */
+.tag--sample { margin-left: 6px; padding: 0 8px; vertical-align: middle; font-family: var(--font); font-size: 12px; letter-spacing: 0; }
+.stat--blue .tag--sample { color: #fff; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .4); }
+.req-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.req-match { font-size: var(--text-sm); color: var(--green-ink); font-weight: 600; }
+
+/* Report pop-up + small connect buttons */
+.dialog form > * + * { margin-top: var(--s-4); }
+.dialog form > h2 + p { margin-top: 0; }
+.report-reasons { display: grid; gap: var(--s-2); border: 0; margin: var(--s-4) 0 0; padding: 0; min-width: 0; }
+.report-reasons legend { margin-bottom: var(--s-2); padding: 0; }
+.helper .grow { flex: 1; min-width: 0; }
+.helper .btn { align-self: center; flex-shrink: 0; }
+.set-desc { margin-top: var(--s-2); color: var(--ink-2); }
+.convo-list { display: flex; flex-direction: column; gap: var(--s-1); }
+.chat-empty { margin: auto; max-width: 42ch; text-align: center; }
+.msg { white-space: pre-wrap; }
+.textarea:disabled, .btn:disabled { cursor: not-allowed; }
+@media (max-width: 767px) { .convo-list { flex-direction: row; } }

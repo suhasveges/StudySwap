@@ -33,7 +33,7 @@
         </a>
         <a class="nav-link" href="help.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          <span class="nav-label">Ask for help</span>
+          <span class="nav-label">Ask<span class="nav-label-more"> for help</span></span>
         </a>
         <a class="nav-link" href="chat.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
@@ -50,12 +50,12 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Design draft. Only Appearance and Accessibility settings work so far. Everyone shown is sample data.</p>
+        <p class="draft-note">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
             <p class="me-name">Alex M.</p>
-            <p class="me-sub">Grade 10</p>
+            <p class="me-sub" data-me="level">Grade 10</p>
           </div>
         </div>
       </div>
@@ -98,7 +98,7 @@
                 <li><a class="set-link" href="#connections">
                   <span class="set-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c1.8.8 3 2.9 3 5.6"/></svg></span>
                   <span class="set-link-text"><span class="set-link-name">Connections</span><span class="set-link-desc">Classmates you study with</span></span>
-                  <span class="nav-count" aria-label="1 new request">1</span>
+                  <span class="nav-count" id="nav-conn-count" hidden></span>
                 </a></li>
                 <li class="set-nav-sep" aria-hidden="true"></li>
                 <li><a class="set-link" href="#appearance">
@@ -115,41 +115,46 @@
                 </a></li>
               </ul>
             </nav>
-            <p class="set-side-note">Appearance and Accessibility save to your account. Everything else is a preview that isn’t connected to your account yet.</p>
+            <p class="set-side-note">Everything here saves to your account.</p>
           </div>
 
           <!-- ===== Right column: one panel at a time ===== -->
           <div class="set-panels">
 
             <!-- ===== Account ===== -->
-            <form class="set-panel" id="set-account" data-panel="account" data-kind="preview" aria-labelledby="h-account" novalidate hidden>
+            <form class="set-panel" id="set-account" data-panel="account" data-kind="cloud" aria-labelledby="h-account" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
                   <h2 id="h-account" tabindex="-1">Account</h2>
                   <span class="saved-at" aria-live="polite"></span>
-                  <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. These changes aren’t saved to your account yet.</p>
               </div>
 
               <div class="set-card">
                 <section class="set-sec" aria-labelledby="g-name" data-keywords="display name username rename">
-                  <h3 id="g-name">Display name</h3>
-                  <div class="field">
-                    <label class="field-label" for="a-name">Name classmates see</label>
-                    <input class="input" id="a-name" name="displayName" value="" maxlength="30" autocomplete="nickname" aria-describedby="a-name-hint a-name-err" required>
-                    <p class="field-hint" id="a-name-hint">First name and last initial, like “Sam K.”</p>
-                    <p class="field-error" id="a-name-err" role="alert"></p>
+                  <h3 id="g-name">Your name</h3>
+                  <div class="field-grid">
+                    <div class="field">
+                      <label class="field-label" for="a-first">First name</label>
+                      <input class="input" id="a-first" name="firstName" value="" data-me="first" maxlength="50" autocomplete="given-name" aria-describedby="a-first-err" required>
+                      <p class="field-error" id="a-first-err" role="alert"></p>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="a-last">Last name</label>
+                      <input class="input" id="a-last" name="lastName" value="" data-me="last" maxlength="50" autocomplete="family-name" aria-describedby="a-last-hint a-last-err" required>
+                      <p class="field-error" id="a-last-err" role="alert"></p>
+                    </div>
                   </div>
+                  <p class="field-hint" id="a-last-hint">Classmates see your first name and last initial, like “<span id="a-short">Sam K.</span>”</p>
                 </section>
 
                 <section class="set-sec" aria-labelledby="g-email" data-keywords="email verify verification address">
                   <h3 id="g-email">Email</h3>
                   <div class="set-row">
                     <div class="set-row-text">
-                      <p class="set-label" id="a-email"></p>
-                      <p class="set-hint">Only you see this.</p>
+                      <p class="set-label" data-me="email"></p>
+                      <p class="set-hint">Only you see this. Classmates never do.</p>
                     </div>
                     <span class="chip chip--ok">Verified</span>
                   </div>
@@ -160,6 +165,7 @@
                     <div class="set-row-text">
                       <h3 id="g-pass">Password</h3>
                       <p class="set-hint">Use at least 8 characters you don’t use anywhere else.</p>
+                      <p class="set-hint" id="pw-google" hidden>You sign in with Google, so you don’t have a StudySwap password. Manage it in your Google account.</p>
                     </div>
                     <button class="btn btn--secondary btn--sm" type="button" id="pw-toggle" aria-expanded="false" aria-controls="pw-form" data-silent>Change password</button>
                   </div>
@@ -185,7 +191,7 @@
                     <div class="row">
                       <button class="btn btn--primary btn--sm" type="button" id="p-update" data-silent>Update password</button>
                       <button class="btn btn--ghost" type="button" id="p-cancel" data-silent>Cancel</button>
-                      <button class="btn btn--ghost" type="button" data-toast="This isn’t connected yet, so no reset email was sent.">Email me a reset link</button>
+                      <button class="btn btn--ghost" type="button" id="p-reset" data-silent>Email me a reset link</button>
                     </div>
                   </div>
                 </section>
@@ -193,10 +199,10 @@
                 <section class="set-sec" aria-labelledby="g-info" data-keywords="school grade age joined details">
                   <h3 id="g-info">Account details</h3>
                   <dl class="info-list">
-                    <div><dt>School</dt><dd id="a-school"></dd></div>
-                    <div><dt>Level</dt><dd id="a-level"></dd></div>
+                    <div><dt>School</dt><dd data-me="school"></dd></div>
+                    <div><dt>Level</dt><dd data-me="level"></dd></div>
                     <div><dt>Age check</dt><dd>Confirmed 13 or older</dd></div>
-                    <div><dt>Joined</dt><dd id="a-joined"></dd></div>
+                    <div><dt>Joined</dt><dd data-me="joined"></dd></div>
                   </dl>
                   <p class="field-hint">To change your school or level, contact the StudySwap team. StudySwap never asks for your phone number, address, or location.</p>
                 </section>
@@ -226,7 +232,7 @@
             </form>
 
             <!-- ===== Profile ===== -->
-            <form class="set-panel set-panel--wide" id="set-profile" data-panel="profile" data-kind="preview" aria-labelledby="h-profile" novalidate hidden>
+            <form class="set-panel set-panel--wide" id="set-profile" data-panel="profile" data-kind="cloud" aria-labelledby="h-profile" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -234,7 +240,6 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Try editing, but changes aren’t saved to your account yet.</p>
               </div>
 
               <div class="profile-edit">
@@ -265,12 +270,12 @@
                     <h3 id="g-about">About you</h3>
                     <div class="field">
                       <label class="field-label" for="pr-headline">Headline</label>
-                      <input class="input" id="pr-headline" name="headline" maxlength="60" value="Graphing fan, working on quadratics" aria-describedby="pr-headline-hint">
+                      <input class="input" id="pr-headline" name="headline" maxlength="60" value="" placeholder="Like: Good at graphing, working on quadratics" aria-describedby="pr-headline-hint">
                       <p class="field-hint" id="pr-headline-hint">One line under your name. Up to 60 characters.</p>
                     </div>
                     <div class="field">
                       <label class="field-label" for="pr-bio">Bio</label>
-                      <textarea class="textarea" id="pr-bio" name="bio" maxlength="160" rows="3" aria-describedby="pr-bio-hint pr-bio-count">Sophomore. Good at graphing, still figuring out quadratics. Free most days after 4.</textarea>
+                      <textarea class="textarea" id="pr-bio" name="bio" maxlength="160" rows="3" aria-describedby="pr-bio-hint pr-bio-count" placeholder="What are you good at? When are you free to study?"></textarea>
                       <div class="field-foot">
                         <p class="field-hint" id="pr-bio-hint">Keep it about school. No phone numbers or social handles.</p>
                         <p class="field-hint counter" id="pr-bio-count" aria-live="polite"></p>
@@ -278,21 +283,24 @@
                     </div>
                   </section>
 
-                  <fieldset class="set-sec" data-keywords="courses classes subjects">
-                    <legend><h3>Courses</h3></legend>
-                    <div class="check-chips">
-                      <label class="check-chip"><input type="checkbox" name="course" value="Algebra II" checked><span>Algebra II</span></label>
-                      <label class="check-chip"><input type="checkbox" name="course" value="Biology" checked><span>Biology</span></label>
-                      <label class="check-chip"><input type="checkbox" name="course" value="Geometry"><span>Geometry</span></label>
-                      <label class="check-chip"><input type="checkbox" name="course" value="Chemistry"><span>Chemistry</span></label>
+                  <section class="set-sec" aria-labelledby="g-courses" data-keywords="courses classes subjects">
+                    <h3 id="g-courses">Courses</h3>
+                    <div class="chip-editor" data-label="course">
+                      <input type="hidden" name="courses" value="">
+                      <ul class="chips" aria-label="Your courses"></ul>
+                      <div class="chip-add">
+                        <label class="sr-only" for="add-course">Add a course</label>
+                        <input class="input" id="add-course" data-ignore maxlength="40" placeholder="Add a course, like Algebra II">
+                        <button class="btn btn--secondary btn--sm" type="button" data-silent data-add>Add</button>
+                      </div>
                     </div>
-                  </fieldset>
+                  </section>
 
                   <section class="set-sec" aria-labelledby="g-skills" data-keywords="skills topics strong at help others">
                     <h3 id="g-skills">Topics you can help with</h3>
                     <p class="field-hint">This is how classmates find you, so your class can always see it.</p>
                     <div class="chip-editor" data-label="topic you can help with">
-                      <input type="hidden" name="skills" value="Graphing lines|Linear equations|Cell division">
+                      <input type="hidden" name="skills" value="">
                       <ul class="chips" aria-label="Topics you can help with"></ul>
                       <div class="chip-add">
                         <label class="sr-only" for="add-skill">Add a topic you can help with</label>
@@ -306,7 +314,7 @@
                     <h3 id="g-want">Topics you want help with</h3>
                     <p class="field-hint">Choose who sees this in <a class="text-link" href="#privacy">Privacy</a>.</p>
                     <div class="chip-editor chip-editor--want" data-label="topic you want help with">
-                      <input type="hidden" name="wants" value="Quadratics|Factoring|Cell transport">
+                      <input type="hidden" name="wants" value="">
                       <ul class="chips" aria-label="Topics you want help with"></ul>
                       <div class="chip-add">
                         <label class="sr-only" for="add-want">Add a topic you want help with</label>
@@ -331,7 +339,7 @@
                       <span class="pv-avatar av-blue" id="pv-initials" aria-hidden="true">AM</span>
                       <h3 class="pv-name" id="pv-name">Alex M.</h3>
                       <p class="pv-headline" id="pv-headline"></p>
-                      <p class="pv-meta" id="pv-meta"></p>
+                      <p class="pv-meta" id="pv-meta" data-me="levelSchool"></p>
                       <p class="pv-bio" id="pv-bio"></p>
                       <div class="pv-section" id="pv-courses-wrap"><p class="pv-sub">Courses</p><div class="chips" id="pv-courses"></div></div>
                       <div class="pv-section"><p class="pv-sub">Can help with</p><ul class="bubbles" id="pv-skills"></ul></div>
@@ -349,7 +357,7 @@
             </form>
 
             <!-- ===== Privacy ===== -->
-            <form class="set-panel" id="set-privacy" data-panel="privacy" data-kind="preview" aria-labelledby="h-privacy" novalidate hidden>
+            <form class="set-panel" id="set-privacy" data-panel="privacy" data-kind="cloud" aria-labelledby="h-privacy" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -357,7 +365,6 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Once connected, StudySwap’s server rules will enforce these, not just this page.</p>
               </div>
 
               <div class="always-private">
@@ -402,19 +409,13 @@
                 <section class="set-sec" aria-labelledby="g-blocked" data-keywords="blocked block unblock users">
                   <h3 id="g-blocked">Blocked people</h3>
                   <p class="field-hint">Blocking works right away and both ways: you can’t see or message each other. They aren’t told.</p>
-                  <ul class="people">
-                    <li class="person-row">
-                      <span class="conn-avatar conn-avatar--sm av-coral" aria-hidden="true">CP</span>
-                      <span class="grow"><span class="person-name">Chris P.</span><span class="person-sub">Blocked Oct 30</span></span>
-                      <button class="btn btn--ghost" type="button" data-silent data-act="unblock" data-who="Chris P.">Unblock</button>
-                    </li>
-                  </ul>
+                  <ul class="people" id="blocked-list"><li class="empty-note">Loading…</li></ul>
                 </section>
               </div>
             </form>
 
             <!-- ===== Notifications ===== -->
-            <form class="set-panel" id="set-notifications" data-panel="notifications" data-kind="preview" aria-labelledby="h-notifications" novalidate hidden>
+            <form class="set-panel" id="set-notifications" data-panel="notifications" data-kind="cloud" aria-labelledby="h-notifications" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -422,7 +423,6 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Notifications appear inside StudySwap (email comes later).</p>
               </div>
 
               <div class="set-card">
@@ -482,117 +482,33 @@
                 <div class="set-title-row">
                   <h2 id="h-connections" tabindex="-1">Connections</h2>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview with sample classmates. Connecting with real classmates comes later.</p>
+                <p class="set-desc">Classmates you study with. Only people you’ve connected with can message you.</p>
               </div>
 
               <div class="conn-toolbar">
                 <div class="seg" data-seg="conn" role="group" aria-label="Show">
-                  <button class="seg-btn" type="button" aria-pressed="true" data-value="connected">Connected <span class="seg-count">3</span></button>
-                  <button class="seg-btn" type="button" aria-pressed="false" data-value="requests">Requests <span class="seg-count seg-count--new">1</span></button>
-                  <button class="seg-btn" type="button" aria-pressed="false" data-value="sent">Sent <span class="seg-count">1</span></button>
+                  <button class="seg-btn" type="button" aria-pressed="true" data-value="connected">Connected <span class="seg-count" id="count-connected">0</span></button>
+                  <button class="seg-btn" type="button" aria-pressed="false" data-value="requests">Requests <span class="seg-count seg-count--new" id="count-requests">0</span></button>
+                  <button class="seg-btn" type="button" aria-pressed="false" data-value="sent">Sent <span class="seg-count" id="count-sent">0</span></button>
                 </div>
                 <div class="conn-search">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                  <label class="sr-only" for="conn-q">Search connections by name or course</label>
-                  <input class="input input--sm" id="conn-q" type="search" placeholder="Search by name or course" autocomplete="off" data-ignore>
+                  <label class="sr-only" for="conn-q">Search connections by name or topic</label>
+                  <input class="input input--sm" id="conn-q" type="search" placeholder="Search by name or topic" autocomplete="off" data-ignore>
                 </div>
               </div>
 
               <div class="conn-view" data-view="connected" data-keywords="connections friends classmates">
-                <ul class="conn-grid">
-                  <li class="conn-card" data-search="maya r. algebra ii quadratics">
-                    <div class="conn-cover" data-cover="graph"></div>
-                    <span class="conn-avatar av-blue" aria-hidden="true">MR<span class="online"></span></span>
-                    <p class="conn-name">Maya R. <span class="sr-only">(online now)</span></p>
-                    <p class="conn-meta">Grade 10</p>
-                    <p class="conn-why">Helped you with <strong>Quadratics</strong></p>
-                    <div class="chips conn-chips"><span class="chip">Algebra II</span></div>
-                    <p class="mutual"><span class="mini-avs" aria-hidden="true"><span class="mini-av av-navy"></span><span class="mini-av av-green"></span></span>2 mutual connections</p>
-                    <div class="conn-actions">
-                      <a class="btn btn--secondary btn--sm" href="chat.html">Message</a>
-                      <div class="menu-wrap">
-                        <button class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More options for Maya R." data-menu><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-                        <div class="menu" role="menu" aria-label="Options for Maya R." hidden>
-                          <button class="menu-item" role="menuitem" type="button" data-act="remove" data-who="Maya R.">Remove connection</button>
-                          <button class="menu-item" role="menuitem" type="button" data-act="block" data-who="Maya R.">Block</button>
-                          <button class="menu-item menu-item--danger" role="menuitem" type="button" data-act="report" data-who="Maya R.">Report</button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="conn-card" data-search="leo c. algebra ii graphing lines">
-                    <div class="conn-cover" data-cover="notebook"></div>
-                    <span class="conn-avatar av-navy" aria-hidden="true">LC</span>
-                    <p class="conn-name">Leo C.</p>
-                    <p class="conn-meta">Grade 10</p>
-                    <p class="conn-why">You helped with <strong>Graphing lines</strong></p>
-                    <div class="chips conn-chips"><span class="chip">Algebra II</span></div>
-                    <p class="mutual"><span class="mini-avs" aria-hidden="true"><span class="mini-av av-blue"></span></span>1 mutual connection</p>
-                    <div class="conn-actions">
-                      <a class="btn btn--secondary btn--sm" href="chat.html">Message</a>
-                      <div class="menu-wrap">
-                        <button class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More options for Leo C." data-menu><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-                        <div class="menu" role="menu" aria-label="Options for Leo C." hidden>
-                          <button class="menu-item" role="menuitem" type="button" data-act="remove" data-who="Leo C.">Remove connection</button>
-                          <button class="menu-item" role="menuitem" type="button" data-act="block" data-who="Leo C.">Block</button>
-                          <button class="menu-item menu-item--danger" role="menuitem" type="button" data-act="report" data-who="Leo C.">Report</button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="conn-card" data-search="priya s. biology algebra ii cell division">
-                    <div class="conn-cover" data-cover="plain"></div>
-                    <span class="conn-avatar av-green" aria-hidden="true">PS</span>
-                    <p class="conn-name">Priya S.</p>
-                    <p class="conn-meta">Grade 10</p>
-                    <p class="conn-why">Helped you with <strong>Cell division</strong></p>
-                    <div class="chips conn-chips"><span class="chip">Biology</span><span class="chip">Algebra II</span></div>
-                    <p class="mutual"><span class="mini-avs" aria-hidden="true"><span class="mini-av av-blue"></span></span>1 mutual connection</p>
-                    <div class="conn-actions">
-                      <a class="btn btn--secondary btn--sm" href="chat.html">Message</a>
-                      <div class="menu-wrap">
-                        <button class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More options for Priya S." data-menu><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-                        <div class="menu" role="menu" aria-label="Options for Priya S." hidden>
-                          <button class="menu-item" role="menuitem" type="button" data-act="remove" data-who="Priya S.">Remove connection</button>
-                          <button class="menu-item" role="menuitem" type="button" data-act="block" data-who="Priya S.">Block</button>
-                          <button class="menu-item menu-item--danger" role="menuitem" type="button" data-act="report" data-who="Priya S.">Report</button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                </ul>
+                <ul class="conn-grid" id="conn-connected" aria-live="polite"></ul>
                 <p class="field-hint conn-note">Removing someone ends your chat with them. They aren’t told, and you can connect again later.</p>
               </div>
 
               <div class="conn-view" data-view="requests" hidden>
-                <ul class="req-list">
-                  <li class="req-row" data-search="sam k. biology cell transport">
-                    <span class="ring-av"><span class="conn-avatar conn-avatar--sm av-coral" aria-hidden="true">SK</span></span>
-                    <div class="req-row-text">
-                      <p><strong>Sam K.</strong> wants to study together</p>
-                      <p class="person-sub">Wants help with Cell transport. You both take Biology.</p>
-                      <p class="req-time">2 days ago</p>
-                    </div>
-                    <div class="row row--tight">
-                      <button class="btn btn--primary btn--sm" type="button" data-toast="This isn’t connected yet, so nothing was accepted.">Accept</button>
-                      <button class="btn btn--ghost" type="button" data-toast="This isn’t connected yet, so nothing was declined.">Decline</button>
-                    </div>
-                  </li>
-                </ul>
+                <ul class="req-list" id="conn-requests" aria-live="polite"></ul>
               </div>
 
               <div class="conn-view" data-view="sent" hidden>
-                <ul class="req-list">
-                  <li class="req-row" data-search="jordan t. factoring algebra ii">
-                    <span class="conn-avatar conn-avatar--sm av-sky" aria-hidden="true">JT</span>
-                    <div class="req-row-text">
-                      <p>You asked <strong>Jordan T.</strong> to study together</p>
-                      <p class="person-sub">About Factoring, in Algebra II.</p>
-                      <p class="req-time">Sent Nov 4</p>
-                    </div>
-                    <button class="btn btn--ghost" type="button" data-toast="This isn’t connected yet, so nothing was canceled.">Cancel request</button>
-                  </li>
-                </ul>
+                <ul class="req-list" id="conn-sent" aria-live="polite"></ul>
               </div>
 
               <p class="empty-note conn-empty" id="conn-empty" role="status" hidden></p>
@@ -779,7 +695,7 @@
           </div>
         </div>
 
-        <p class="draft-note draft-note--page">Design draft. Only Appearance and Accessibility settings work so far. Everyone shown is sample data.</p>
+        <p class="draft-note draft-note--page">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
       </div>
     </main>
   </div>
@@ -807,7 +723,7 @@
 
   <!-- Delete account dialog -->
   <dialog class="dialog" id="delete-dialog" aria-labelledby="del-title" aria-describedby="del-body">
-    <form method="dialog" id="del-form">
+    <form id="del-form" novalidate>
       <h2 id="del-title">Delete your account?</h2>
       <div id="del-body">
         <p>This permanently erases:</p>
@@ -821,14 +737,22 @@
         <label class="field-label" for="del-type">Type DELETE to confirm</label>
         <input class="input" id="del-type" autocomplete="off" autocapitalize="characters" spellcheck="false">
       </div>
+      <div class="field" id="del-pass-wrap">
+        <label class="field-label" for="del-pass">Your password</label>
+        <input class="input" id="del-pass" type="password" autocomplete="current-password" aria-describedby="del-pass-err">
+      </div>
+      <p class="field-hint" id="del-google" hidden>You’ll confirm with Google in a popup.</p>
+      <p class="field-error" id="del-pass-err" role="alert"></p>
       <div class="dialog-actions">
-        <button class="btn btn--ghost" value="cancel" data-silent>Keep my account</button>
-        <button class="btn btn--danger btn--sm" value="ok" id="del-yes" data-silent disabled>Delete account</button>
+        <button class="btn btn--ghost" type="button" id="del-no" data-silent>Keep my account</button>
+        <button class="btn btn--danger btn--sm" type="submit" id="del-yes" data-silent disabled>Delete account</button>
       </div>
     </form>
   </dialog>
 
   <script src="js/ui.js"></script>
   <script src="js/settings.js"></script>
+  <script type="module" src="js/settings-account.js"></script>
+  <script type="module" src="js/settings-social.js"></script>
 </body>
 </html>
