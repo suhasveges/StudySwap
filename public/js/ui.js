@@ -4,9 +4,11 @@
    or talks to Firebase. It only moves things around on screen.
    ========================================================= */
 (function () {
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var root = document.documentElement;
+  // js/prefs.js sets .rm (reduce motion) and .no-fx (playful effects off) from Settings
+  var reduceMotion = { get matches() { return root.classList.contains('rm'); } };
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  var fancy = finePointer.matches && !reduceMotion.matches;
+  var fancy = finePointer.matches && !reduceMotion.matches && !root.classList.contains('no-fx');
 
   /* ---------- 1. Sliding white pill in the nav ---------- */
   var nav = document.querySelector('.nav');
@@ -116,7 +118,7 @@
 
   /* ---------- 4. Example topics cycle in the banner blank ---------- */
   var cycle = document.querySelector('.ask-cycle');
-  if (cycle && !reduceMotion.matches) {
+  if (cycle && !reduceMotion.matches && !root.classList.contains('no-fx')) {
     var words = (cycle.getAttribute('data-words') || '').split('|');
     var index = 0;
     var timer = null;
@@ -150,25 +152,40 @@
     else window.addEventListener('resize', fn);
   };
 
-  /* ---------- 5. Toast: says the button isn't wired up yet ---------- */
+  /* ---------- 5. Toast: short messages at the bottom of the screen ---------- */
+  var toastIcons = {
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    success: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+    error: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>'
+  };
   var toast = document.createElement('div');
   toast.className = 'toast';
   toast.setAttribute('role', 'status');
-  toast.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span></span>';
+  toast.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span></span>';
   document.body.appendChild(toast);
+  var toastSvg = toast.querySelector('svg');
   var toastText = toast.querySelector('span');
   var toastTimer = 0;
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('button.btn, button.report');
-    if (!btn) return;
+  var showToast = function (message, kind) {
+    kind = toastIcons[kind] ? kind : 'info';
     toastText.textContent = '';
     clearTimeout(toastTimer);
     // set the text on the next frame so screen readers announce it every time
     requestAnimationFrame(function () {
-      toastText.textContent = 'Design draft: this button doesn’t do anything yet.';
+      toast.setAttribute('data-kind', kind);
+      toastSvg.innerHTML = toastIcons[kind];
+      toastText.textContent = message;
       toast.classList.add('is-on');
     });
-    toastTimer = setTimeout(function () { toast.classList.remove('is-on'); }, 2600);
+    toastTimer = setTimeout(function () { toast.classList.remove('is-on'); }, message.length > 70 ? 4200 : 2800);
+  };
+  window.StudySwapToast = showToast;
+  // Buttons that aren't wired up say so. data-toast gives a custom message,
+  // data-silent means another script handles the button itself.
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('button.btn, button.report');
+    if (!btn || btn.hasAttribute('data-silent')) return;
+    showToast(btn.getAttribute('data-toast') || 'Design draft: this button doesn’t do anything yet.');
   });
 
   /* ---------- 6. Segmented toggles with a sliding thumb ---------- */
