@@ -3,7 +3,7 @@
    - Appearance + Accessibility really save, to your account
      (js/prefs.js + js/auth-guard.js).
    - Everything else is a preview: you can edit it, but nothing is
-     saved or sent anywhere until sign-in exists.
+     saved or sent anywhere until it's connected to the account.
    ========================================================= */
 (function () {
   var Prefs = window.StudySwapPrefs;
@@ -11,10 +11,15 @@
   var wrap = document.getElementById('settings');
   if (!wrap || !Prefs) return;
 
-  var NOT_READY = 'Sign-in isn’t ready yet';
+  var NOT_READY = 'This isn’t connected yet';
+  var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   var mobile = window.matchMedia('(max-width: 767px)');
   var bar = document.getElementById('savebar');
   var barWhere = document.getElementById('savebar-where');
+
+  // Show the right shortcut for Mac (⌘) or Windows (Ctrl)
+  document.getElementById('sb-keys').textContent = isMac ? '⌘S' : 'Ctrl+S';
+  document.querySelectorAll('[data-key-save]').forEach(function (k) { k.textContent = isMac ? '⌘ S' : 'Ctrl S'; });
 
   var panels = {};
   var names = {};
@@ -27,7 +32,9 @@
   });
 
   var current = null;   // which panel is open
-  var snapshot = {};    // each panel's saved state, to compare against
+  var snapshot = {};    // each panel's last saved state, to compare against
+  var initial = {};     // each panel's state when the page opened (for "Reset section")
+  var savedAt = {};     // when each panel was last saved
 
   var esc = function (t) {
     return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -67,6 +74,7 @@
     bar.classList.toggle('is-on', dirty);
     bar.inert = !dirty;
     document.body.classList.toggle('has-savebar', dirty);
+    links.forEach(function (a) { a.classList.toggle('is-dirty', dirty && a.getAttribute('href') === '#' + current); });
   };
 
   /* ---------- Errors ---------- */
@@ -80,7 +88,19 @@
     form.querySelectorAll('[aria-invalid]').forEach(function (el) { setError(el, ''); });
   }
 
-  /* ---------- Appearance + Accessibility (real, saved on this device) ---------- */
+  /* ---------- "Saved just now" next to each title ---------- */
+  var renderSaved = function () {
+    Object.keys(panels).forEach(function (k) {
+      var el = panels[k].querySelector('.saved-at');
+      if (!el) return;
+      if (!savedAt[k]) { el.textContent = ''; return; }
+      var mins = Math.floor((Date.now() - savedAt[k]) / 60000);
+      el.textContent = mins < 1 ? 'Saved just now' : 'Saved ' + mins + ' min ago';
+    });
+  };
+  setInterval(renderSaved, 30000);
+
+  /* ---------- Appearance + Accessibility (real: saved to your account, with a copy on this device) ---------- */
   var appForm = panels.appearance;
   var accForm = panels.accessibility;
   var fillDisplay = function (p) {
@@ -104,19 +124,24 @@
     return p;
   };
   fillDisplay(Prefs.read());
+  // After sign-in, js/auth-guard.js loads this account's settings and then shows the page
+  // (removes html.auth-pending). Refresh the form then, so it matches the account.
+  if (document.documentElement.classList.contains('auth-pending') && 'MutationObserver' in window) {
+    var authWatch = new MutationObserver(function () {
+      if (document.documentElement.classList.contains('auth-pending')) return;
+      authWatch.disconnect();
+      var dirtyLocal = current && panels[current].getAttribute('data-kind') === 'local' && isDirty();
+      if (dirtyLocal) return; // don't wipe something the person is editing
+      fillDisplay(Prefs.read());
+      snapshot.appearance = readState(appForm);
+      snapshot.accessibility = readState(accForm);
+      updateBar();
+    });
+    authWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }
   // live preview while you change things (only kept once you press Save)
   [appForm, accForm].forEach(function (form) {
     form.addEventListener('change', function () { Prefs.apply(displayFromForms()); });
-  });
-
-  document.getElementById('reset-display').addEventListener('click', function () {
-    var ok = Prefs.save(Prefs.defaults);
-    Prefs.apply(Prefs.defaults);
-    fillDisplay(Prefs.defaults);
-    snapshot.appearance = readState(appForm);
-    snapshot.accessibility = readState(accForm);
-    updateBar();
-    toast(ok ? 'Appearance and Accessibility are back to their defaults.' : 'Couldn’t save on this device. Your browser may be blocking storage, like in a private window.', ok ? 'success' : 'error');
   });
 
   /* ---------- Chip editors (topics) ---------- */
@@ -161,12 +186,10 @@
     list.addEventListener('click', function (e) {
       var x = e.target.closest('.chip-x');
       if (!x) return;
-      var li = x.closest('li');
-      var index = Array.prototype.indexOf.call(list.children, li);
+      var index = Array.prototype.indexOf.call(list.children, x.closest('li'));
       var all = items();
       all.splice(index, 1);
       set(all);
-      // keep keyboard focus nearby after removing
       var nextX = list.querySelectorAll('.chip-x')[Math.min(index, all.length - 1)];
       (nextX || input).focus();
     });
@@ -174,36 +197,90 @@
     render();
   });
 
-  /* ---------- Profile preview card + bio counter ---------- */
+  /* ---------- Profile preview ("View as" a classmate or a connection) ---------- */
   var acc = panels.account.elements;
   var pro = panels.profile.elements;
   var priv = panels.privacy.elements;
-  var pv = function (id) { return document.getElementById(id); };
-  var chipsHtml = function (arr, cls) {
-    return arr.length ? arr.map(function (t) { return '<span class="' + cls + '">' + esc(t) + '</span>'; }).join('') : '<span class="empty-note">None yet</span>';
+  var $ = function (id) { return document.getElementById(id); };
+  var viewAs = 'classmate';
+
+  var CELL = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5.5 8.5C7 4.5 13 3.5 17 6s4 9.5.5 12-10 2.5-12-1.5-1.5-5.5 0-8z"/><circle cx="12.5" cy="11.5" r="2.8" fill="currentColor" fill-opacity=".25"/><circle cx="8" cy="15" r="1" fill="currentColor"/><circle cx="16.5" cy="15.5" r="1" fill="currentColor"/><circle cx="16" cy="8.5" r=".9" fill="currentColor"/></svg>';
+  var ATOM = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>';
+  // A small symbol for each topic bubble, picked from the topic's words
+  var glyph = function (t) {
+    var s = t.toLowerCase();
+    if (/(cell|dna|gene|evolu|protein|mitos|meios|osmos|biolog|organ|photosyn|transport)/.test(s)) return CELL;
+    if (/(atom|mole|reaction|bond|chem|element|acid|periodic)/.test(s)) return ATOM;
+    if (/(equation|graph|factor|quadratic|linear|system|exponent|algebra|geometr|slope|function|math|polynom|trig|angle)/.test(s)) return '<span class="glyph-txt">x²</span>';
+    return '<span class="glyph-txt">' + esc(t.charAt(0).toUpperCase()) + '</span>';
   };
+  var bubbles = function (arr) {
+    return arr.length ? arr.map(function (t) {
+      return '<li class="bubble"><span class="bubble-ring"><span class="bubble-in">' + glyph(t) + '</span></span><span class="bubble-label">' + esc(t) + '</span></li>';
+    }).join('') : '<li class="empty-note">None yet</li>';
+  };
+  var chipsHtml = function (arr) {
+    return arr.length ? arr.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') : '<span class="empty-note">None yet</span>';
+  };
+
   var updatePreview = function () {
     var name = acc.displayName.value.trim() || 'Your name';
-    var initials = name.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
-    pv('pv-name').textContent = name;
-    pv('pv-initials').textContent = initials || '?';
+    var initials = name.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?';
+    var color = pro.avatarColor.value || 'blue';
+    $('pv-name').textContent = name;
+    $('pv-initials').textContent = initials;
+    $('pv-initials').className = 'pv-avatar av-' + color;
+    document.querySelectorAll('.swatch-dot').forEach(function (d) { d.textContent = initials; });
+    $('pv-card').setAttribute('data-cover', pro.cover.value || 'graph');
+
+    var headline = pro.headline.value.trim();
     var bio = pro.bio.value.trim();
-    pv('pv-bio').textContent = bio;
-    pv('pv-bio').hidden = !bio;
-    pv('pr-bio-count').textContent = pro.bio.value.length + ' of 160';
+    $('pv-headline').textContent = headline;
+    $('pv-bio').textContent = bio;
+    $('pr-bio-count').textContent = pro.bio.value.length + ' of 160';
+
     var courses = Array.prototype.filter.call(panels.profile.querySelectorAll('input[name="course"]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
-    pv('pv-courses').innerHTML = chipsHtml(courses, 'chip');
-    pv('pv-skills').innerHTML = chipsHtml(pro.skills.value ? pro.skills.value.split('|') : [], 'chip');
-    pv('pv-wants').innerHTML = chipsHtml(pro.wants.value ? pro.wants.value.split('|') : [], 'chip chip--want');
-    pv('pv-wants-wrap').hidden = priv.wantsVis.value === 'connections';
-    pv('vis-now').textContent = priv.profileVis.value === 'connections' ? 'Only people you’ve connected with' : 'My class';
+    $('pv-courses').innerHTML = chipsHtml(courses);
+    $('pv-skills').innerHTML = bubbles(pro.skills.value ? pro.skills.value.split('|') : []);
+    $('pv-wants').innerHTML = bubbles(pro.wants.value ? pro.wants.value.split('|') : []);
+
+    // What this viewer is allowed to see, based on the Privacy choices
+    var limited = viewAs === 'classmate' && priv.profileVis.value === 'connections';
+    var hideWants = limited || (viewAs === 'classmate' && priv.wantsVis.value === 'connections');
+    $('pv-headline').hidden = limited || !headline;
+    $('pv-meta').hidden = limited;
+    $('pv-bio').hidden = limited || !bio;
+    $('pv-courses-wrap').hidden = limited;
+    $('pv-wants-wrap').hidden = hideWants;
+    $('pv-locked').hidden = !limited && !hideWants;
+    $('pv-locked').querySelector('span').textContent = limited ? 'The rest of this profile is only for connections.' : 'Topics you want help with are only for connections.';
+    $('pv-cta').textContent = viewAs === 'classmate' ? 'Connect' : 'Message';
+    $('pv-explain').textContent = viewAs === 'classmate'
+      ? 'What a classmate in your courses sees, based on your Privacy settings.'
+      : 'What someone you’ve connected with sees.';
+    var vis = $('vis-now');
+    if (vis) vis.textContent = priv.profileVis.value === 'connections' ? 'Only people you’ve connected with' : 'My class';
   };
+  document.querySelectorAll('.seg[data-seg="viewas"] .seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () { viewAs = b.getAttribute('data-value'); updatePreview(); });
+  });
   ['account', 'profile', 'privacy'].forEach(function (k) {
     panels[k].addEventListener('input', updatePreview);
     panels[k].addEventListener('change', updatePreview);
     panels[k].addEventListener('restored', updatePreview);
   });
   updatePreview();
+
+  /* ---------- Notifications: master switch mutes the rest ---------- */
+  var master = $('n-all');
+  var groups = $('notify-groups');
+  var syncMaster = function () {
+    groups.inert = !master.checked;
+    groups.classList.toggle('is-muted', !master.checked);
+  };
+  master.addEventListener('change', syncMaster);
+  panels.notifications.addEventListener('restored', syncMaster);
+  syncMaster();
 
   /* ---------- Validation ---------- */
   var validate = function (key) {
@@ -217,31 +294,63 @@
     return msg ? input : null;
   };
 
-  /* ---------- Save + Cancel ---------- */
+  /* ---------- Save, Cancel, Reset section, Undo ---------- */
   var save = function () {
-    if (!current) return;
+    if (!current || !isDirty()) return;
     var form = panels[current];
     var bad = validate(current);
     if (bad) { toast('Fix the highlighted field, then save again.', 'error'); bad.focus(); return; }
     if (form.getAttribute('data-kind') === 'local') {
-      var ok = Prefs.save(displayFromForms());
-      if (!ok) { toast('Couldn’t save on this device. Your browser may be blocking storage, like in a private window.', 'error'); return; }
-      toast('Saved to your account.', 'success');
+      var before = Prefs.read();
+      if (!Prefs.save(displayFromForms())) { toast('Couldn’t save on this device. Your browser may be blocking storage, like in a private window.', 'error'); return; }
+      toast('Saved to your account.', 'success', {
+        action: 'Undo',
+        onAction: function () {
+          Prefs.save(before);
+          Prefs.apply(before);
+          fillDisplay(before);
+          snapshot.appearance = readState(appForm);
+          snapshot.accessibility = readState(accForm);
+          updateBar();
+          toast('Change undone.', 'info');
+        }
+      });
     } else {
-      toast('Looks good. This is a preview, so changes aren’t kept until sign-in is ready.', 'info');
+      toast('Looks good. This is a preview, so changes aren’t saved to your account yet.', 'info');
     }
     snapshot[current] = readState(form);
+    savedAt[current] = Date.now();
+    renderSaved();
     updateBar();
   };
   var cancel = function () {
-    if (!current) return;
+    if (!current || !isDirty()) return;
     restoreState(panels[current], snapshot[current]);
     if (panels[current].getAttribute('data-kind') === 'local') Prefs.apply(Prefs.read());
     updateBar();
     toast('Changes canceled.', 'info');
   };
+  var resetSection = function (k) {
+    var form = panels[k];
+    if (form.getAttribute('data-kind') === 'local') {
+      var d = Prefs.defaults;
+      if (k === 'appearance') { appForm.elements.theme.value = d.theme; appForm.elements.effects.checked = d.effects; }
+      else {
+        accForm.elements.textSize.value = d.text; accForm.elements.motion.checked = d.motion;
+        accForm.elements.contrast.checked = d.contrast; accForm.elements.focusRing.checked = d.focus; accForm.elements.underline.checked = d.links;
+      }
+      Prefs.apply(displayFromForms());
+    } else {
+      restoreState(form, initial[k]);
+    }
+    updateBar();
+    toast(isDirty() ? 'Back to defaults. Press Save to keep it.' : 'This section is already at its defaults.', 'info');
+  };
   document.getElementById('sb-save').addEventListener('click', save);
   document.getElementById('sb-cancel').addEventListener('click', cancel);
+  document.querySelectorAll('[data-reset]').forEach(function (b) {
+    b.addEventListener('click', function () { resetSection(b.closest('.set-panel').getAttribute('data-panel')); });
+  });
   Object.keys(panels).forEach(function (k) {
     panels[k].addEventListener('submit', function (e) { e.preventDefault(); save(); }); // Enter in a text field
     panels[k].addEventListener('input', updateBar);
@@ -268,43 +377,112 @@
     });
   };
 
-  document.querySelectorAll('[data-remove]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var who = b.getAttribute('data-remove');
-      ask({ title: 'Remove ' + who + '?', body: 'Your chat with ' + who + ' will end. You can connect again later.', yes: 'Remove', danger: true })
-        .then(function (ok) { if (ok) toast(NOT_READY + ', so ' + who + ' wasn’t removed.'); b.focus(); });
-    });
-  });
-  document.querySelectorAll('[data-unblock]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var who = b.getAttribute('data-unblock');
-      ask({ title: 'Unblock ' + who + '?', body: who + ' will be able to see your profile and send you connection requests again.', yes: 'Unblock' })
-        .then(function (ok) { if (ok) toast(NOT_READY + ', so ' + who + ' is still blocked.'); b.focus(); });
-    });
+  // Remove / Block / Report / Unblock: confirm first, then say it's not wired up yet
+  var actions = {
+    remove: function (who) { return { title: 'Remove ' + who + '?', body: 'Your chat with ' + who + ' will end. They aren’t told, and you can connect again later.', yes: 'Remove', danger: true, done: NOT_READY + ', so ' + who + ' wasn’t removed.' }; },
+    block: function (who) { return { title: 'Block ' + who + '?', body: 'You won’t see each other or be able to message. ' + who + ' isn’t told.', yes: 'Block', danger: true, done: NOT_READY + ', so ' + who + ' wasn’t blocked.' }; },
+    report: function (who) { return { title: 'Report ' + who + '?', body: 'A trusted adult at your school will review it. ' + who + ' won’t know who reported them.', yes: 'Report', danger: true, done: 'Design draft: reporting isn’t connected yet.' }; },
+    unblock: function (who) { return { title: 'Unblock ' + who + '?', body: who + ' will be able to see your profile and send you connection requests again.', yes: 'Unblock', done: NOT_READY + ', so ' + who + ' is still blocked.' }; }
+  };
+  var runAction = function (btn, returnFocus) {
+    var o = actions[btn.getAttribute('data-act')](btn.getAttribute('data-who'));
+    ask(o).then(function (ok) { if (ok) toast(o.done); (returnFocus || btn).focus(); });
+  };
+  document.querySelectorAll('[data-act="unblock"]').forEach(function (b) {
+    b.addEventListener('click', function () { runAction(b); });
   });
 
+  /* ---------- "⋯" menus on connection cards ---------- */
+  var closeMenus = function (except) {
+    document.querySelectorAll('[data-menu][aria-expanded="true"]').forEach(function (b) {
+      if (b === except) return;
+      b.setAttribute('aria-expanded', 'false');
+      b.nextElementSibling.hidden = true;
+    });
+  };
+  document.querySelectorAll('[data-menu]').forEach(function (btn) {
+    var menu = btn.nextElementSibling;
+    var items = Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]'));
+    var open = function () { closeMenus(btn); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); items[0].focus(); };
+    var close = function (focusBtn) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (focusBtn) btn.focus(); };
+    btn.addEventListener('click', function () { if (menu.hidden) open(); else close(true); });
+    btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); open(); } });
+    menu.addEventListener('keydown', function (e) {
+      var i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key === 'Tab') close(false);
+    });
+    items.forEach(function (it) {
+      it.addEventListener('click', function () { close(false); runAction(it, btn); });
+    });
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.menu-wrap')) closeMenus(); });
+
+  /* ---------- Connections: tabs + search ---------- */
+  var connView = 'connected';
+  var connQ = $('conn-q');
+  var connEmpty = $('conn-empty');
+  var filterConn = function () {
+    var q = connQ.value.trim().toLowerCase();
+    var shown = 0;
+    document.querySelectorAll('.conn-view').forEach(function (v) {
+      var active = v.getAttribute('data-view') === connView;
+      v.hidden = !active;
+      if (!active) return;
+      v.querySelectorAll('[data-search]').forEach(function (li) {
+        var match = !q || li.getAttribute('data-search').indexOf(q) > -1;
+        li.hidden = !match;
+        if (match) shown++;
+      });
+    });
+    connEmpty.hidden = shown > 0;
+    connEmpty.textContent = q ? 'No one matches “' + connQ.value.trim() + '”. Try a name or a course like Biology.' : 'Nothing here yet.';
+  };
+  document.querySelectorAll('.seg[data-seg="conn"] .seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () { connView = b.getAttribute('data-value'); closeMenus(); filterConn(); });
+  });
+  connQ.addEventListener('input', filterConn);
+
   /* ---------- Change password (checks only, nothing is sent) ---------- */
-  var pNow = document.getElementById('p-now');
-  var pNew = document.getElementById('p-new');
-  var pAgain = document.getElementById('p-again');
-  document.getElementById('p-show').addEventListener('change', function (e) {
+  var pwToggle = $('pw-toggle');
+  var pwForm = $('pw-form');
+  var pNow = $('p-now'), pNew = $('p-new'), pAgain = $('p-again');
+  var closePw = function () {
+    [pNow, pNew, pAgain].forEach(function (el) { el.value = ''; setError(el, ''); });
+    pwForm.hidden = true;
+    pwToggle.setAttribute('aria-expanded', 'false');
+    pwToggle.hidden = false;
+  };
+  pwToggle.addEventListener('click', function () {
+    pwForm.hidden = false;
+    pwToggle.setAttribute('aria-expanded', 'true');
+    pwToggle.hidden = true;
+    pNow.focus();
+  });
+  $('p-cancel').addEventListener('click', function () { closePw(); pwToggle.focus(); });
+  $('p-show').addEventListener('change', function (e) {
     [pNow, pNew, pAgain].forEach(function (el) { el.type = e.target.checked ? 'text' : 'password'; });
   });
-  document.getElementById('p-update').addEventListener('click', function () {
+  $('p-update').addEventListener('click', function () {
     setError(pNow, pNow.value ? '' : 'Enter your current password.');
     setError(pNew, pNew.value.length >= 8 ? '' : 'Use at least 8 characters.');
     setError(pAgain, pAgain.value && pAgain.value === pNew.value ? '' : 'The two new passwords don’t match.');
     var bad = [pNow, pNew, pAgain].filter(function (el) { return el.hasAttribute('aria-invalid'); })[0];
     if (bad) { bad.focus(); return; }
-    [pNow, pNew, pAgain].forEach(function (el) { el.value = ''; });
+    closePw();
+    pwToggle.focus();
     toast(NOT_READY + ', so your password wasn’t changed.');
   });
 
   /* ---------- Delete account (type DELETE to enable) ---------- */
-  var delDlg = document.getElementById('delete-dialog');
-  var delType = document.getElementById('del-type');
-  var delYes = document.getElementById('del-yes');
-  var openDelete = document.getElementById('open-delete');
+  var delDlg = $('delete-dialog');
+  var delType = $('del-type');
+  var delYes = $('del-yes');
+  var openDelete = $('open-delete');
   delType.addEventListener('input', function () { delYes.disabled = delType.value.trim().toUpperCase() !== 'DELETE'; });
   openDelete.addEventListener('click', function () {
     delType.value = '';
@@ -317,6 +495,119 @@
     openDelete.focus();
   });
 
+  /* ---------- Search settings ---------- */
+  var q = $('set-q');
+  var results = $('set-results');
+  var index = [];
+  var seen = {};
+  var addItem = function (text, panel, el, keywords) {
+    text = text.replace(/\s+/g, ' ').trim();
+    var key = panel + '|' + text.toLowerCase();
+    if (!text || seen[key]) return;
+    seen[key] = true;
+    index.push({ text: text, panel: panel, el: el, keywords: (keywords || '').toLowerCase() });
+  };
+  Object.keys(panels).forEach(function (k) {
+    addItem(names[k], k, null, '');
+    panels[k].querySelectorAll('.set-sec h3, .set-label, .theme-name, .faq summary, .radio-row strong, .urgent h3').forEach(function (el) {
+      var sec = el.closest('[data-keywords]');
+      var target = el.closest('.set-row, .radio-row, .theme-choice, details') || el.closest('.set-sec, .urgent') || el;
+      addItem(el.textContent, k, target, sec ? sec.getAttribute('data-keywords') : '');
+    });
+  });
+  var active = -1;
+  var matches = [];
+  var mark = function (text, term) {
+    var i = text.toLowerCase().indexOf(term);
+    if (i < 0) return esc(text);
+    return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + term.length)) + '</mark>' + esc(text.slice(i + term.length));
+  };
+  var closeResults = function () {
+    results.hidden = true;
+    q.setAttribute('aria-expanded', 'false');
+    q.removeAttribute('aria-activedescendant');
+    active = -1;
+  };
+  var setActive = function (i) {
+    var opts = results.querySelectorAll('[role="option"][data-i]');
+    if (!opts.length) return;
+    active = (i + opts.length) % opts.length;
+    opts.forEach(function (o, j) { o.setAttribute('aria-selected', j === active ? 'true' : 'false'); });
+    q.setAttribute('aria-activedescendant', opts[active].id);
+    opts[active].scrollIntoView({ block: 'nearest' });
+  };
+  var search = function () {
+    var term = q.value.trim().toLowerCase();
+    if (!term) { closeResults(); return; }
+    matches = index.map(function (it) {
+      var t = it.text.toLowerCase();
+      var score = t.indexOf(term) === 0 ? 4 : (new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(t) ? 3 : (t.indexOf(term) > -1 ? 2 : (it.keywords.indexOf(term) > -1 ? 1 : 0)));
+      return { it: it, score: score };
+    }).filter(function (m) { return m.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; })
+      .slice(0, 7).map(function (m) { return m.it; });
+    results.innerHTML = matches.length ? matches.map(function (it, i) {
+      return '<li class="set-result" role="option" id="sr-' + i + '" data-i="' + i + '" aria-selected="false">' +
+        '<span class="sr-text">' + mark(it.text, term) + '</span><span class="sr-where">' + esc(names[it.panel]) + '</span></li>';
+    }).join('') : '<li class="set-result set-result--empty" role="option" aria-disabled="true">No settings match “' + esc(q.value.trim()) + '”</li>';
+    results.hidden = false;
+    q.setAttribute('aria-expanded', 'true');
+    active = -1;
+    if (matches.length) setActive(0);
+  };
+  var pendingFlash = null;
+  var flash = function (el) {
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: document.documentElement.classList.contains('rm') ? 'auto' : 'smooth' });
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+    setTimeout(function () { el.classList.remove('flash'); }, 1800);
+    var focusable = el.matches('input, textarea, button, summary') ? el : el.querySelector('input:not([type="hidden"]), textarea, button, summary');
+    if (focusable) focusable.focus({ preventScroll: true });
+  };
+  var go = function (it) {
+    closeResults();
+    q.value = '';
+    if (current === it.panel) { if (it.el) flash(it.el); else document.getElementById('h-' + it.panel).focus(); return; }
+    pendingFlash = it.el;
+    location.hash = it.panel;
+  };
+  q.addEventListener('input', search);
+  q.addEventListener('focus', function () { if (q.value.trim()) search(); });
+  q.addEventListener('blur', function () { setTimeout(closeResults, 120); });
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (results.hidden) search(); else setActive(active + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (matches[active]) go(matches[active]); }
+    else if (e.key === 'Escape') { e.stopPropagation(); if (q.value) { q.value = ''; closeResults(); } else q.blur(); }
+  });
+  results.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep focus in the box
+  results.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-i]');
+    if (o) go(matches[+o.getAttribute('data-i')]);
+  });
+
+  /* ---------- Keyboard shortcuts: / search, ⌘S / Ctrl+S save, Esc cancel ---------- */
+  var typing = function (el) { return el && (el.matches('input, textarea, select') || el.isContentEditable); };
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (isDirty()) save(); else toast('No changes to save.', 'info');
+      return;
+    }
+    if (e.key === '/' && !typing(document.activeElement) && !document.querySelector('dialog[open]')) {
+      e.preventDefault();
+      if (mobile.matches && current) location.hash = 'all';
+      q.focus();
+      return;
+    }
+    if (e.key === 'Escape' && !document.querySelector('dialog[open]') && !e.defaultPrevented) {
+      if (document.querySelector('[data-menu][aria-expanded="true"]')) { closeMenus(); return; }
+      if (isDirty()) cancel();
+    }
+  });
+
   /* ---------- Switching categories (each has its own address, like #privacy) ---------- */
   var show = function (id, moveFocus) {
     Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== id; });
@@ -326,7 +617,15 @@
     });
     wrap.setAttribute('data-view', id ? 'panel' : 'list');
     current = id;
+    closeMenus();
     updateBar();
+    if (pendingFlash && id && panels[id].contains(pendingFlash)) {
+      var el = pendingFlash;
+      pendingFlash = null;
+      setTimeout(function () { flash(el); }, 60);
+      return;
+    }
+    pendingFlash = null;
     if (moveFocus) {
       if (mobile.matches) window.scrollTo(0, 0);
       if (id) document.getElementById('h-' + id).focus({ preventScroll: !mobile.matches });
@@ -345,7 +644,7 @@
       var leaving = current;
       ask({ title: 'Discard changes?', body: 'You changed ' + names[leaving] + ' settings but didn’t save them.', no: 'Keep editing', yes: 'Discard' })
         .then(function (ok) {
-          if (!ok) { history.replaceState(null, '', '#' + leaving); return; }
+          if (!ok) { pendingFlash = null; history.replaceState(null, '', '#' + leaving); return; }
           restoreState(panels[leaving], snapshot[leaving]);
           if (panels[leaving].getAttribute('data-kind') === 'local') Prefs.apply(Prefs.read());
           show(id, { from: leaving });
@@ -356,7 +655,8 @@
   };
 
   // remember how every panel starts, so we can tell when something changed
-  Object.keys(panels).forEach(function (k) { snapshot[k] = readState(panels[k]); });
+  Object.keys(panels).forEach(function (k) { snapshot[k] = initial[k] = readState(panels[k]); });
+  filterConn();
   show(wanted(), false);
   window.addEventListener('hashchange', route);
   var onBreakpoint = function () { if (!isDirty()) show(wanted(), false); };

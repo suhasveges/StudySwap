@@ -74,6 +74,17 @@ Update this at the end of every work session, then commit it.
   - Sign out resets the device to default settings, so the next person doesn't get yours
   - Needs the new rules deployed: `npx firebase-tools deploy --only firestore:rules`
 
+- Settings refinement (2026-11-07, branch feat/settings-refine)
+  - Cleaner: one card per section with thin dividers, one small "Preview" pill per section instead of repeated banners and tags
+  - Quality of life: search settings (press /), Cmd/Ctrl+S saves, Esc cancels, "Saved just now" next to the title, dot on the category with unsaved changes, "Reset section", Undo on the saved message (Appearance/Accessibility)
+  - Profile, LinkedIn/Instagram style: cover band (graph paper / notebook / plain) with overlapping avatar, headline, avatar color picker (initials only, no photo uploads), topics as round bubbles (solid ring = can help, dashed = wants help), live preview with "View as: Classmate / Connection" that follows the Privacy choices
+  - Connections: Connected / Requests / Sent tabs with counts, search by name or course, cards with cover, shared courses, "how you know each other", mutual connections, Message + menu (Remove, Block, Report with confirm); requests with a ring around the avatar
+  - Notifications: "Allow notifications" master switch mutes the rest (important notices stay on)
+  - Password form folds away behind "Change password"; Help has a keyboard shortcuts list and a "why no profile photo" answer
+  - Keeps the teammate's sign-in work: auth guard on the page and the real Sign out button. Wording changed from "until sign-in is ready" to "not connected to your account yet"
+  - No follower counts, likes or scores (spec cuts gamification)
+  - Tested in Chrome and Firefox engines: every feature, every button gives feedback, 6 screen sizes x light/dark x normal/larger text with no sideways scroll, no text under 12px, no errors
+
 ## In progress
 - 2026-11-07: live site was overwritten by a deploy from main (no sign-up). Until the PRs are merged, don't deploy from main. Deploy from the newest branch (feat/account-prefs)
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding

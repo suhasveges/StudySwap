@@ -161,24 +161,39 @@
   var toast = document.createElement('div');
   toast.className = 'toast';
   toast.setAttribute('role', 'status');
-  toast.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span></span>';
+  toast.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span class="toast-text"></span><button class="toast-action" type="button" hidden></button>';
   document.body.appendChild(toast);
   var toastSvg = toast.querySelector('svg');
-  var toastText = toast.querySelector('span');
+  var toastText = toast.querySelector('.toast-text');
+  var toastAction = toast.querySelector('.toast-action');
   var toastTimer = 0;
-  var showToast = function (message, kind) {
+  var onToastAction = null;
+  var hideToast = function () { toast.classList.remove('is-on', 'has-action'); toastAction.hidden = true; onToastAction = null; };
+  // opts.action + opts.onAction add a button, like "Undo"
+  var showToast = function (message, kind, opts) {
     kind = toastIcons[kind] ? kind : 'info';
+    opts = opts || {};
     toastText.textContent = '';
     clearTimeout(toastTimer);
+    onToastAction = opts.onAction || null;
     // set the text on the next frame so screen readers announce it every time
     requestAnimationFrame(function () {
       toast.setAttribute('data-kind', kind);
       toastSvg.innerHTML = toastIcons[kind];
       toastText.textContent = message;
+      toastAction.hidden = !opts.action;
+      toastAction.textContent = opts.action || '';
+      toast.classList.toggle('has-action', !!opts.action);
       toast.classList.add('is-on');
     });
-    toastTimer = setTimeout(function () { toast.classList.remove('is-on'); }, message.length > 70 ? 4200 : 2800);
+    toastTimer = setTimeout(hideToast, opts.action ? 6000 : (message.length > 70 ? 4200 : 2800));
   };
+  toastAction.addEventListener('click', function () {
+    var fn = onToastAction;
+    clearTimeout(toastTimer);
+    hideToast();
+    if (fn) fn();
+  });
   window.StudySwapToast = showToast;
   // Buttons that aren't wired up say so. data-toast gives a custom message,
   // data-silent means another script handles the button itself.
