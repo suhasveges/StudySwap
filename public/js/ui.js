@@ -195,6 +195,11 @@
     if (fn) fn();
   });
   window.StudySwapToast = showToast;
+  // A message left by the previous page (like "Posted" after Ask for help)
+  try {
+    var waiting = sessionStorage.getItem('studyswap-toast');
+    if (waiting) { sessionStorage.removeItem('studyswap-toast'); setTimeout(function () { showToast(waiting, 'success'); }, 500); }
+  } catch (e) { /* storage blocked: skip */ }
   // Buttons that aren't wired up say so. data-toast gives a custom message,
   // data-silent means another script handles the button itself.
   document.addEventListener('click', function (e) {

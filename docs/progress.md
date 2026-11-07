@@ -111,6 +111,15 @@ Update this at the end of every work session, then commit it.
   - Tested with a stand-in Firebase running the real site code: full save/reload journey, privacy + notifications, offline error, name change, wrong/right password, reset link, delete account (all docs gone, login gone), Google-account path. Full layout review (7 pages x 10 sizes x light/dark x normal/larger, long text): clean, no errors
   - NOT yet tested against the real Firestore rules engine (the emulator needs Java, download was blocked). Deploy needs the rules: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
 
+- Part 2: Help requests (2026-11-07, branch feat/help-requests, built on feat/settings-save)
+  - Ask for help: editable topic / course / deadline / details, live preview, real "Who might help" (students at your school who listed the topic, with the reason), Post request saves to Firestore (requests/{id}); limit 5 open requests per person
+  - Home: the banner box works (carries the topic to Ask for help); "Classmates who could use you" shows real open requests at your school, matches with your topics first; "Your requests" with Mark solved / Close / Reopen; "Who might help" for your latest request; "Topics you could teach" counts open requests per topic; "open requests" stat is real
+  - Matching: plain rules, no scores: exact topic, one contains the other, or a shared word (plural endings ignored). Skips people who turned off "Suggest me as a helper"
+  - Learning hours, Coming up, Skills roadmap, Time by subject and 3 stat tiles are tagged "Sample" (no real data source until study sessions are tracked)
+  - Rules: requests readable by your school only, created only as yourself (name/level/school checked), only status can change, only by the owner; deleting your account deletes your requests
+  - "Offer to help" and "Report" say they arrive with Part 3
+  - Tested with stand-in Firebase: other schools and solved requests hidden, matching (incl. plural), banner hand-off, errors, post, solve/reopen, 5-request limit, offline. Full layout review with long text: clean
+
 ## In progress
 - 2026-11-07: live site is deployed from feat/terms (main + Terms of Service). Until that PR is merged, deploy from feat/terms, not main, or the terms checkbox and popup disappear
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding

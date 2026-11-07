@@ -86,17 +86,17 @@
             </div>
             <h2 class="banner-title" id="banner-title">Stuck on something?</h2>
             <p class="banner-sub">Say it in one line. Classmates who know it will see your request.</p>
-            <div class="ask-row">
+            <form class="ask-row" id="home-ask" action="help.html" method="get">
               <div class="ask-field">
                 <span class="ask-lead">I need help with</span>
                 <span class="ask-blank">
-                  <input type="text" readonly aria-label="Topic you need help with" placeholder="quadratics">
+                  <input type="text" name="topic" maxlength="60" autocomplete="off" aria-label="Topic you need help with" placeholder="quadratics">
                   <span class="ask-cycle" aria-hidden="true" data-words="quadratics|cell transport|factoring">quadratics</span>
                 </span>
               </div>
-              <a class="btn btn--primary" href="help.html">Ask for help</a>
-            </div>
-            <p class="ask-note">Only classmates in your courses can see it.</p>
+              <button class="btn btn--primary" type="submit" data-silent>Ask for help</button>
+            </form>
+            <p class="ask-note">Only students at your school can see it.</p>
           </section>
 
           <section class="card profile-card col-4 reveal" style="--i:2" data-tilt aria-labelledby="pc-name">
@@ -116,28 +116,28 @@
               <span class="stat-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
               <div>
                 <p class="stat-num"><span data-count="6.5">6.5</span><small>hrs</small></p>
-                <p class="stat-label">studied this week</p>
+                <p class="stat-label">studied this week <span class="tag tag--sample">Sample</span></p>
               </div>
             </div>
             <div class="stat">
               <span class="stat-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></span>
               <div>
                 <p class="stat-num"><span data-count="4">4</span></p>
-                <p class="stat-label">study sessions</p>
+                <p class="stat-label">study sessions <span class="tag tag--sample">Sample</span></p>
               </div>
             </div>
             <div class="stat">
               <span class="stat-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg></span>
               <div>
                 <p class="stat-num"><span data-count="3">3</span></p>
-                <p class="stat-label">classmates you helped</p>
+                <p class="stat-label">classmates you helped <span class="tag tag--sample">Sample</span></p>
               </div>
             </div>
             <div class="stat">
               <span class="stat-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
               <div>
-                <p class="stat-num"><span data-count="1">1</span></p>
-                <p class="stat-label">open request</p>
+                <p class="stat-num"><span id="stat-open">0</span></p>
+                <p class="stat-label" id="stat-open-label">open requests</p>
               </div>
             </div>
           </section>
@@ -145,7 +145,7 @@
           <!-- Row 3: learning hours chart + coming up -->
           <section class="card chart-card col-8 reveal" style="--i:4" aria-labelledby="hours-title">
             <div class="card-head">
-              <h2 class="card-title" id="hours-title">Learning hours</h2>
+              <h2 class="card-title" id="hours-title">Learning hours <span class="tag tag--sample">Sample</span></h2>
               <div class="seg" role="group" aria-label="Time range" data-seg="hours">
                 <button class="seg-btn" type="button" aria-pressed="true" data-value="week">Week</button>
                 <button class="seg-btn" type="button" aria-pressed="false" data-value="month">Month</button>
@@ -173,7 +173,7 @@
 
           <section class="card col-4 reveal" style="--i:5" aria-labelledby="due-heading">
             <div class="card-head">
-              <h2 class="card-title" id="due-heading">Coming up</h2>
+              <h2 class="card-title" id="due-heading">Coming up <span class="tag tag--sample">Sample</span></h2>
             </div>
             <div class="stack">
               <div class="countdown">
@@ -212,7 +212,7 @@
           <section class="card col-12 reveal" style="--i:6" aria-labelledby="road-title">
             <div class="card-head">
               <div>
-                <h2 class="card-title" id="road-title">Skills roadmap</h2>
+                <h2 class="card-title" id="road-title">Skills roadmap <span class="tag tag--sample">Sample</span></h2>
                 <p class="card-note">Topics in the order your class covers them. Pick one to see details.</p>
               </div>
               <div class="seg" role="group" aria-label="Course" data-seg="road">
@@ -253,78 +253,17 @@
           <section class="card col-8 reveal" style="--i:7" aria-labelledby="req-title">
             <div class="card-head">
               <h2 class="card-title" id="req-title">Classmates who could use you</h2>
-              <p class="card-note">These match topics you said you’re strong at.</p>
+              <p class="card-note">Open requests at your school. Ones that match your topics come first.</p>
             </div>
-            <div class="req-grid">
-              <article class="req card--action">
-                <div class="person">
-                  <span class="avatar avatar--a" aria-hidden="true">JT</span>
-                  <div>
-                    <p class="person-name">Jordan T.</p>
-                    <p class="person-sub">Grade 10</p>
-                  </div>
-                </div>
-                <div class="chips">
-                  <span class="chip">Algebra II</span>
-                  <span class="chip chip--due">Quiz Thursday</span>
-                </div>
-                <h3 class="req-topic">Systems of equations</h3>
-                <p class="req-text">I get substitution, but elimination loses me when neither variable cancels right away.</p>
-                <div class="req-foot">
-                  <button class="btn btn--secondary btn--sm" type="button">Offer to help</button>
-                  <button class="report" type="button">Report</button>
-                </div>
-              </article>
-
-              <article class="req card--action">
-                <div class="person">
-                  <span class="avatar avatar--b" aria-hidden="true">SK</span>
-                  <div>
-                    <p class="person-name">Sam K.</p>
-                    <p class="person-sub">Grade 10</p>
-                  </div>
-                </div>
-                <div class="chips">
-                  <span class="chip">Biology</span>
-                </div>
-                <h3 class="req-topic">Cell transport</h3>
-                <p class="req-text">I mix up diffusion and active transport. Which one needs energy, and why?</p>
-                <div class="req-foot">
-                  <button class="btn btn--secondary btn--sm" type="button">Offer to help</button>
-                  <button class="report" type="button">Report</button>
-                </div>
-              </article>
-            </div>
+            <div class="req-grid" id="home-requests" aria-live="polite"><p class="empty-note">Loading requests…</p></div>
           </section>
 
           <section class="card col-4 reveal" style="--i:8" aria-labelledby="helpers-title">
             <div class="card-head">
-              <h2 class="card-title" id="helpers-title">Who might help with quadratics</h2>
+              <h2 class="card-title" id="helpers-title">Who might help</h2>
             </div>
-            <div class="stack-sm">
-              <div class="helper">
-                <span class="avatar avatar--c" aria-hidden="true">MR<span class="online"></span></span>
-                <div>
-                  <p class="person-name">Maya R. <span class="sr-only">(online)</span></p>
-                  <p class="helper-why">Strong at quadratics. Helped you with factoring.</p>
-                </div>
-              </div>
-              <div class="helper">
-                <span class="avatar avatar--d" aria-hidden="true">LC</span>
-                <div>
-                  <p class="person-name">Leo C.</p>
-                  <p class="helper-why">Strong at quadratics. Wants help with graphing, which you know.</p>
-                </div>
-              </div>
-              <div class="helper">
-                <span class="avatar avatar--a" aria-hidden="true">PS</span>
-                <div>
-                  <p class="person-name">Priya S.</p>
-                  <p class="helper-why">Strong at factoring, which is on your list.</p>
-                </div>
-              </div>
-            </div>
-            <p class="how" style="margin-top: var(--s-4)">We suggest classmates in your course who said they’re strong at the topic you need. Each suggestion says why. No scores, no guesswork.</p>
+            <div class="stack-sm" id="home-helpers" aria-live="polite"><p class="empty-note">Loading…</p></div>
+            <p class="how" style="margin-top: var(--s-4)">We suggest students at your school who listed the topic you asked about. Each suggestion says why. No scores, no guesswork.</p>
           </section>
 
           <!-- Row 6: your requests, time by subject, topics you could teach -->
@@ -332,27 +271,12 @@
             <div class="card-head">
               <h2 class="card-title" id="mine-title">Your requests</h2>
             </div>
-            <ul class="mine">
-              <li class="mine-row">
-                <div>
-                  <p class="mine-topic">Quadratics</p>
-                  <p class="mine-sub">Algebra II. Posted today, test Friday.</p>
-                </div>
-                <span class="status status--waiting"><span class="status-dot" aria-hidden="true"></span>Waiting for a helper</span>
-              </li>
-              <li class="mine-row">
-                <div>
-                  <p class="mine-topic">Factoring</p>
-                  <p class="mine-sub">Algebra II. Posted last week.</p>
-                </div>
-                <span class="status status--done"><span class="status-dot" aria-hidden="true"></span>Maya helped</span>
-              </li>
-            </ul>
+            <ul class="mine" id="mine-list" aria-live="polite"><li class="empty-note">Loading…</li></ul>
           </section>
 
           <section class="card col-4 reveal" style="--i:10" aria-labelledby="donut-title">
             <div class="card-head">
-              <h2 class="card-title" id="donut-title">Time by subject</h2>
+              <h2 class="card-title" id="donut-title">Time by subject <span class="tag tag--sample">Sample</span></h2>
               <p class="card-note">This week</p>
             </div>
             <div class="donut-wrap">
@@ -375,39 +299,8 @@
             <div class="card-head">
               <h2 class="card-title" id="flip-title">Topics you could teach</h2>
             </div>
-            <div class="flip-grid">
-              <div class="flip" tabindex="0" aria-label="Graphing lines, Algebra II. 2 classmates asking.">
-                <div class="flip-inner">
-                  <div class="flip-face flip-front">
-                    <span class="flip-topic">Graphing lines</span>
-                    <span class="flip-course">Algebra II</span>
-                    <svg class="flip-corner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
-                  </div>
-                  <div class="flip-face flip-back"><strong>2</strong><span>classmates asking</span></div>
-                </div>
-              </div>
-              <div class="flip" tabindex="0" aria-label="Linear equations, Algebra II. 1 classmate asking.">
-                <div class="flip-inner">
-                  <div class="flip-face flip-front">
-                    <span class="flip-topic">Linear equations</span>
-                    <span class="flip-course">Algebra II</span>
-                    <svg class="flip-corner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
-                  </div>
-                  <div class="flip-face flip-back"><strong>1</strong><span>classmate asking</span></div>
-                </div>
-              </div>
-              <div class="flip" tabindex="0" aria-label="Cell division, Biology. 3 classmates asking.">
-                <div class="flip-inner">
-                  <div class="flip-face flip-front">
-                    <span class="flip-topic">Cell division</span>
-                    <span class="flip-course">Biology</span>
-                    <svg class="flip-corner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
-                  </div>
-                  <div class="flip-face flip-back"><strong>3</strong><span>classmates asking</span></div>
-                </div>
-              </div>
-            </div>
-            <p class="flip-hint">Hover or tab to a card to flip it.</p>
+            <div class="flip-grid" id="teach-grid"><p class="empty-note">Loading…</p></div>
+            <p class="flip-hint" id="teach-hint" hidden>Hover or tab to a card to see how many classmates are asking.</p>
           </section>
         </div>
 
@@ -418,5 +311,6 @@
 
   <script src="js/ui.js"></script>
   <script type="module" src="js/my-profile.js"></script>
+  <script type="module" src="js/home.js"></script>
 </body>
 </html>

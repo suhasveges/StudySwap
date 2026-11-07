@@ -159,6 +159,37 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // ---------- Help requests (Ask for help + Home) ----------
+    // Students at your school can see requests from your school. You post as yourself
+    // (name, level, school must match your private record). Afterwards only the
+    // status can change (open -> solved/closed and back), and only by you.
+    match /requests/{id} {
+      allow read: if hasAccount() && resource.data.school == me().school;
+      allow create: if hasAccount()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
+                                                 'topic', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
+                                                'topic', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.school == me().school
+        && request.resource.data.firstName == me().firstName
+        && request.resource.data.level == me().level
+        && request.resource.data.lastInitial is string && request.resource.data.lastInitial.size() <= 1
+        && request.resource.data.avatarColor in ['blue', 'navy', 'sky', 'green', 'coral', 'ink']
+        && request.resource.data.topic is string && request.resource.data.topic.size() >= 2 && request.resource.data.topic.size() <= 60
+        && request.resource.data.course is string && request.resource.data.course.size() <= 40
+        && request.resource.data.deadline is string && request.resource.data.deadline.size() <= 30
+        && request.resource.data.details is string && request.resource.data.details.size() <= 300
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null && request.auth.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['open', 'solved', 'closed']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.uid;
+    }
+
     // Default: deny everything not listed above.
     match /{document=**} {
       allow read, write: if false;

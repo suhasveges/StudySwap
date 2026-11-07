@@ -6,6 +6,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { auth } from './firebase.js';
 import { DEFAULTS, loadMine, saveProfile, saveSettings, saveName, deleteMyData } from './profile-data.js';
+import { deleteMyRequests } from './requests.js';
 
 const S = window.StudySwapSettings;
 let me = null;
@@ -94,6 +95,7 @@ S.hooks.deleteAccount = async (password) => {
     throw friendly(authMessage(err));
   }
   try {
+    await deleteMyRequests(me.uid, me.school);
     await deleteMyData(me.uid);
     await deleteUser(auth.currentUser);
   } catch (err) {
