@@ -160,7 +160,7 @@ Update this at the end of every work session, then commit it.
   - Removed every other made-up name: the "Alex M." / "AM" placeholders (now "You" until your real name loads), "Sam K." example in Settings > Account (now "First L."), and "Maya R." in the message-preview hint (now explains it without a name)
 
 ## In progress
-- 2026-11-07: live site is deployed from fix/real-account-info (PR #23). Until that PR is merged, deploy from fix/real-account-info, not main
+- 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
