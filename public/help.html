@@ -88,13 +88,21 @@
             </p>
             <p class="field-error" id="ask-topic-err" role="alert"></p>
 
+            <div class="lv-row">
+              <label class="field-label" for="ask-level">My level in this topic</label>
+              <select class="select--lv" id="ask-level" aria-describedby="ask-level-hint"></select>
+              <p class="field-hint" id="ask-level-hint">So whoever helps you teaches at your level, not above it.</p>
+            </div>
+
             <div class="stack-sm chip-editor" id="offers-editor">
               <h3 class="field-label" id="offers-title">In return, I can help with</h3>
-              <p class="field-hint" id="offers-hint">Add every topic you could help a classmate with (up to 8). We start with your topics from Home.</p>
+              <p class="field-hint" id="offers-hint">Add every topic you could help a classmate with (up to 8), with the highest level you can teach it at. We start with your topics from Home.</p>
               <ul class="chips" id="offers-list" aria-labelledby="offers-title"></ul>
               <div class="chip-add">
                 <label class="sr-only" for="offer-add">Add a topic you can help with</label>
                 <input class="input" id="offer-add" maxlength="40" placeholder="Add a topic, like Factoring" autocomplete="off" aria-describedby="offers-hint offers-err">
+                <label class="sr-only" for="offer-lv">Level you can teach it at</label>
+                <select class="select--lv" id="offer-lv"></select>
                 <button class="btn btn--secondary btn--sm" type="button" id="offer-add-btn" data-silent>Add</button>
               </div>
               <p class="field-error" id="offers-err" role="alert"></p>
@@ -131,7 +139,7 @@
                   </div>
                 </div>
                 <div class="chips" id="pv-chips"></div>
-                <h3 class="req-topic" id="pv-topic">Your topic</h3>
+                <h3 class="req-topic"><span id="pv-topic">Your topic</span> <span class="chip-lv" id="pv-level"></span></h3>
                 <p class="req-text" id="pv-details" hidden></p>
                 <p class="req-why">Can help with:</p>
                 <div class="chips" id="pv-offers"></div>

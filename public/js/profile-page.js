@@ -8,7 +8,7 @@ import { loadMine, loadPublicProfile } from './profile-data.js';
 import {
   loadConnectionWith, loadConnections, requestConnection, answerConnection, removeConnection, loadBlocks
 } from './social.js';
-import { loadSchoolRequests, findSwaps, swapReason, uniqueTopics, isSwap, LEVELS, shortName, initialsOf } from './requests.js';
+import { loadSchoolRequests, findSwaps, swapReason, isSwap, LEVELS, shortName, initialsOf, sidesOf, paired, levelOk, levelLabel, levelTag } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,8 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
 const LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
 const locked = (what) => `<p class="pf-locked">${LOCK}<span>${esc(what)} only for connections.</span></p>`;
-const chips = (list, cls, empty) => list.length ? list.map((t) => `<span class="${cls}">${esc(t)}</span>`).join('') : `<span class="empty-note">${empty}</span>`;
+// list = [{ t, lv }]: each chip shows the topic and its level
+const chips = (list, cls, empty) => list.length ? list.map(({ t, lv }) => `<span class="${cls}">${esc(t)}${levelTag(lv, esc)}</span>`).join('') : `<span class="empty-note">${empty}</span>`;
 
 let me = null, person = null, conn = null, swap = null, mine = null;
 const viewing = new URLSearchParams(location.search).get('u');
@@ -45,18 +46,18 @@ function renderBody(p, self) {
   // Wants help with
   $('want-title').textContent = self ? 'Topics I want help with' : 'Wants help with';
   $('pf-wants').innerHTML = p.wantsLocked ? locked('Topics they want help with are')
-    : chips(p.wants || [], 'chip chip--want', self ? 'None yet. <a class="text-link" href="index.html#topics">Add topics</a>' : 'None listed');
+    : chips(paired(p.wants, p.wantLevels), 'chip chip--want', self ? 'None yet. <a class="text-link" href="index.html#topics">Add topics</a>' : 'None listed');
   // Can help with (flip cards on your own profile, chips on others)
-  const skills = p.skills || [];
+  const skills = paired(p.skills, p.skillLevels);
   $('know-title').textContent = self ? 'Topics I can help with' : 'Can help with';
   $('pf-skills-note').textContent = self ? 'Classmates at your school can find you for these.' : '';
   if (self) {
-    $('pf-skills').innerHTML = skills.length ? skills.map((t) => `
-      <div class="flip" tabindex="0" aria-label="${esc(t)}. ${p.suggest !== false ? 'Shown in mutual swap suggestions' : 'Swap suggestions are off'}.">
+    $('pf-skills').innerHTML = skills.length ? skills.map(({ t, lv }) => `
+      <div class="flip" tabindex="0" aria-label="${esc(t)}${levelOk(lv) ? ', up to ' + esc(levelLabel(lv)) + ' level' : ''}. ${p.suggest !== false ? 'Shown in mutual swap suggestions' : 'Swap suggestions are off'}.">
         <div class="flip-inner">
           <div class="flip-face flip-front">
             <span class="flip-topic">${esc(t)}</span>
-            <span class="flip-course">You can help</span>
+            <span class="flip-course">${levelOk(lv) ? 'Up to ' + esc(levelLabel(lv)) : 'You can help'}</span>
             <svg class="flip-corner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
           </div>
           <div class="flip-face flip-back"><strong>${p.suggest !== false ? 'Visible' : 'Hidden'}</strong><span>${p.suggest !== false ? 'in mutual swap suggestions' : 'You turned off swap suggestions'}</span></div>
@@ -175,8 +176,8 @@ async function showSelf() {
   mine = d;
   const p = {
     uid: me.uid, firstName: me.first, lastInitial: (me.last || '').charAt(0), level: me.levelKey, school: me.school,
-    avatarColor: d.avatarColor, cover: d.cover, skills: d.skills, suggest: d.suggest,
-    more: { bio: d.bio }, wants: d.wants
+    avatarColor: d.avatarColor, cover: d.cover, skills: d.skills, skillLevels: d.skillLevels, suggest: d.suggest,
+    more: { bio: d.bio }, wants: d.wants, wantLevels: d.wantLevels
   };
   renderHero(p, true);
   renderBody(p, true);
@@ -206,11 +207,7 @@ async function showOther(uid) {
   const posts = await loadSchoolRequests(me.school).catch(() => []);
   const open = posts.filter((r) => r.status === 'open' && isSwap(r));
   const myPosts = open.filter((r) => r.uid === me.uid);
-  const sides = {
-    offers: uniqueTopics([...(d.skills || []), ...myPosts.flatMap((r) => r.offers || [])]),
-    needs: uniqueTopics([...(d.wants || []), ...myPosts.map((r) => r.topic)])
-  };
-  swap = findSwaps(sides, open.filter((r) => r.uid === uid), [{ ...p, suggest: true }], new Map([[uid, p.wants || []]]))[0] || null;
+  swap = findSwaps(sidesOf(d, myPosts), open.filter((r) => r.uid === uid), [{ ...p, suggest: true }], new Map([[uid, paired(p.wants, p.wantLevels)]]))[0] || null;
   renderSwap();
   await refresh(false);
 }

@@ -226,6 +226,14 @@ Update this at the end of every work session, then commit it.
   - Welcome tour step now points at Connections; Home "Where do you want to go?" says "Connections & chats"
   - Tested with a stand-in Firebase: open/send/hide/show/close/Esc/draft/redirect/accept-to-chat, Settings and menu, profile Message link, phone (390 px) light and dark, no errors, no sideways scroll
 
+- 2026-11-07: Topic levels (branch feat/topic-levels)
+  - Every topic has a level: Middle school, High school, AP / Honors, College, Professional. Picked from a dropdown when adding a topic (starts at your own level of study), changeable on each chip
+  - "Can help with" level = the highest level you can teach it at. "Need help with" level = the level you're at
+  - Matching rule: a classmate fits only if their level is at or above the level needed; the closest level is listed first. Match reasons say the level ("…with Chemistry (High school level)")
+  - Where: Your topics pop-up (Home), Post a swap ("My level in this topic" + level per offer, shown in the preview), profile chips and flip cards, Home roadmap and My swap posts, Settings preview
+  - Stored as lists next to the topics: profiles.skillLevels, profileWants.wantLevels, requests.topicLevel + offerLevels. Old topics without a level count as "any level" and still match. Rules check every level is one of the allowed values, one per topic (optional fields, so older data still saves)
+  - Tested: matching rules (9 cases, all pass), plus pages with a stand-in Firebase: save levels, change a level and watch matches update, post a swap with levels, profile, Settings (saving the bio keeps levels), phone width. Rules compile (dry run)
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
