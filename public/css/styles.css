@@ -401,6 +401,118 @@ html:not(.js) .nav-link[aria-current="page"] { background: #fff; }
 }
 html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
 
+/* 3D skills roadmap: built from your real topics and requests (js/home.js + js/ui.js) */
+.roadmap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s-6); align-items: stretch; }
+.road-progress { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; font-size: var(--text-sm); color: var(--ink-2); margin-bottom: var(--s-2); }
+.road-pips { display: flex; gap: 4px; }
+.road-pips span { width: 22px; height: 6px; border-radius: 3px; background: var(--line); transition: background-color var(--t-slow) var(--ease-out); }
+.road-pips .is-done { background: var(--blue-600); }
+.road-pips .is-current { background: var(--blue-200); }
+
+.board-wrap { perspective: 1200px; perspective-origin: 50% 20%; padding: var(--s-4) var(--s-2) var(--s-8); }
+.board {
+  position: relative; transform-style: preserve-3d;
+  transform: rotateX(var(--bx, 30deg)) rotateY(var(--by, 0deg));
+  transition: transform 700ms var(--ease-out);
+  border-radius: var(--r-lg);
+  background-color: var(--board);
+  background-image: radial-gradient(circle, var(--board-dot) 1.2px, transparent 1.6px); /* graph-paper dots */
+  background-size: 22px 22px;
+  box-shadow: inset 0 0 0 1px var(--line), 0 40px 40px -30px rgba(28, 68, 181, .35);
+}
+.board.is-tracking { transition: transform 140ms linear; }
+.board-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; transform: translateZ(1px); }
+.board-path path { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.board-path .path-done { stroke: var(--blue-600); }
+.board-path .path-todo { stroke: var(--line-strong); stroke-dasharray: 2 10; }
+
+.nodes {
+  position: relative; transform-style: preserve-3d;
+  display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); align-items: start;
+  row-gap: var(--s-8); padding: var(--s-8) var(--s-4) var(--s-6);
+}
+.node {
+  justify-self: center; position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 40px; /* room for the cube's front face */
+  padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+  transform-style: preserve-3d; text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.node:nth-child(even) { margin-top: 64px; }
+.node:focus-visible { outline-offset: 8px; border-radius: var(--r-md); }
+.cube-wrap { position: relative; display: block; transform-style: preserve-3d; }
+.cube, .face, .cube-shadow { display: block; }
+.cube-shadow {
+  position: absolute; inset: -6px; border-radius: 10px;
+  background: rgba(28, 68, 181, .14);
+  transition: box-shadow var(--t-base) var(--ease-out), background-color var(--t-base);
+}
+.node[aria-pressed="true"] .cube-shadow { background: rgba(37, 84, 214, .18); box-shadow: 0 0 0 3px var(--blue-600); }
+.cube {
+  --s: 54px;
+  position: relative; width: var(--s); height: var(--s);
+  transform-style: preserve-3d;
+  transform: translateZ(var(--lift, 0px));
+  transition: transform var(--t-slow) var(--ease-out);
+}
+.node:hover .cube, .node:focus-visible .cube, .node[aria-pressed="true"] .cube { --lift: 16px; }
+.face { position: absolute; inset: 0; border-radius: 3px; }
+.face--top { transform: translateZ(var(--s)); display: grid; place-items: center; border-radius: 6px; font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+/* "backwards" (not "both") so no opacity stays on the button after it lands; opacity would flatten the 3D cube */
+.node { animation: node-in 600ms var(--ease-out) backwards; animation-delay: calc(var(--n, 0) * 70ms); }
+@keyframes node-in { from { opacity: 0; transform: translateZ(60px); } }
+.face--front { transform-origin: bottom; transform: rotateX(-90deg); }
+.face--right { transform-origin: right; transform: rotateY(90deg); }
+.face--left { transform-origin: left; transform: rotateY(-90deg); }
+/* states: done = solid blue, current = white with blue edge, next = pale */
+.is-done .face--top { background: var(--blue-600); color: #fff; }
+.is-done .face--front { background: var(--blue-700); }
+.is-done .face--right, .is-done .face--left { background: var(--blue-800); }
+.is-current .face--top { background: var(--surface); color: var(--blue-ink); box-shadow: inset 0 0 0 3px var(--blue-600); }
+.is-current .face--front { background: var(--blue-100); }
+.is-current .face--right, .is-current .face--left { background: var(--blue-200); }
+.is-next .face--top { background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.is-next .face--front { background: var(--next-1); }
+.is-next .face--right, .is-next .face--left { background: var(--next-2); }
+.is-current .cube { animation: bob 2.8s var(--ease-in-out) infinite; }
+@keyframes bob { 50% { transform: translateZ(calc(var(--lift, 0px) + 10px)); } }
+.node-text { display: flex; flex-direction: column; gap: 2px; max-width: 13ch; }
+.node-name { font-weight: 700; font-size: var(--text-sm); line-height: 1.25; transition: color var(--t-base) var(--ease-out); }
+.node-state { font-size: var(--text-xs); color: var(--ink-2); }
+.node[aria-pressed="true"] .node-name { color: var(--blue-ink); }
+
+.road-detail {
+  display: flex; flex-direction: column; gap: var(--s-4);
+  padding: var(--s-5); border-radius: var(--r-md); background: var(--bg);
+}
+.road-detail-body { display: flex; flex-direction: column; gap: var(--s-3); transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out); }
+.road-detail-body.is-swapping { opacity: 0; transform: translateY(6px); }
+.road-detail h3 { font-size: var(--text-xl); }
+.road-detail-text { font-size: var(--text-sm); color: var(--ink-2); }
+.road-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.road-facts .fact { background: var(--surface); }
+.road-helpers { font-size: var(--text-sm); color: var(--ink-2); }
+.road-helpers strong { color: var(--ink); }
+.road-detail .btn { align-self: flex-start; margin-top: auto; }
+
+.road-empty { display: grid; place-items: center; text-align: center; min-height: 220px; padding: var(--s-6); color: var(--ink-2); font-size: var(--text-sm); }
+.road-empty strong { display: block; color: var(--ink); font-size: var(--text-base); margin-bottom: var(--s-1); }
+.road-more { font-size: var(--text-sm); color: var(--ink-2); }
+@media (min-width: 1440px) { .roadmap { grid-template-columns: minmax(0, 1fr) 360px; } }
+@media (max-width: 1199px) { .roadmap { grid-template-columns: minmax(0, 1fr); } .cube { --s: 46px; } }
+@media (max-width: 767px) {
+  .board-wrap { padding: var(--s-2) 0 var(--s-6); }
+  /* roadmap snakes: 1 2 3 on top, then 6 5 4 back along the bottom */
+  .nodes { grid-template-columns: repeat(var(--cols-sm, 3), minmax(0, 1fr)); padding: var(--s-6) var(--s-2) var(--s-5); row-gap: var(--s-10); }
+  .node:nth-child(even) { margin-top: 0; }
+  .node:nth-child(4) { grid-column: 3; grid-row: 2; }
+  .node:nth-child(5) { grid-column: 2; grid-row: 2; }
+  .node:nth-child(6) { grid-column: 1; grid-row: 2; }
+  .cube { --s: 42px; }
+}
+.rm .is-current .cube { animation: none; }
+.rm .board, .rm .cube, .rm .road-detail-body, .rm .road-pips span { transition: none; }
+
 /* Toast shown when you press a button that isn't wired up yet */
 .toast {
   position: fixed; left: calc(50% + var(--sidebar-w) / 2); bottom: var(--s-6); z-index: 200;

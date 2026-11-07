@@ -240,4 +240,148 @@
       });
     });
   });
+
+  /* ---------- 7. 3D skills roadmap ----------
+     Drawing only. js/home.js builds the topics from your real data and calls
+     window.StudySwapRoadmap.show({ learn: [...], teach: [...] }).
+     Each topic: { n: name, s: 'done' | 'current' | 'next', state: label,
+                   text, facts: [[number, label], [number, label]], helpers: html,
+                   action: { href, text } } */
+  var board = document.getElementById('road-board');
+  if (board) {
+    var MAX_NODES = 6;
+    var check = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+    var stateChip = { done: 'chip chip--ok', current: 'chip', next: 'chip chip--want' };
+    var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var nodesEl = board.querySelector('.nodes');
+    var pathSvg = board.querySelector('.board-path');
+    var wrap = document.querySelector('.roadmap');
+    var emptyEl = document.getElementById('road-empty');
+    var pipsEl = document.querySelector('.road-pips');
+    var countEl = document.getElementById('road-count');
+    var moreEl = document.getElementById('road-more');
+    var detailBody = document.querySelector('.road-detail-body');
+    var rd = {
+      state: document.getElementById('rd-state'), name: document.getElementById('rd-name'),
+      text: document.getElementById('rd-text'), facts: document.getElementById('rd-facts'),
+      helpers: document.getElementById('rd-helpers'), action: document.getElementById('rd-action')
+    };
+    var modes = { learn: [], teach: [] }, mode = 'learn', road = [], all = [], picked = 0;
+
+    var drawPath = function () {
+      if (!road.length) { pathSvg.innerHTML = ''; return; }
+      var pts = Array.prototype.map.call(nodesEl.children, function (node) {
+        var cw = node.querySelector('.cube-wrap');
+        return {
+          x: nodesEl.offsetLeft + node.offsetLeft + cw.offsetLeft + cw.offsetWidth / 2,
+          y: nodesEl.offsetTop + node.offsetTop + cw.offsetTop + cw.offsetHeight / 2
+        };
+      });
+      var currentIndex = road.map(function (t) { return t.s; }).lastIndexOf('done') + 1;
+      var done = '', todo = '';
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p = pts[i], q = pts[i + 1], mx = (p.x + q.x) / 2;
+        var seg = 'M' + p.x + ' ' + p.y + 'C' + mx + ' ' + p.y + ' ' + mx + ' ' + q.y + ' ' + q.x + ' ' + q.y;
+        if (i + 1 <= currentIndex) done += seg; else todo += seg;
+      }
+      pathSvg.innerHTML = '<path class="path-todo" d="' + todo + '"/><path class="path-done" d="' + done + '"/>';
+    };
+
+    var select = function (i, animate) {
+      var t = road[i];
+      picked = i;
+      nodesEl.querySelectorAll('.node').forEach(function (n, j) { n.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      var fill = function () {
+        rd.state.className = stateChip[t.s];
+        rd.state.textContent = t.state;
+        rd.name.textContent = t.n;
+        rd.text.textContent = t.text;
+        rd.facts.innerHTML = t.facts.map(function (f) { return '<p class="fact"><strong>' + esc(f[0]) + '</strong>' + esc(f[1]) + '</p>'; }).join('');
+        rd.helpers.innerHTML = t.helpers;
+        rd.action.textContent = t.action.text;
+        rd.action.setAttribute('href', t.action.href);
+        detailBody.classList.remove('is-swapping');
+      };
+      if (animate && !reduceMotion.matches) {
+        detailBody.classList.add('is-swapping');
+        setTimeout(fill, 160);
+      } else fill();
+    };
+
+    var render = function (animate) {
+      all = modes[mode] || [];
+      road = all.slice(0, MAX_NODES);
+      var empty = !road.length;
+      wrap.hidden = empty;
+      emptyEl.hidden = !empty;
+      if (empty) {
+        emptyEl.innerHTML = mode === 'learn'
+          ? '<div><strong>Your roadmap is empty</strong>Add topics you want help with in <a class="text-link" href="settings.html#profile">Settings</a>, or <a class="text-link" href="help.html">ask for help</a>. Each one becomes a step here.</div>'
+          : '<div><strong>No teaching topics yet</strong>Add topics you’re good at in <a class="text-link" href="settings.html#profile">Settings</a>, and you’ll see who’s asking about each one.</div>';
+        return;
+      }
+      nodesEl.style.setProperty('--cols', road.length);
+      nodesEl.style.setProperty('--cols-sm', Math.min(road.length, 3));
+      var doneCount = 0;
+      nodesEl.innerHTML = road.map(function (t, i) {
+        if (t.s === 'done') doneCount++;
+        var top = t.s === 'done' ? check : String(i + 1);
+        return '<button class="node is-' + t.s + '" type="button" data-silent aria-pressed="false" style="--n:' + i + '"' +
+          ' aria-label="' + esc(t.n) + ', ' + esc(t.state) + '">' +
+          '<span class="cube-wrap" aria-hidden="true"><span class="cube-shadow"></span><span class="cube">' +
+          '<span class="face face--left"></span><span class="face face--right"></span>' +
+          '<span class="face face--front"></span><span class="face face--top">' + top + '</span></span></span>' +
+          '<span class="node-text" aria-hidden="true"><span class="node-name">' + esc(t.n) + '</span>' +
+          '<span class="node-state">' + esc(t.state) + '</span></span></button>';
+      }).join('');
+      pipsEl.innerHTML = road.map(function (t) { return '<span class="is-' + t.s + '"></span>'; }).join('');
+      countEl.textContent = mode === 'learn'
+        ? doneCount + ' of ' + road.length + ' topics solved'
+        : road.filter(function (t) { return t.s === 'current'; }).length + ' of ' + road.length + ' topics have classmates asking';
+      moreEl.hidden = all.length <= MAX_NODES;
+      moreEl.textContent = '+' + (all.length - MAX_NODES) + ' more in Settings';
+      nodesEl.querySelectorAll('.node').forEach(function (n, i) {
+        n.addEventListener('click', function () { select(i, true); });
+      });
+      var cur = road.map(function (t) { return t.s; }).indexOf('current');
+      select(cur < 0 ? 0 : cur, animate);
+      drawPath();
+    };
+
+    window.StudySwapRoadmap = {
+      show: function (data) {
+        var keep = road[picked] && road[picked].n;
+        modes = data;
+        render(false);
+        var again = road.map(function (t) { return t.n; }).indexOf(keep);
+        if (again > -1) select(again, false);
+      }
+    };
+    watchResize(board, drawPath);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawPath);
+    segHandlers.road = function (key) { mode = key; render(true); };
+
+    // tilt the whole board toward the cursor
+    if (fancy) {
+      var area = board.parentNode;
+      var frame2 = 0;
+      area.addEventListener('pointermove', function (e) {
+        var r = area.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5;
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        cancelAnimationFrame(frame2);
+        frame2 = requestAnimationFrame(function () {
+          board.classList.add('is-tracking');
+          board.style.setProperty('--by', (x * 14).toFixed(2) + 'deg');
+          board.style.setProperty('--bx', (30 - y * 10).toFixed(2) + 'deg');
+        });
+      });
+      area.addEventListener('pointerleave', function () {
+        cancelAnimationFrame(frame2);
+        board.classList.remove('is-tracking');
+        board.style.removeProperty('--by');
+        board.style.removeProperty('--bx');
+      });
+    }
+  }
 })();

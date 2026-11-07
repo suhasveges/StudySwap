@@ -3,6 +3,10 @@
 //      Swap first (you know their topic AND they know one you want help with),
 //      then "You can tutor" (you know their topic), then everything else.
 //   "My questions": your requests, with classmates who could help right under each one.
+//   "Skills roadmap" (3D cubes, drawn by js/ui.js), two views:
+//      I'm learning: topics you want help with + topics you asked about.
+//         Solved = done, asked and waiting = in progress, not asked yet = up next.
+//      I can teach: your "can help with" topics, and who's asking about each right now.
 import { loadMine } from './profile-data.js';
 import {
   loadSchoolRequests, loadSchoolProfiles, setRequestStatus, findHelpers, matchReason,
@@ -144,7 +148,73 @@ function renderMine() {
   }).join('') : '<li class="empty-note">You haven’t asked anything yet.<br><a class="btn btn--primary btn--sm mine-cta" href="help.html">Ask for help</a></li>';
 }
 
-function renderAll() { renderRequests(); renderMine(); }
+// ---------- Skills roadmap ----------
+const key = (t) => String(t || '').toLowerCase().trim();
+const names = (list) => list.slice(0, 3).map((p) => esc(shortName(p))).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
+const topicLink = (t) => 'help.html?topic=' + encodeURIComponent(t);
+
+function learnSteps() {
+  const mine = requests.filter((r) => r.uid === me.uid);   // newest first
+  const topics = new Map();                                 // key -> { n, req }
+  for (const r of mine) {
+    const k = key(r.topic);
+    const had = topics.get(k);
+    // an open request wins over older solved/closed ones
+    if (!had) topics.set(k, { n: r.topic, req: r });
+    else if (r.status === 'open' && had.req.status !== 'open') had.req = r;
+  }
+  for (const w of profile.wants || []) if (!topics.has(key(w))) topics.set(key(w), { n: w, req: null });
+
+  const others = requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid));
+  const steps = [];
+  for (const [k, { n, req }] of topics) {
+    const status = req ? req.status : '';
+    if (status === 'closed' && !(profile.wants || []).some((w) => key(w) === k)) continue;   // you gave up on it
+    const helpers = findHelpers(classmates.filter((p) => visible(p.uid)), n, 50);
+    const stuck = others.filter((r) => matchReason(r.topic, n)).length;
+    const s = status === 'solved' ? 'done' : status === 'open' ? 'current' : 'next';
+    steps.push({
+      n, s,
+      state: { done: 'Solved', current: 'Asked, waiting', next: 'Not asked yet' }[s],
+      text: s === 'done' ? 'You marked this solved. Nice work!'
+        : s === 'current' ? `You asked ${timeAgo(req.createdAt)}. Everyone at your school can see it.`
+          : 'It’s on your list of topics you want help with. Ask when you’re ready.',
+      facts: [[helpers.length, helpers.length === 1 ? 'classmate can help' : 'classmates can help'], [stuck, stuck === 1 ? 'classmate also stuck' : 'classmates also stuck']],
+      helpers: helpers.length ? `Classmates who know this: <strong>${names(helpers)}</strong>` : 'No one at your school has listed this topic yet.',
+      action: s === 'current' ? { href: '#mine-title', text: 'See my question' }
+        : s === 'done' ? { href: topicLink(n), text: 'Ask again' }
+          : { href: topicLink(n), text: 'Ask for help with this' }
+    });
+  }
+  const order = { done: 0, current: 1, next: 2 };
+  return steps.sort((a, b) => order[a.s] - order[b.s]);
+}
+
+function teachSteps() {
+  const needs = myNeeds();
+  const open = requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid));
+  return profile.skills.map((skill) => {
+    const asking = open.filter((r) => matchReason(skill, r.topic));
+    const people = [...new Map(asking.map((r) => [r.uid, r])).values()];
+    const swaps = people.filter((r) => theyCanHelpMe(r.uid, needs)).length;
+    const n = people.length;
+    return {
+      n: skill, s: n ? 'current' : 'next',
+      state: n ? `${n} asking` : 'No one asking',
+      text: n ? 'Classmates at your school need help with this right now.' : 'When a classmate asks about this, they’ll show up here.',
+      facts: [[n, n === 1 ? 'classmate asking' : 'classmates asking'], [swaps, swaps === 1 ? 'could help you back' : 'could help you back']],
+      helpers: n ? `Asking now: <strong>${names(people)}</strong>`
+        : profile.suggest === false ? 'You turned off “Suggest me as a helper” in Settings.' : 'Classmates can find you for this topic.',
+      action: n ? { href: '#need-title', text: 'See their requests' } : { href: 'settings.html#profile', text: 'Edit my topics' }
+    };
+  }).sort((a, b) => Number(b.s === 'current') - Number(a.s === 'current'));
+}
+
+function renderRoadmap() {
+  if (window.StudySwapRoadmap) window.StudySwapRoadmap.show({ learn: learnSteps(), teach: teachSteps() });
+}
+
+function renderAll() { renderRequests(); renderMine(); renderRoadmap(); }
 
 async function refreshRequests() {
   requests = await loadSchoolRequests(me.school);
@@ -226,6 +296,7 @@ async function start(detail) {
     console.error('Could not load Home', err);
     $('home-requests').innerHTML = '<p class="empty-note">Couldn’t load this. Check your connection and reload.</p>';
     $('mine-list').innerHTML = '<li class="empty-note">Couldn’t load your questions. Check your connection and reload.</li>';
+    $('road-empty').innerHTML = '<p>Couldn’t load your roadmap. Check your connection and reload.</p>';
   }
 }
 

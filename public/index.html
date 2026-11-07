@@ -99,7 +99,7 @@
             <p class="ask-note">Only students at your school can see it.</p>
           </section>
 
-          <section class="card col-4 home-go reveal" style="--i:2" aria-labelledby="go-title">
+          <section class="card col-4 home-go reveal" style="--i:2" data-tilt aria-labelledby="go-title">
             <h2 class="card-title" id="go-title">Where do you want to go?</h2>
             <nav class="go-list" aria-labelledby="go-title">
               <a class="go" href="help.html">
@@ -120,8 +120,48 @@
             </nav>
           </section>
 
-          <!-- Row 2: classmates who need help + my questions -->
-          <section class="card col-8 home-need reveal" style="--i:3" aria-labelledby="need-title">
+          <!-- Row 2: 3D skills roadmap, built from your real topics and requests -->
+          <section class="card col-12 reveal" style="--i:3" aria-labelledby="road-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="road-title">Skills roadmap</h2>
+                <p class="card-note" id="road-note">Your topics, step by step. Tap a cube to see who can help.</p>
+              </div>
+              <div class="seg" role="group" aria-label="Which topics" data-seg="road">
+                <button class="seg-btn" type="button" data-silent aria-pressed="true" data-value="learn">I’m learning</button>
+                <button class="seg-btn" type="button" data-silent aria-pressed="false" data-value="teach">I can teach</button>
+              </div>
+            </div>
+            <div class="road-empty" id="road-empty"><p>Loading your topics…</p></div>
+            <div class="roadmap" hidden>
+              <div>
+                <div class="road-progress">
+                  <span class="road-pips" aria-hidden="true"></span>
+                  <span id="road-count"></span>
+                  <span class="road-more" id="road-more" hidden></span>
+                </div>
+                <div class="board-wrap">
+                  <div class="board" id="road-board">
+                    <svg class="board-path" aria-hidden="true"></svg>
+                    <div class="nodes" role="group" aria-label="Topics"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="road-detail" aria-live="polite">
+                <div class="road-detail-body">
+                  <span class="chip" id="rd-state"></span>
+                  <h3 id="rd-name"></h3>
+                  <p class="road-detail-text" id="rd-text"></p>
+                  <div class="road-facts" id="rd-facts"></div>
+                  <p class="road-helpers" id="rd-helpers"></p>
+                </div>
+                <a class="btn btn--secondary btn--sm" id="rd-action" href="help.html"></a>
+              </div>
+            </div>
+          </section>
+
+          <!-- Row 3: classmates who need help + my questions -->
+          <section class="card col-8 home-need reveal" style="--i:4" aria-labelledby="need-title">
             <div class="card-head">
               <h2 class="card-title" id="need-title">Classmates who need help</h2>
               <p class="card-note">Topics you know come first.</p>
@@ -131,7 +171,7 @@
             <button class="btn btn--ghost show-more" type="button" id="need-more" data-silent hidden>Show all</button>
           </section>
 
-          <section class="card col-4 home-mine reveal" style="--i:4" aria-labelledby="mine-title">
+          <section class="card col-4 home-mine reveal" style="--i:5" aria-labelledby="mine-title">
             <div class="card-head">
               <h2 class="card-title" id="mine-title">My questions</h2>
             </div>
