@@ -4,122 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chat | StudySwap</title>
+  <meta name="robots" content="noindex">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <meta name="description" content="StudySwap helps classmates help each other. Post what you're stuck on and a classmate who knows it can help.">
-  <meta name="theme-color" content="#EDF2FA">
-  <meta name="color-scheme" content="light dark">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
-  <script src="js/prefs.js"></script>
-  <script>document.documentElement.classList.add('auth-pending')</script>
-  <script type="module" src="js/auth-guard.js"></script>
+  <!-- Chat now lives inside Connections. Old links (chat.html?c=...) open the same chat there. -->
+  <script>location.replace('connections.html' + location.search);</script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to main content</a>
-
-  <div class="app">
-    <aside class="sidebar">
-      <a class="wordmark" href="index.html">
-        <span class="wordmark-mark" aria-hidden="true"></span>
-        <span class="wordmark-text">StudySwap</span>
-      </a>
-
-      <nav class="nav" aria-label="Main">
-        <a class="nav-link" href="index.html">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>
-          <span class="nav-label">Home</span>
-        </a>
-        <a class="nav-link" href="help.html">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          <span class="nav-label">Swap</span>
-        </a>
-        <a class="nav-link" href="chat.html" aria-current="page">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
-          <span class="nav-label">Chat</span>
-        </a>
-        <a class="nav-link" href="connections.html">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg>
-          <span class="nav-label"><span class="nl-long">Connections</span><span class="nl-short">People</span></span>
-          <span class="nav-badge" data-conn-badge hidden></span>
-        </a>
-        <a class="nav-link" href="profile.html">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-          <span class="nav-label">Profile</span>
-        </a>
-        <a class="nav-link" href="settings.html">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span class="nav-label">Settings</span>
-        </a>
-      </nav>
-
-      <div class="sidebar-foot">
-        <p class="draft-note">Be kind, and report anything that feels wrong.</p>
-        <div class="me">
-          <span class="avatar avatar--me" aria-hidden="true"></span>
-          <div class="me-text">
-            <p class="me-name">You</p>
-            <p class="me-sub" data-me="level">Grade 10</p>
-          </div>
-        </div>
-      </div>
-    </aside>
-
-    <main class="main" id="main">
-      <div class="page">
-        <header class="topbar reveal" style="--i:0">
-          <div>
-            <h1>Chat</h1>
-            <p class="topbar-sub">Your study conversations with classmates you’ve connected with.</p>
-          </div>
-          <div class="user-chip">
-            <span class="avatar avatar--sm avatar--me" aria-hidden="true"></span>
-            <span class="user-name">You</span>
-          </div>
-        </header>
-
-        <div class="chat">
-          <section class="card convos reveal" style="--i:1" aria-labelledby="convos-title">
-            <h2 class="card-title" id="convos-title">Conversations</h2>
-            <div id="convo-list" class="convo-list"><p class="empty-note">Loading…</p></div>
-          </section>
-
-          <section class="card thread reveal" style="--i:2" aria-labelledby="thread-title">
-            <div class="thread-head">
-              <div class="person">
-                <span class="avatar" id="thread-avatar" aria-hidden="true" hidden></span>
-                <div>
-                  <h2 class="person-name" id="thread-title">Pick a conversation</h2>
-                  <p class="person-sub" id="thread-sub"></p>
-                </div>
-              </div>
-              <div class="form-actions" id="thread-actions" hidden>
-                <a class="report" id="thread-profile" href="profile.html">Profile</a>
-                <button class="report" type="button" data-silent id="thread-report">Report</button>
-                <button class="report" type="button" data-silent id="thread-block">Block</button>
-              </div>
-            </div>
-
-            <div class="messages" id="messages" role="log" aria-live="polite" aria-labelledby="thread-title">
-              <p class="empty-note chat-empty" id="chat-empty">When a classmate accepts your request (or you accept theirs), your chat appears here. Find study partners by offering to help on Home.</p>
-            </div>
-
-            <form class="composer" id="composer" novalidate>
-              <label class="sr-only" for="message" id="message-label">Message</label>
-              <textarea class="textarea" id="message" maxlength="1000" placeholder="Write a message…" disabled></textarea>
-              <button class="btn btn--primary" type="submit" id="send-btn" data-silent disabled>Send</button>
-            </form>
-            <p class="composer-note">Text only, no files. Be kind, keep it about school, and never share your phone number or address.</p>
-          </section>
-        </div>
-
-        <p class="draft-note draft-note--page">Be kind, and report anything that feels wrong.</p>
-      </div>
-    </main>
-  </div>
-
-  <script src="js/ui.js"></script>
-  <script type="module" src="js/chat.js"></script>
+  <p>Chat moved to <a href="connections.html">Connections</a>.</p>
 </body>
 </html>

@@ -216,6 +216,16 @@ Update this at the end of every work session, then commit it.
   - Study groups were requested but are on the spec's cut list; owner chose to skip them
   - Tested with a stand-in Firebase that enforces the privacy rules: all four tabs, connect/accept/decline/cancel/search, every profile state (connected, private + pending, stranger with swap, incoming then accept unlocks details, other school hidden, yourself), Settings preview, redirect, links on Home/Chat, phone layout. Rules compile (dry run), not run in the real rules engine
 
+- 2026-11-07: Chat moved into Connections (branch feat/connections-chat)
+  - One place for people and chats: connections.html. Without a chat open, the list (Connected / Requests / Sent / Recommended) fills the page as compact cards; press Message and the chat opens next to the list
+  - "Hide list" gives the chat the whole width (remembered on this device); Close (X) or Esc goes back to the list. On phones the chat is full screen with a Back arrow and the page title hides to save room
+  - Chat menu item removed (menu is now Home, Swap, Connections, Profile, Settings). chat.html redirects to connections.html (old links with ?c= open the same chat). Profile "Message" opens the chat in Connections
+  - Connections removed from Settings completely
+  - Chat quality of life: message box grows as you type (no scrollbar for short messages), letter count after 800 of 1000, Enter sends / Shift+Enter new line, unsent drafts kept per chat on this device, "New messages ↓" button when you've scrolled up, links in messages are clickable (open in a new tab), themed scrollbars (fixes the odd brown track in dark mode), "/" jumps to search, Esc clears search
+  - Accepting a request jumps straight into the new chat. If a chat ends (removed or blocked) while open, it closes with a message
+  - Welcome tour step now points at Connections; Home "Where do you want to go?" says "Connections & chats"
+  - Tested with a stand-in Firebase: open/send/hide/show/close/Esc/draft/redirect/accept-to-chat, Settings and menu, profile Message link, phone (390 px) light and dark, no errors, no sideways scroll
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding

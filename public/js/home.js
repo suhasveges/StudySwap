@@ -393,7 +393,7 @@ async function connect(btn, them, topic) {
     const res = await requestConnection(me, myCard, them, topic);
     const name = shortName(them);
     if (res.sent) { toast(`Swap request sent to ${name}. When they accept, you can chat.`, 'success'); btn.textContent = 'Sent'; return; }
-    toast(res.already === 'accepted' ? `You’re already connected with ${name}. Find them in My chats.`
+    toast(res.already === 'accepted' ? `You’re already connected with ${name}. Find them in Connections.`
       : res.already === 'pending' ? `There’s already a request between you and ${name}. Check Connections.`
         : `${name} isn’t available to connect right now.`, 'info');
     btn.disabled = false;

@@ -152,7 +152,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .strong-focus :focus-visible { outline-width: 4px; outline-offset: 3px; box-shadow: 0 0 0 8px var(--blue-100); }
 .strong-focus .sidebar :focus-visible { box-shadow: 0 0 0 8px rgba(255, 255, 255, .25); }
 /* Always underline links (Settings > Accessibility) */
-.ul-links main a:not(.btn):not(.set-link):not(.convo):not(.set-back) { text-decoration: underline; text-underline-offset: 3px; }
+.ul-links main a:not(.btn):not(.set-link):not(.set-back):not(.pcard-av) { text-decoration: underline; text-underline-offset: 3px; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -808,27 +808,48 @@ button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: l
 
 .preview-label { font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); margin-bottom: var(--s-3); }
 
-/* ---------- 6b. Chat ---------- */
-.chat {
-  display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--s-6);
-  height: calc(100dvh - 140px); min-height: 520px;
+/* ---------- 6b. Connections + chat (connections.html) ----------
+   .cx holds two panes: the list and the chat. Without a chat, the list fills the width.
+   .is-chatting = chat open next to the list; .list-hidden = chat has the whole width. */
+.cx { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+.cx.is-chatting { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+.cx.is-chatting.list-hidden { grid-template-columns: minmax(0, 1fr); }
+.cx.is-chatting .cx-list { position: sticky; top: var(--s-6); max-height: calc(100dvh - 140px); overflow: auto; }
+.cx-chat { height: calc(100dvh - 140px); min-height: 480px; position: sticky; top: var(--s-6); }
+.cx-who { min-width: 0; }
+.cx-who .person-name { font-size: var(--text-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-tools { display: flex; align-items: center; gap: var(--s-1); flex-wrap: wrap; }
+.thread-head .cx-back { display: none; }
+.cx-jump { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 2; box-shadow: var(--shadow-2); }
+.cx-count { float: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* People cards: compact rows, laid out as a grid when the list has room */
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s-3); }
+.cx.is-chatting .pgrid { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+.pcard {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "av main" "av actions";
+  gap: var(--s-2) var(--s-3); align-items: start;
+  padding: var(--s-4); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line);
+  transition: border-color var(--t-base) var(--ease-out), background-color var(--t-base) var(--ease-out);
 }
-.convos { padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-1); overflow: auto; }
-.convos .card-title { padding: var(--s-2) var(--s-2) var(--s-3); }
-.convo {
-  display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3);
-  border-radius: var(--r-md); text-decoration: none; color: inherit;
-  transition: background-color var(--t-base) var(--ease-out);
-}
-.convo:hover { background: var(--bg); }
-.convo[aria-current="true"] { background: var(--blue-50); }
-.convo-body { flex: 1; min-width: 0; }
-.convo-top { display: flex; justify-content: space-between; gap: var(--s-2); }
-.convo-name { font-weight: 700; font-size: var(--text-sm); }
-.convo-time { font-size: var(--text-xs); color: var(--ink-2); }
-.convo-last { display: block; font-size: var(--text-sm); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.convo--unread .convo-last { color: var(--ink); font-weight: 600; }
-.unread-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue-600); flex-shrink: 0; }
+.pcard:hover { border-color: var(--line-strong); }
+.pcard.is-active { border-color: var(--blue-600); background: var(--blue-50); box-shadow: inset 3px 0 0 var(--blue-600); }
+.pcard-av { grid-area: av; text-decoration: none; }
+.pcard-main { grid-area: main; min-width: 0; }
+.pcard-name { font-weight: 700; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.pcard-name:hover { color: var(--blue-ink); text-decoration: underline; }
+.pcard-sub { font-size: var(--text-sm); color: var(--ink-2); margin-top: 2px; overflow-wrap: anywhere; }
+.pcard-sub .badge { margin-right: 4px; }
+.pcard-why { font-size: var(--text-sm); color: var(--ink); margin-top: var(--s-2); }
+.pcard-actions { grid-area: actions; display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+
+/* Chat scrollbars match the theme (no odd brown track in dark mode) */
+.messages, .cx-list, .composer .textarea { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.messages::-webkit-scrollbar, .cx-list::-webkit-scrollbar { width: 10px; }
+.messages::-webkit-scrollbar-track, .cx-list::-webkit-scrollbar-track { background: transparent; }
+.messages::-webkit-scrollbar-thumb, .cx-list::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+.msg a { text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.msg--them a { color: var(--blue-ink); }
 
 .thread { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .thread-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) var(--s-6); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -843,7 +864,7 @@ button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: l
 .link-card { display: block; margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--blue-50); font-size: var(--text-sm); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; transition: background-color var(--t-base); }
 .link-card:hover { background: var(--blue-100); }
 .composer { display: flex; gap: var(--s-3); align-items: flex-end; padding: var(--s-4) var(--s-6); border-top: 1px solid var(--line); }
-.composer .textarea { min-height: 48px; height: 48px; resize: none; border-radius: 24px; padding: 11px var(--s-5); }
+.composer .textarea { min-height: 48px; height: 48px; max-height: 160px; resize: none; overflow-y: hidden; border-radius: 24px; padding: 11px var(--s-5); line-height: 1.45; }
 .composer-note { font-size: var(--text-xs); color: var(--ink-2); padding: 0 var(--s-6) var(--s-4); }
 
 /* typing dots (decorative: shows Maya is "typing") */
@@ -1466,7 +1487,6 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .col-8 { grid-column: span 12; }
   .col-4 { grid-column: span 6; }
   .ask-layout { grid-template-columns: minmax(0, 1fr) 320px; }
-  .chat { grid-template-columns: 260px minmax(0, 1fr); }
   .banner { padding: var(--s-6); }
 }
 
@@ -1484,7 +1504,6 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .me-text { display: none; }
   .ask-layout { grid-template-columns: minmax(0, 1fr); }
   .profile-layout { grid-template-columns: minmax(0, 1fr); }
-  .chat { grid-template-columns: 220px minmax(0, 1fr); gap: var(--s-4); }
 }
 
 /* Phones: one column + a bottom tab bar */
@@ -1513,12 +1532,6 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .ask-field { flex-basis: 100%; }
   .ask-row .btn { width: 100%; }
   .card { padding: var(--s-5); }
-  .chat { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
-  .convos { flex-direction: row; overflow-x: auto; padding: var(--s-3); scroll-snap-type: x mandatory; }
-  .convos .card-title { display: none; }
-  .convo { flex: 0 0 auto; scroll-snap-align: start; }
-  .convo-body { max-width: 160px; }
-  .thread { min-height: 70dvh; }
   .messages { padding: var(--s-4); }
   .msg { max-width: 86%; }
   .thread-head, .composer { padding-left: var(--s-4); padding-right: var(--s-4); }
@@ -1527,6 +1540,16 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .profile-hero-body .grow { flex-basis: 100%; padding-top: 0; }
   .nl-long { display: none; }
   .nl-short { display: inline; }
+  /* Connections on phones: the chat is full screen, with Back */
+  .cx.is-chatting { grid-template-columns: minmax(0, 1fr); }
+  .cx-chat { height: calc(100dvh - 128px - env(safe-area-inset-bottom)); min-height: 360px; top: 0; }
+  body.cx-chatting .topbar, body.cx-chatting .draft-note--page { display: none; }
+  .cx-chat #cx-close { display: none; }
+  .thread-head .cx-back { display: inline-grid; }
+  .cx-toggle { display: none; }
+  .cx-chat .thread-head { padding: var(--s-3) var(--s-4); }
+  .cx-chat .cx-tools .report { padding: 6px 2px; }
+  .cx-jump { bottom: 110px; }
   .nav-badge { position: absolute; top: 4px; left: calc(50% + 4px); margin: 0; min-width: 18px; height: 18px; padding: 0 5px; }
 }
 
@@ -1585,11 +1608,9 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .helper .grow { flex: 1; min-width: 0; }
 .helper .btn { align-self: center; flex-shrink: 0; }
 .set-desc { margin-top: var(--s-2); color: var(--ink-2); }
-.convo-list { display: flex; flex-direction: column; gap: var(--s-1); }
 .chat-empty { margin: auto; max-width: 42ch; text-align: center; }
 .msg { white-space: pre-wrap; }
 .textarea:disabled, .btn:disabled { cursor: not-allowed; }
-@media (max-width: 767px) { .convo-list { flex-direction: row; } }
 /* Autosave status next to each Settings title */
 .saved-at[data-kind="saving"] { color: var(--ink-2); }
 .saved-at[data-kind="error"] { color: var(--coral-ink); }

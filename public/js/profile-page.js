@@ -74,7 +74,7 @@ function actionsHtml() {
   if (!conn) return `<button class="btn btn--primary" type="button" data-silent data-act="connect">Connect</button>`;
   const iAsked = conn.requester === me.uid;
   if (conn.status === 'accepted') {
-    return `<a class="btn btn--primary" href="chat.html?c=${encodeURIComponent(conn.id)}">Message</a>`
+    return `<a class="btn btn--primary" href="connections.html?c=${encodeURIComponent(conn.id)}">Message</a>`
       + `<button class="btn btn--ghost" type="button" data-silent data-act="remove">Remove</button>`;
   }
   if (iAsked) {   // pending, or declined (they aren't told, so it still looks "sent")
@@ -143,7 +143,7 @@ $('pf-actions').addEventListener('click', async (e) => {
       await refresh(false);
     } else if (act === 'accept' || act === 'decline') {
       await answerConnection(conn.id, act === 'accept');
-      toast(act === 'accept' ? `You’re connected with ${name}. Say hi in Chat.` : 'Request declined. They aren’t told.', 'success');
+      toast(act === 'accept' ? `You’re connected with ${name}. Say hi in Connections.` : 'Request declined. They aren’t told.', 'success');
       await refresh(act === 'accept');
     } else if (act === 'cancel') {
       await removeConnection(conn.id);

@@ -31,9 +31,9 @@ const STEPS = [
     text: 'We only suggest a classmate when it works both ways, and each match says why. No AI and no scores. Only students at your school show up here.'
   },
   {
-    target: '.nav-link[href="chat.html"]',
-    title: 'Chat',
-    text: 'Once you connect with a classmate, you can chat here. Chat is text only: share notes and links, not files or photos.'
+    target: '.nav-link[href="connections.html"]',
+    title: 'Connections and chat',
+    text: 'Your study partners, requests and recommended swaps live here, and so do your chats. Chat is text only: share notes and links, not files or photos.'
   },
   {
     target: '.nav-link[href="settings.html"]',
