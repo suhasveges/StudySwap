@@ -2,7 +2,8 @@
 // You only get in if: you're signed in, your email is verified, and you finished
 // the sign-up steps (your profile exists). Otherwise you go to the welcome page.
 // The page stays hidden (html.auth-pending) until we know.
-// Once in, the sample "Alex M." in the header and sidebar becomes your real name.
+// Once in, the sample "Alex M." placeholders (header, sidebar, profile cards,
+// Settings > Account) become your real name, email, school and level.
 // Your display settings (theme, text size...) are saved in your account at
 // prefs/{your user id}, so they follow you to any device.
 // Any button with data-sign-out signs you out (and resets this device's settings).
@@ -53,16 +54,16 @@ function showMe(profile, user) {
   const level = LEVELS[profile.level] || '';
   const joinedDate = profile.createdAt && profile.createdAt.toDate ? profile.createdAt.toDate() : null;
 
-  setText('.me-name, .user-name, #pc-name, #profile-name, #pv-name', short);
+  setText('.me-name, .user-name, #pc-name, #profile-name, #pv-name, [data-me-name]', short);
   setText('.avatar--me', initials);
-  setText('.me-sub', level);
+  setText('.me-sub, [data-me-sub]', level);
   const hey = document.querySelector('.page h1');
   if (hey && hey.textContent.trim().startsWith('Hey,')) hey.textContent = `Hey, ${first}`;
 
   // Anything marked data-me="..." shows that detail about you
   // (short, first, initials, level, school, levelSchool, email, joined).
   const me = {
-    uid: user.uid, first, last, short, initials, level, levelKey: profile.level,
+    uid: user.uid, name: short, first, last, short, initials, level, levelKey: profile.level,
     school: profile.school || '',
     levelSchool: [level, profile.school].filter(Boolean).join(', '),
     email: user.email || '',
@@ -92,7 +93,7 @@ function askForTerms(uid) {
       <p id="terms-body">To keep using StudySwap, please read and accept our Terms of Service.</p>
       <label class="check-row" for="terms-ok">
         <input type="checkbox" id="terms-ok" aria-describedby="terms-err">
-        <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> <span class="sr-only">(opens in a new tab)</span></span>
+        <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service<span class="sr-only"> (opens in a new tab)</span></a> and have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a></span>
       </label>
       <p class="auth-error" id="terms-err" role="alert"></p>
       <div class="dialog-actions">

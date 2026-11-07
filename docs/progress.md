@@ -93,6 +93,20 @@ Update this at the end of every work session, then commit it.
   - Security rules: new accounts must include the terms; the accepted time must be the server's clock
   - Starter text written by Claude, not reviewed by a lawyer. Get it checked before a real launch (users may be minors)
 
+- 2026-11-07: Privacy Policy (branch feat/privacy), deployed to the live site
+  - Page: public/privacy.html (https://studyswap-d0cd1.web.app/privacy.html). Public (search engines may list it) so parents and schools can find it
+  - Linked from: the sign-up checkbox ("I agree to the Terms ... and have read the Privacy Policy"), the terms popup, the welcome page footer (wide screens), Terms section 7, and Settings > Help (Read policy, plus a new Read terms row)
+  - Describes what the app really does today; features not built yet (help requests, chat, notes, reports) are marked "as these features are added"
+  - Says account deletion is by contacting the team until the Delete account button works
+
+- 2026-11-07: contact emails (shlokckansara@gmail.com, suhasveges@gmail.com) added to the Terms of Service and Privacy Policy (branch feat/contact-email), deployed
+
+- Real account info everywhere (2026-11-07, branch fix/real-account-info)
+  - Settings > Account now shows your real name (in the name box), email, school, level and join date instead of the sample "Alex M." / alex.m@student.example.org / Sample High School
+  - Email shows "Verified" (you can't get into the app without a verified email), so the "Not verified / Resend" sample was removed
+  - "Grade 10" under your name (home card, profile, Ask preview) now shows your level; the "How classmates will see it" card on the Ask page shows your name
+  - Filling the name box doesn't count as an unsaved change in Settings
+
 - Review + real names (2026-11-07, branch fix/review-2)
   - The signed-in person's details now show everywhere: sidebar, headers, Home profile card, Profile page, Ask for help preview, and Settings (name box, email marked Verified, school, level, join date, profile preview initials). auth-guard.js fills anything marked data-me="..." and sends a "studyswap:me" event
   - Settings: sample bio/headline removed (placeholders instead); no false "unsaved changes" bar when your name loads
@@ -131,7 +145,7 @@ Update this at the end of every work session, then commit it.
   - Still not tested in Firebase's real rules engine (needs Java). Open question: who at the school reviews reports, and how fast?
 
 ## In progress
-- 2026-11-07: live site is deployed from feat/terms (main + Terms of Service). Until that PR is merged, deploy from feat/terms, not main, or the terms checkbox and popup disappear
+- 2026-11-07: live site is deployed from fix/real-account-info (PR #23). Until that PR is merged, deploy from fix/real-account-info, not main
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
@@ -156,10 +170,11 @@ Update this at the end of every work session, then commit it.
 - Firebase web config lives in public/js/firebase.js. It is not a secret (every browser needs it); the security rules protect the data. A .env file doesn't work without a build step
 
 ## Open questions / blockers
-- Terms of Service needs a contact email and a legal review before launch
+- Terms of Service and Privacy Policy need a legal review before launch
 - Spec still describes Supabase/Postgres/RLS; we use Firebase. Needs updating
 - Keep or remove Firebase Analytics (spec says no individual tracking)?
 - Which school and first course? Who reviews reports?
 - Which middle/high schools go into public/data/schools.json?
 - If a country has no colleges in the university list, college students there can't sign up. OK for now?
 - Self-host the fonts instead of loading them from Google Fonts?
+

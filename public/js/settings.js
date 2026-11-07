@@ -778,6 +778,7 @@
 
   // remember how every panel starts, so we can tell when something changed
   Object.keys(panels).forEach(function (k) { snapshot[k] = initial[k] = readState(panels[k]); });
+
   filterConn();
   show(wanted(), false);
   window.addEventListener('hashchange', route);
