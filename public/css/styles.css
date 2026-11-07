@@ -1519,3 +1519,6 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .msg { white-space: pre-wrap; }
 .textarea:disabled, .btn:disabled { cursor: not-allowed; }
 @media (max-width: 767px) { .convo-list { flex-direction: row; } }
+/* Autosave status next to each Settings title */
+.saved-at[data-kind="saving"] { color: var(--ink-2); }
+.saved-at[data-kind="error"] { color: var(--coral-ink); }

@@ -1,9 +1,10 @@
 /* =========================================================
    StudySwap Settings page.
-   - Appearance + Accessibility really save, to your account
-     (js/prefs.js + js/auth-guard.js).
-   - Everything else is a preview: you can edit it, but nothing is
-     saved or sent anywhere until it's connected to the account.
+   Everything saves to your account automatically as you change it:
+   switches and choices right away, typing about a second after you stop.
+   - Appearance + Accessibility: js/prefs.js (+ js/auth-guard.js for the account copy)
+   - Account, Profile, Privacy, Notifications: js/settings-account.js
+   - Connections and blocked people: js/settings-social.js
    ========================================================= */
 (function () {
   var Prefs = window.StudySwapPrefs;
@@ -14,12 +15,6 @@
   var NOT_READY = 'This isn’t connected yet';
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   var mobile = window.matchMedia('(max-width: 767px)');
-  var bar = document.getElementById('savebar');
-  var barWhere = document.getElementById('savebar-where');
-
-  // Show the right shortcut for Mac (⌘) or Windows (Ctrl)
-  document.getElementById('sb-keys').textContent = isMac ? '⌘S' : 'Ctrl+S';
-  document.querySelectorAll('[data-key-save]').forEach(function (k) { k.textContent = isMac ? '⌘ S' : 'Ctrl S'; });
 
   var panels = {};
   var names = {};
@@ -66,16 +61,10 @@
     clearErrors(form);
     form.dispatchEvent(new Event('restored'));
   };
-  var isDirty = function () { return !!current && readState(panels[current]) !== snapshot[current]; };
-
-  var updateBar = function () {
-    var dirty = isDirty();
-    if (dirty) barWhere.textContent = names[current];
-    bar.classList.toggle('is-on', dirty);
-    bar.inert = !dirty;
-    document.body.classList.toggle('has-savebar', dirty);
-    links.forEach(function (a) { a.classList.toggle('is-dirty', dirty && a.getAttribute('href') === '#' + current); });
-  };
+  // Has panel k changed since it was last saved?
+  var changed = function (k) { return !!panels[k] && readState(panels[k]) !== snapshot[k]; };
+  var isDirty = function () { return !!current && changed(current); };
+  var updateBar = function () {};   // (the old Save bar is gone; kept so older calls still work)
 
   /* ---------- Errors ---------- */
   var setError = function (input, message) {
@@ -88,14 +77,20 @@
     form.querySelectorAll('[aria-invalid]').forEach(function (el) { setError(el, ''); });
   }
 
-  /* ---------- "Saved just now" next to each title ---------- */
+  /* ---------- Status next to each title: Saving… / Saved just now / Couldn't save ---------- */
+  var status = {};
+  var setStatus = function (k, text, kind) {
+    var el = panels[k] && panels[k].querySelector('.saved-at');
+    status[k] = kind || '';
+    if (!el) return;
+    el.textContent = text;
+    el.setAttribute('data-kind', kind || '');
+  };
   var renderSaved = function () {
     Object.keys(panels).forEach(function (k) {
-      var el = panels[k].querySelector('.saved-at');
-      if (!el) return;
-      if (!savedAt[k]) { el.textContent = ''; return; }
+      if (!savedAt[k] || (status[k] && status[k] !== 'saved')) return;
       var mins = Math.floor((Date.now() - savedAt[k]) / 60000);
-      el.textContent = mins < 1 ? 'Saved just now' : 'Saved ' + mins + ' min ago';
+      setStatus(k, mins < 1 ? 'Saved just now' : 'Saved ' + mins + ' min ago', 'saved');
     });
   };
   setInterval(renderSaved, 30000);
@@ -130,8 +125,9 @@
     var authWatch = new MutationObserver(function () {
       if (document.documentElement.classList.contains('auth-pending')) return;
       authWatch.disconnect();
-      var dirtyLocal = current && panels[current].getAttribute('data-kind') === 'local' && isDirty();
-      if (dirtyLocal) return; // don't wipe something the person is editing
+      // The page opened but your account didn't load (offline?): say so, and keep autosave off
+      if (!window.StudySwapMe) ['account', 'profile', 'privacy', 'notifications'].forEach(function (k) { API.loadFailed(k); });
+      if (changed('appearance') || changed('accessibility')) return; // don't wipe something the person is editing
       fillDisplay(Prefs.read());
       snapshot.appearance = readState(appForm);
       snapshot.accessibility = readState(accForm);
@@ -139,7 +135,7 @@
     });
     authWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
-  // live preview while you change things (only kept once you press Save)
+  // change the look right away (it also saves automatically, see Autosave below)
   [appForm, accForm].forEach(function (form) {
     form.addEventListener('change', function () { Prefs.apply(displayFromForms()); });
   });
@@ -279,12 +275,12 @@
   var typedInAccount = false;
   panels.account.addEventListener('input', function (e) { if (e.isTrusted) typedInAccount = true; });
   var onMe = function () {
-    if (typedInAccount && isDirty()) return; // don't overwrite something the person is typing
+    loaded.account = true;   // your real name is in, so the Account section may autosave now
+    if (typedInAccount && changed('account')) return; // don't overwrite something the person is typing
     var start = readState(panels.account);
     if (snapshot.account !== undefined) snapshot.account = start;
     if (initial.account !== undefined) initial.account = start;
     updatePreview();
-    updateBar();
   };
   document.addEventListener('studyswap:me', onMe);
 
@@ -314,60 +310,70 @@
     return firstBad;
   };
 
-  /* ---------- Save, Cancel, Reset section, Undo ---------- */
-  var save = function () {
-    if (!current || !isDirty()) return;
-    var form = panels[current];
-    var bad = validate(current);
-    if (bad) { toast('Fix the highlighted field, then save again.', 'error'); bad.focus(); return; }
+  /* ---------- Autosave: every change saves to your account ---------- */
+  // A section only autosaves once its saved values have loaded, so an account is
+  // never overwritten with blank or sample values (for example when offline).
+  var loaded = { appearance: true, accessibility: true };
+  var timers = {}, busy = {}, again = {};
+  var saveNow = function (k) {
+    clearTimeout(timers[k]);
+    timers[k] = 0;
+    var form = panels[k];
+    if (!form || !loaded[k] || !changed(k)) return;
+    if (validate(k)) { setStatus(k, 'Not saved: fix the name', 'error'); return; }
+    if (busy[k]) { again[k] = true; return; }   // one save at a time; the newest values go next
+    var state = readState(form);
     if (form.getAttribute('data-kind') === 'local') {
-      var before = Prefs.read();
-      if (!Prefs.save(displayFromForms())) { toast('Couldn’t save on this device. Your browser may be blocking storage, like in a private window.', 'error'); return; }
-      toast('Saved to your account.', 'success', {
-        action: 'Undo',
-        onAction: function () {
-          Prefs.save(before);
-          Prefs.apply(before);
-          fillDisplay(before);
-          snapshot.appearance = readState(appForm);
-          snapshot.accessibility = readState(accForm);
-          updateBar();
-          toast('Change undone.', 'info');
-        }
-      });
-    } else if (API.savers[current]) {
-      var key = current;
-      var state = readState(form);
-      var btn = document.getElementById('sb-save');
-      if (btn.disabled) return;
-      btn.disabled = true;
-      API.savers[key](API.values(key)).then(function () {
-        snapshot[key] = state;
-        savedAt[key] = Date.now();
-        renderSaved();
-        updateBar();
-        toast('Saved to your account.', 'success');
-      }, function (err) {
-        console.error(err);
-        toast(err && err.userMessage ? err.userMessage : 'Couldn’t save. Check your internet connection and try again.', 'error');
-      }).then(function () { btn.disabled = false; });
-      return;
-    } else {
-      toast('Still loading your account. Try again in a moment.', 'info');
+      if (!Prefs.save(displayFromForms())) { setStatus(k, 'Couldn’t save on this device', 'error'); return; }
+      snapshot[k] = state;
+      savedAt[k] = Date.now();
+      setStatus(k, 'Saved just now', 'saved');
       return;
     }
-    snapshot[current] = readState(form);
-    savedAt[current] = Date.now();
-    renderSaved();
-    updateBar();
+    var saver = API.savers[k];
+    if (!saver) return;
+    busy[k] = true;
+    setStatus(k, 'Saving…', 'saving');
+    saver(API.values(k)).then(function () {
+      snapshot[k] = state;
+      savedAt[k] = Date.now();
+      setStatus(k, 'Saved just now', 'saved');
+    }, function (err) {
+      console.error(err);
+      setStatus(k, 'Couldn’t save', 'error');
+      toast(err && err.userMessage ? err.userMessage : 'Couldn’t save your ' + names[k] + ' settings. Check your internet connection. We’ll try again with your next change.', 'error');
+    }).then(function () {
+      busy[k] = false;
+      if (again[k]) { again[k] = false; saveNow(k); }
+    });
   };
-  var cancel = function () {
-    if (!current || !isDirty()) return;
-    restoreState(panels[current], snapshot[current]);
-    if (panels[current].getAttribute('data-kind') === 'local') Prefs.apply(Prefs.read());
-    updateBar();
-    toast('Changes canceled.', 'info');
+  var schedule = function (k, wait) {
+    clearTimeout(timers[k]);
+    timers[k] = setTimeout(function () { saveNow(k); }, wait);
   };
+  var flushAll = function () { Object.keys(timers).forEach(function (k) { if (timers[k]) saveNow(k); }); };
+  var isTyping = function (el) { return !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|email)$/.test(el.type))); };
+  Object.keys(panels).forEach(function (k) {
+    var f = panels[k];
+    f.addEventListener('submit', function (e) { e.preventDefault(); saveNow(k); }); // Enter in a text box saves now
+    f.addEventListener('input', function (e) {
+      if (e.target.hasAttribute && e.target.hasAttribute('data-ignore')) return;
+      schedule(k, isTyping(e.target) ? 1000 : 150);   // typing waits ~1s; topic chips save right away
+    });
+    f.addEventListener('change', function (e) {
+      if (e.target.hasAttribute && e.target.hasAttribute('data-ignore')) return;
+      schedule(k, isTyping(e.target) ? 0 : 150);      // leaving a text box saves it right away
+    });
+  });
+  // Leaving the page or switching tabs sends anything still waiting
+  window.addEventListener('pagehide', flushAll);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flushAll(); });
+  window.addEventListener('beforeunload', function (e) {
+    var waiting = Object.keys(timers).some(function (k) { return timers[k]; }) || Object.keys(busy).some(function (k) { return busy[k]; });
+    flushAll();
+    if (waiting) { e.preventDefault(); e.returnValue = ''; }   // a save is still on its way
+  });
+
   var resetSection = function (k) {
     var form = panels[k];
     if (form.getAttribute('data-kind') === 'local') {
@@ -383,21 +389,12 @@
     } else {
       restoreState(form, initial[k]);
     }
-    updateBar();
-    toast(isDirty() ? 'Back to defaults. Press Save to keep it.' : 'This section is already at its defaults.', 'info');
+    if (!changed(k)) { toast('This section is already at its defaults.', 'info'); return; }
+    saveNow(k);
+    toast('Back to defaults.', 'success');
   };
-  document.getElementById('sb-save').addEventListener('click', save);
-  document.getElementById('sb-cancel').addEventListener('click', cancel);
   document.querySelectorAll('[data-reset]').forEach(function (b) {
     b.addEventListener('click', function () { resetSection(b.closest('.set-panel').getAttribute('data-panel')); });
-  });
-  Object.keys(panels).forEach(function (k) {
-    panels[k].addEventListener('submit', function (e) { e.preventDefault(); save(); }); // Enter in a text field
-    panels[k].addEventListener('input', updateBar);
-    panels[k].addEventListener('change', updateBar);
-  });
-  window.addEventListener('beforeunload', function (e) {
-    if (isDirty()) { e.preventDefault(); e.returnValue = ''; }
   });
 
   /* ---------- Confirm dialog ---------- */
@@ -599,8 +596,10 @@
     // Treat what's in the panel now as the saved state
     markSaved: function (k) {
       snapshot[k] = initial[k] = readState(panels[k]);
-      updateBar();
+      loaded[k] = true;   // saved values are in, so this section may autosave now
     },
+    // Saved values couldn't load: keep autosave off so nothing gets overwritten
+    loadFailed: function (k) { loaded[k] = false; setStatus(k, 'Couldn’t load. Reload to edit.', 'error'); },
     // Read a panel's values as a plain object (topic lists become arrays)
     values: function (k) {
       var out = {};
@@ -611,7 +610,7 @@
       });
       return out;
     },
-    isDirty: function (k) { return current === k && isDirty(); },
+    isDirty: function (k) { return changed(k); },
     toast: toast,
     ask: ask,                 // confirm pop-up, returns a Promise<boolean>
     filterConn: filterConn    // re-apply the Connections tab + search after new cards arrive
@@ -710,12 +709,13 @@
     if (o) go(matches[+o.getAttribute('data-i')]);
   });
 
-  /* ---------- Keyboard shortcuts: / search, ⌘S / Ctrl+S save, Esc cancel ---------- */
+  /* ---------- Keyboard shortcuts: / search, Esc closes menus (⌘S / Ctrl+S just says it's automatic) ---------- */
   var typing = function (el) { return el && (el.matches('input, textarea, select') || el.isContentEditable); };
   document.addEventListener('keydown', function (e) {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      if (isDirty()) save(); else toast('No changes to save.', 'info');
+      flushAll();
+      toast('Settings save automatically.', 'info');
       return;
     }
     if (e.key === '/' && !typing(document.activeElement) && !document.querySelector('dialog[open]')) {
@@ -725,8 +725,7 @@
       return;
     }
     if (e.key === 'Escape' && !document.querySelector('dialog[open]') && !e.defaultPrevented) {
-      if (document.querySelector('[data-menu][aria-expanded="true"]')) { closeMenus(); return; }
-      if (isDirty()) cancel();
+      if (document.querySelector('[data-menu][aria-expanded="true"]')) closeMenus();
     }
   });
 
@@ -762,17 +761,7 @@
   var route = function () {
     var id = wanted();
     if (id === current) { show(id, false); return; }
-    if (isDirty()) {
-      var leaving = current;
-      ask({ title: 'Discard changes?', body: 'You changed ' + names[leaving] + ' settings but didn’t save them.', no: 'Keep editing', yes: 'Discard' })
-        .then(function (ok) {
-          if (!ok) { pendingFlash = null; history.replaceState(null, '', '#' + leaving); return; }
-          restoreState(panels[leaving], snapshot[leaving]);
-          if (panels[leaving].getAttribute('data-kind') === 'local') Prefs.apply(Prefs.read());
-          show(id, { from: leaving });
-        });
-      return;
-    }
+    flushAll();   // anything still being typed saves before you switch
     show(id, { from: current });
   };
 
@@ -782,6 +771,6 @@
   filterConn();
   show(wanted(), false);
   window.addEventListener('hashchange', route);
-  var onBreakpoint = function () { if (!isDirty()) show(wanted(), false); };
+  var onBreakpoint = function () { show(wanted(), false); };
   if (mobile.addEventListener) mobile.addEventListener('change', onBreakpoint);
 })();
