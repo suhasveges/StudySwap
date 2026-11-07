@@ -1480,3 +1480,14 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 /* ---------- Sign-in required ---------- */
 /* Hide the page until js/auth-guard.js knows someone is signed in. */
 .auth-pending body { visibility: hidden; }
+
+/* ---------- Terms of Service ---------- */
+/* Checkbox + "I agree to the Terms of Service" (sign-up and the terms popup) */
+.check-row { display: flex; align-items: flex-start; gap: var(--s-2); color: var(--ink); cursor: pointer; line-height: 1.4; }
+.check-row input { margin-top: 1px; }
+.check-row a { color: var(--blue-ink); font-weight: 600; text-decoration: underline; }
+.check-row input[aria-invalid="true"] { outline: 2px solid var(--coral-ink); outline-offset: 2px; }
+/* The popup that asks existing accounts to accept the terms */
+.terms-dialog .check-row { margin-top: var(--s-4); }
+.terms-dialog .auth-error { color: var(--coral-ink); font-size: var(--text-sm); font-weight: 600; margin-top: var(--s-2); }
+.terms-dialog .auth-error:empty { display: none; }
