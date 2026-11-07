@@ -196,7 +196,7 @@
     if (fn) fn();
   });
   window.StudySwapToast = showToast;
-  // A message left by the previous page (like "Posted" after Ask for help)
+  // A message left by the previous page (like "Posted" after Post a swap)
   try {
     var waiting = sessionStorage.getItem('studyswap-toast');
     if (waiting) { sessionStorage.removeItem('studyswap-toast'); setTimeout(function () { showToast(waiting, 'success'); }, 500); }
@@ -316,8 +316,8 @@
       emptyEl.hidden = !empty;
       if (empty) {
         emptyEl.innerHTML = mode === 'learn'
-          ? '<div><strong>Your roadmap is empty</strong>Add topics you want help with in <a class="text-link" href="settings.html#profile">Settings</a>, or <a class="text-link" href="help.html">ask for help</a>. Each one becomes a step here.</div>'
-          : '<div><strong>No teaching topics yet</strong>Add topics you’re good at in <a class="text-link" href="settings.html#profile">Settings</a>, and you’ll see who’s asking about each one.</div>';
+          ? '<div><strong>Your roadmap is empty</strong>Add topics you want help with in <a class="text-link" href="settings.html#profile">Settings</a>, or <a class="text-link" href="help.html">post a swap</a>. Each one becomes a step here.</div>'
+          : '<div><strong>No teaching topics yet</strong>Add topics you’re good at in <a class="text-link" href="settings.html#profile">Settings</a>, and you’ll see your mutual swaps for each one.</div>';
         return;
       }
       nodesEl.style.setProperty('--cols', road.length);
@@ -336,7 +336,7 @@
       }).join('');
       pipsEl.innerHTML = road.map(function (t) { return '<span class="is-' + t.s + '"></span>'; }).join('');
       countEl.textContent = mode === 'learn'
-        ? doneCount + ' of ' + road.length + ' topics solved'
+        ? doneCount + ' of ' + road.length + ' topics done'
         : road.filter(function (t) { return t.s === 'current'; }).length + ' of ' + road.length + ' topics have classmates asking';
       moreEl.hidden = all.length <= MAX_NODES;
       moreEl.textContent = '+' + (all.length - MAX_NODES) + ' more in Settings';

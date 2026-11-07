@@ -1,6 +1,10 @@
-// Ask for help page: live preview, real helper suggestions, and posting the request.
+// Post a swap page: what you need help with + what you can help with in return,
+// a live preview, mutual swaps (classmates who fit both ways), and posting the swap.
 import { loadMine } from './profile-data.js';
-import { MAX_OPEN, postRequest, loadSchoolRequests, loadSchoolProfiles, findHelpers, initialsOf, shortName, LEVELS } from './requests.js';
+import {
+  MAX_OPEN, MAX_OFFERS, postRequest, loadSchoolRequests, loadSchoolProfiles, loadSchoolWants,
+  findSwaps, swapReason, uniqueTopics, initialsOf, shortName, LEVELS
+} from './requests.js';
 import { requestConnection, loadBlocks } from './social.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,7 +12,11 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
 const form = $('ask-form');
 const topic = $('ask-topic'), course = $('ask-course'), deadline = $('ask-deadline'), details = $('details');
-let me = null, profile = null, classmates = null, busy = false, lastHelpers = [];
+const offerInput = $('offer-add');
+const xIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+let me = null, profile = null, busy = false, lastMatches = [];
+let offers = [];                                   // "I can help with" topics for this post
+let others = null;                                 // { posts, profiles, wants } from my school
 
 // Start with whatever was typed in the Home banner
 const fromHome = new URLSearchParams(location.search).get('topic');
@@ -16,7 +24,8 @@ if (fromHome) topic.value = fromHome.slice(0, 60);
 
 function setErr(id, msg) {
   $(id).textContent = msg || '';
-  if (id === 'ask-topic-err') { if (msg) topic.setAttribute('aria-invalid', 'true'); else topic.removeAttribute('aria-invalid'); }
+  const input = { 'ask-topic-err': topic, 'offers-err': offerInput }[id];
+  if (input) { if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
 }
 
 function preview() {
@@ -28,35 +37,72 @@ function preview() {
   $('pv-chips').innerHTML = chips.join('');
   $('pv-details').textContent = details.value.trim();
   $('pv-details').hidden = !details.value.trim();
+  $('pv-offers').innerHTML = offers.length ? offers.map((o) => `<span class="chip chip--ok">${esc(o)}</span>`).join('')
+    : '<span class="empty-note">Add at least one topic</span>';
   $('details-count').textContent = details.value.length + ' of 300';
 }
 
-let helperTimer = 0;
-function showHelpers() {
-  clearTimeout(helperTimer);
-  helperTimer = setTimeout(() => {
+// ---------- "I can help with" chips ----------
+function renderOffers() {
+  $('offers-list').innerHTML = offers.map((o, i) => `<li><span class="chip chip--edit">${esc(o)}<button class="chip-x" type="button" data-silent data-i="${i}" aria-label="Remove ${esc(o)}">${xIcon}</button></span></li>`).join('');
+  offerInput.disabled = offers.length >= MAX_OFFERS;
+  $('offer-add-btn').disabled = offers.length >= MAX_OFFERS;
+  offerInput.placeholder = offers.length >= MAX_OFFERS ? `That’s the most (${MAX_OFFERS})` : 'Add a topic, like Factoring';
+  preview();
+  showMatches();
+}
+
+function addOffer() {
+  const t = offerInput.value.trim().replace(/\s+/g, ' ');
+  if (!t) { offerInput.focus(); return; }
+  if (offers.some((o) => o.toLowerCase() === t.toLowerCase())) { setErr('offers-err', `“${t}” is already on your list.`); return; }
+  if (offers.length >= MAX_OFFERS) { setErr('offers-err', `You can list up to ${MAX_OFFERS} topics.`); return; }
+  offers.push(t.slice(0, 40));
+  offerInput.value = '';
+  setErr('offers-err', '');
+  renderOffers();
+  if (!offerInput.disabled) offerInput.focus();
+}
+$('offer-add-btn').addEventListener('click', addOffer);
+offerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addOffer(); } });
+offerInput.addEventListener('input', () => setErr('offers-err', ''));
+$('offers-list').addEventListener('click', (e) => {
+  const x = e.target.closest('.chip-x');
+  if (!x) return;
+  offers.splice(Number(x.dataset.i), 1);
+  renderOffers();
+  const next = $('offers-list').querySelectorAll('.chip-x')[Math.min(Number(x.dataset.i), offers.length - 1)];
+  (next || offerInput).focus();
+});
+
+// ---------- Mutual swaps for what's in the form ----------
+let matchTimer = 0;
+function showMatches() {
+  clearTimeout(matchTimer);
+  matchTimer = setTimeout(() => {
     const t = topic.value.trim();
     const box = $('ask-helpers');
-    if (!classmates) { box.innerHTML = '<p class="empty-note">Loading classmates…</p>'; return; }
-    if (t.length < 2) { box.innerHTML = '<p class="empty-note">Type a topic to see classmates who listed it.</p>'; return; }
-    const list = findHelpers(classmates, t);
-    lastHelpers = list;
-    box.innerHTML = list.length ? list.map((p) => `
+    if (!others) { box.innerHTML = '<p class="empty-note">Loading classmates…</p>'; return; }
+    if (t.length < 2) { box.innerHTML = '<p class="empty-note">Type what you need help with to see mutual swaps.</p>'; return; }
+    if (!offers.length) { box.innerHTML = '<p class="empty-note">Add a topic you can help with to see mutual swaps.</p>'; return; }
+    const list = findSwaps({ offers, needs: [t] }, others.posts, others.profiles, others.wants).slice(0, 5);
+    lastMatches = list;
+    box.innerHTML = list.length ? list.map((m) => `
       <div class="helper">
-        <span class="avatar av-${esc(p.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(p))}</span>
+        <span class="avatar av-${esc(m.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(m))}</span>
         <div class="grow">
-          <p class="person-name">${esc(shortName(p))} <span class="person-sub">${esc(LEVELS[p.level] || '')}</span></p>
-          <p class="helper-why">${esc(p.reason)}</p>
+          <p class="person-name">${esc(shortName(m))} <span class="person-sub">${esc(LEVELS[m.level] || '')}</span></p>
+          <p class="helper-why"><span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span>${esc(swapReason(m))}</p>
         </div>
-        <button class="btn btn--secondary btn--sm" type="button" data-silent data-ask="${esc(p.uid)}" aria-label="Ask ${esc(shortName(p))} to connect">Ask</button>
+        <button class="btn btn--secondary btn--sm" type="button" data-silent data-ask="${esc(m.uid)}" aria-label="Swap with ${esc(shortName(m))}">Swap</button>
       </div>`).join('')
-      : '<p class="empty-note">No one at your school has listed this topic yet. Post anyway: everyone at your school can still see it and offer to help.</p>';
+      : '<p class="empty-note">No mutual swap yet. Post anyway: when a classmate’s post or profile fits both ways, they’ll show up on your Home page.</p>';
   }, 200);
 }
 
 [topic, course, deadline, details].forEach((el) => el.addEventListener('input', () => {
   preview();
-  if (el === topic) { setErr('ask-topic-err', ''); showHelpers(); }
+  if (el === topic) { setErr('ask-topic-err', ''); showMatches(); }
 }));
 
 form.addEventListener('submit', async (e) => {
@@ -65,6 +111,8 @@ form.addEventListener('submit', async (e) => {
   setErr('ask-form-err', '');
   const t = topic.value.trim().replace(/\s+/g, ' ');
   if (t.length < 2) { setErr('ask-topic-err', 'Type what you need help with, like “quadratics”.'); topic.focus(); return; }
+  if (offerInput.value.trim()) addOffer();      // typed but didn't press Add: count it
+  if (!offers.length) { setErr('offers-err', 'Add at least one topic you can help with. That’s what makes it a swap.'); offerInput.focus(); return; }
   if (!me) { setErr('ask-form-err', 'Still loading your account. Try again in a moment.'); return; }
   const btn = $('ask-post');
   busy = true;
@@ -73,19 +121,19 @@ form.addEventListener('submit', async (e) => {
   try {
     const mine = (await loadSchoolRequests(me.school)).filter((r) => r.uid === me.uid && r.status === 'open');
     if (mine.length >= MAX_OPEN) {
-      setErr('ask-form-err', `You already have ${MAX_OPEN} open requests. Mark one as solved or close it on Home first.`);
+      setErr('ask-form-err', `You already have ${MAX_OPEN} open swap posts. Mark one as done or close it on Home first.`);
       return;
     }
-    await postRequest(me, profile || {}, { topic: t, course: course.value.trim(), deadline: deadline.value.trim(), details: details.value.trim() });
-    try { sessionStorage.setItem('studyswap-toast', `Posted. Students at your school can now see “${t}”.`); } catch (e2) { /* toast just won't show */ }
+    await postRequest(me, profile || {}, { topic: t, offers, course: course.value.trim(), deadline: deadline.value.trim(), details: details.value.trim() });
+    try { sessionStorage.setItem('studyswap-toast', `Posted. Classmates who fit both ways will see your swap for “${t}”.`); } catch (e2) { /* toast just won't show */ }
     location.href = 'index.html#mine-title';
   } catch (err) {
     console.error(err);
-    setErr('ask-form-err', 'Couldn’t post your request. Check your internet connection and try again.');
+    setErr('ask-form-err', 'Couldn’t post your swap. Check your internet connection and try again.');
   } finally {
     busy = false;
     btn.disabled = false;
-    btn.textContent = 'Post request';
+    btn.textContent = 'Post swap';
   }
 });
 
@@ -94,33 +142,44 @@ async function start(detail) {
   try {
     profile = await loadMine(me.uid);
     $('my-course-list').innerHTML = profile.courses.map((c) => `<option value="${esc(c)}"></option>`).join('');
-    if (!course.value && profile.courses.length === 1) { course.value = profile.courses[0]; preview(); }
+    if (!course.value && profile.courses.length === 1) course.value = profile.courses[0];
+    if (!offers.length) { offers = uniqueTopics(profile.skills || []).slice(0, MAX_OFFERS); renderOffers(); }
     document.querySelectorAll('.req .avatar--me').forEach((a) => { a.classList.add('av-' + (profile.avatarColor || 'blue')); });
   } catch (err) { console.error('Could not load your profile', err); }
   try {
-    const [list, blocks] = await Promise.all([loadSchoolProfiles(me.school, me.uid), loadBlocks(me.uid).catch(() => ({ hidden: new Set() }))]);
-    classmates = list.filter((p) => !blocks.hidden.has(p.uid));
+    const [posts, profiles, wants, blocks] = await Promise.all([
+      loadSchoolRequests(me.school),
+      loadSchoolProfiles(me.school, me.uid),
+      loadSchoolWants(me.school).catch(() => new Map()),
+      loadBlocks(me.uid).catch(() => ({ hidden: new Set() }))
+    ]);
+    const ok = (uid) => uid !== me.uid && !blocks.hidden.has(uid);
+    others = {
+      posts: posts.filter((r) => r.status === 'open' && ok(r.uid)),
+      profiles: profiles.filter((p) => ok(p.uid)),
+      wants
+    };
   } catch (err) {
     console.error('Could not load classmates', err);
     $('ask-helpers').innerHTML = '<p class="empty-note">Couldn’t load classmates. Check your connection and reload.</p>';
     return;
   }
-  showHelpers();
+  showMatches();
 }
 
-// "Ask" next to a suggested helper sends them a study request about this topic
+// "Swap" next to a match sends them a connection request about this swap
 $('ask-helpers').addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-ask]');
   if (!btn || btn.disabled || !me) return;
-  const p = lastHelpers.find((x) => x.uid === btn.dataset.ask);
-  if (!p) return;
+  const m = lastMatches.find((x) => x.uid === btn.dataset.ask);
+  if (!m) return;
   btn.disabled = true;
   try {
     const res = await requestConnection(me, { firstName: me.first, lastInitial: (me.last || '').charAt(0), avatarColor: (profile || {}).avatarColor },
-      { uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial, avatarColor: p.avatarColor }, topic.value.trim());
-    if (res.sent) { btn.textContent = 'Requested'; toast(`Request sent to ${shortName(p)}. When they accept, you can chat.`, 'success'); return; }
+      { uid: m.uid, firstName: m.firstName, lastInitial: m.lastInitial, avatarColor: m.avatarColor }, `Swap: ${m.get.need} / ${m.give.need}`);
+    if (res.sent) { btn.textContent = 'Requested'; toast(`Swap request sent to ${shortName(m)}. When they accept, you can chat.`, 'success'); return; }
     btn.disabled = false;
-    toast(res.already === 'accepted' ? `You’re already connected with ${shortName(p)}. Find them in Chat.` : `There’s already a request between you and ${shortName(p)}.`, 'info');
+    toast(res.already === 'accepted' ? `You’re already connected with ${shortName(m)}. Find them in Chat.` : `There’s already a request between you and ${shortName(m)}.`, 'info');
   } catch (err) {
     console.error(err);
     btn.disabled = false;
@@ -128,6 +187,6 @@ $('ask-helpers').addEventListener('click', async (e) => {
   }
 });
 
-preview();
+renderOffers();
 if (window.StudySwapMe) start(window.StudySwapMe);
 else document.addEventListener('studyswap:me', (e) => start(e.detail), { once: true });

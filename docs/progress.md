@@ -170,6 +170,16 @@ Update this at the end of every work session, then commit it.
   - Tested with a stand-in Firebase (all features, offline, 3-hour stop, empty states, phone/tablet/laptop, light/dark). Rules compile in Firebase's checker but weren't run in the real rules engine (needs Java)
   - Live site deployed from this branch for review before merge. If someone deploys from main before it's merged, Home goes back to the old version
 
+- 2026-11-07: Swaps only (branch feat/swap-only). Owner decision, teammate agreed
+  - Removed one-way features: "Ask for help", "Offer to help", "You can tutor", "Who might help", and the list of every open request
+  - "Ask for help" page is now "Post a swap" (menu: Swap): "I need help with ___" + "In return, I can help with" chips (1 to 8, required every time, pre-filled from your profile topics)
+  - Only mutual swaps are suggested: you can help them AND they can help you. From their open swap posts first ("Accept swap"), then from their profile topics ("Suggest swap"). Each card explains both directions. Both send a normal connection request, so chat/block/report work as before
+  - Home: "Your mutual swaps", "My swap posts" (Done / Close / Post again, mutual swaps under each), roadmap counts mutual swaps
+  - Rules: swap posts must include offers (1 to 8 topics, each 1 to 40 characters). Old help requests without offers are ignored by the app. Rules compile (dry run)
+  - Wording updated in Settings, Privacy Policy and Terms (matching sentence only; terms version not bumped)
+  - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 41/41 checks (matches both ways, one-way and old requests hidden, opted-out and hidden-wants classmates not suggested, post requires offers, accept/report/done work, no errors, no sideways scroll)
+  - Needs deploy after merge: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
