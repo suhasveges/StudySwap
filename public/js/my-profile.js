@@ -4,7 +4,7 @@ import { loadMine } from './profile-data.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const editLink = (what) => `<span class="empty-note">No ${what} yet. <a class="text-link" href="settings.html#profile">Add some</a></span>`;
+const editLink = (what) => `<span class="empty-note">No ${what} yet. <a class="text-link" href="${what === 'courses' ? 'settings.html#profile' : 'index.html#topics'}">Add some</a></span>`;
 const chips = (list, cls, what) => list.length ? list.map((t) => `<span class="${cls}">${esc(t)}</span>`).join('') : editLink(what);
 
 function render(d) {

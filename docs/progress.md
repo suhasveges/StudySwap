@@ -180,6 +180,13 @@ Update this at the end of every work session, then commit it.
   - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 41/41 checks (matches both ways, one-way and old requests hidden, opted-out and hidden-wants classmates not suggested, post requires offers, accept/report/done work, no errors, no sideways scroll)
   - Owner deployed this branch (hosting + rules) to the live site for review before merge. Do not deploy from main until PR #30 is merged, or Home goes back to the old version
 
+- 2026-11-07: Topics on Home (branch feat/home-topics)
+  - Home's upper-right box: "Post a swap" link replaced by "Adjust your topics" (shows "Help with N, need N"). Post a swap is still the banner button and the Swap menu item
+  - It opens a pop-up with two lists: "I can help with" and "I need help with" (up to 8 each), Save / Cancel. Saves to the same profile documents as before, so mutual swaps, roadmap, Profile page and the Swap page all use them right away
+  - Settings > Profile no longer edits topics; it links to Home instead (index.html#topics opens the pop-up). "Reset section" no longer clears topics
+  - Links that said "add topics in Settings" (Home tip, roadmap, Profile page) now open the pop-up
+  - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 26/26 (open, add, duplicate refused, remove, typed-but-not-added counts, save keeps the rest of the profile, swaps update, cancel, #topics link, Settings still keeps topics, Profile shows them, no errors, no sideways scroll); earlier swap tests still 41/41
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
