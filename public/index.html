@@ -50,7 +50,7 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <p class="draft-note">Your account, profile, and settings are real. Requests, matches, and chat still show sample classmates for now.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
@@ -103,13 +103,10 @@
             <span class="avatar avatar--lg avatar--me lift-z" aria-hidden="true">AM</span>
             <h2 id="pc-name">Alex M.</h2>
             <p class="person-sub" data-me="level">Grade 10</p>
-            <div class="chips">
-              <span class="chip">Algebra II</span>
-              <span class="chip">Biology</span>
-            </div>
+            <div class="chips" id="pc-courses"></div>
             <div class="facts">
-              <p class="fact"><strong>3</strong>classmates helped</p>
-              <p class="fact"><strong>2</strong>courses</p>
+              <p class="fact"><strong id="pc-skills-count">0</strong>topics you can help with</p>
+              <p class="fact"><strong id="pc-courses-count">0</strong>courses</p>
             </div>
           </section>
 
@@ -414,11 +411,12 @@
           </section>
         </div>
 
-        <p class="draft-note draft-note--page">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <p class="draft-note draft-note--page">Your account, profile, and settings are real. Requests, matches, and chat still show sample classmates for now.</p>
       </div>
     </main>
   </div>
 
   <script src="js/ui.js"></script>
+  <script type="module" src="js/my-profile.js"></script>
 </body>
 </html>

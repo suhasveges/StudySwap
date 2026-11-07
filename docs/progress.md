@@ -101,6 +101,16 @@ Update this at the end of every work session, then commit it.
   - Full review, Chrome + Firefox engines: 6 pages (incl. welcome/sign-up) x 10 sizes (320 to 2560 px, plus a short window) x light/dark x normal/larger text: no errors, no broken files, no sideways scroll, no text under 12px, no unlabeled controls, no duplicate ids, no tiny tap targets
   - Live site is behind main until someone runs: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
 
+- Part 1: Settings saves for real (2026-11-07, branch feat/settings-save, built on fix/review-2)
+  - Account: change first/last name (updates the private record and public profile together), change password (re-enter current one; Google users are told they have no StudySwap password), email me a reset link, delete account (type DELETE + password or Google popup; deletes profiles, settings, prefs, users docs, then the login)
+  - Profile: avatar color, cover, headline, bio, courses (free text now, any school), topics you can help with / want help with all save to Firestore
+  - Privacy: who sees your profile details and wanted topics, helper suggestions, message-text-in-notifications all save; Notifications switches save
+  - Profile page and the Home profile card show your real headline, bio, courses and topics
+  - New Firestore data: profiles/{uid} (school can read), profileMore/{uid} and profileWants/{uid} (school can read only if you chose "My class"), settings/{uid} (owner only). Split into documents so Security Rules can really hide parts (Firestore can't hide single fields). Writes are owner-only, every field checked, school/name/level must match your private record. users/{uid} can now be deleted by its owner
+  - Blocked list shows an honest empty state; blocking arrives with Part 3. Connections is still a preview
+  - Tested with a stand-in Firebase running the real site code: full save/reload journey, privacy + notifications, offline error, name change, wrong/right password, reset link, delete account (all docs gone, login gone), Google-account path. Full layout review (7 pages x 10 sizes x light/dark x normal/larger, long text): clean, no errors
+  - NOT yet tested against the real Firestore rules engine (the emulator needs Java, download was blocked). Deploy needs the rules: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
+
 ## In progress
 - 2026-11-07: live site is deployed from feat/terms (main + Terms of Service). Until that PR is merged, deploy from feat/terms, not main, or the terms checkbox and popup disappear
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding

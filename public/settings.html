@@ -50,7 +50,7 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Design draft. Only Appearance and Accessibility settings work so far. Everyone shown is sample data.</p>
+        <p class="draft-note">Your account, profile, and settings are real. Requests, matches, and chat still show sample classmates for now.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
@@ -115,33 +115,38 @@
                 </a></li>
               </ul>
             </nav>
-            <p class="set-side-note">Appearance and Accessibility save to your account. Everything else is a preview that isn’t connected to your account yet.</p>
+            <p class="set-side-note">Everything here saves to your account, except Connections, which is still a preview.</p>
           </div>
 
           <!-- ===== Right column: one panel at a time ===== -->
           <div class="set-panels">
 
             <!-- ===== Account ===== -->
-            <form class="set-panel" id="set-account" data-panel="account" data-kind="preview" aria-labelledby="h-account" novalidate hidden>
+            <form class="set-panel" id="set-account" data-panel="account" data-kind="cloud" aria-labelledby="h-account" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
                   <h2 id="h-account" tabindex="-1">Account</h2>
                   <span class="saved-at" aria-live="polite"></span>
-                  <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. These changes aren’t saved to your account yet.</p>
               </div>
 
               <div class="set-card">
                 <section class="set-sec" aria-labelledby="g-name" data-keywords="display name username rename">
-                  <h3 id="g-name">Display name</h3>
-                  <div class="field">
-                    <label class="field-label" for="a-name">Name classmates see</label>
-                    <input class="input" id="a-name" name="displayName" value="Alex M." data-me="short" maxlength="30" autocomplete="nickname" aria-describedby="a-name-hint a-name-err" required>
-                    <p class="field-hint" id="a-name-hint">Your first name and last initial.</p>
-                    <p class="field-error" id="a-name-err" role="alert"></p>
+                  <h3 id="g-name">Your name</h3>
+                  <div class="field-grid">
+                    <div class="field">
+                      <label class="field-label" for="a-first">First name</label>
+                      <input class="input" id="a-first" name="firstName" value="" data-me="first" maxlength="50" autocomplete="given-name" aria-describedby="a-first-err" required>
+                      <p class="field-error" id="a-first-err" role="alert"></p>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="a-last">Last name</label>
+                      <input class="input" id="a-last" name="lastName" value="" data-me="last" maxlength="50" autocomplete="family-name" aria-describedby="a-last-hint a-last-err" required>
+                      <p class="field-error" id="a-last-err" role="alert"></p>
+                    </div>
                   </div>
+                  <p class="field-hint" id="a-last-hint">Classmates see your first name and last initial, like “<span id="a-short">Sam K.</span>”</p>
                 </section>
 
                 <section class="set-sec" aria-labelledby="g-email" data-keywords="email verify verification address">
@@ -160,6 +165,7 @@
                     <div class="set-row-text">
                       <h3 id="g-pass">Password</h3>
                       <p class="set-hint">Use at least 8 characters you don’t use anywhere else.</p>
+                      <p class="set-hint" id="pw-google" hidden>You sign in with Google, so you don’t have a StudySwap password. Manage it in your Google account.</p>
                     </div>
                     <button class="btn btn--secondary btn--sm" type="button" id="pw-toggle" aria-expanded="false" aria-controls="pw-form" data-silent>Change password</button>
                   </div>
@@ -185,7 +191,7 @@
                     <div class="row">
                       <button class="btn btn--primary btn--sm" type="button" id="p-update" data-silent>Update password</button>
                       <button class="btn btn--ghost" type="button" id="p-cancel" data-silent>Cancel</button>
-                      <button class="btn btn--ghost" type="button" data-toast="This isn’t connected yet, so no reset email was sent.">Email me a reset link</button>
+                      <button class="btn btn--ghost" type="button" id="p-reset" data-silent>Email me a reset link</button>
                     </div>
                   </div>
                 </section>
@@ -226,7 +232,7 @@
             </form>
 
             <!-- ===== Profile ===== -->
-            <form class="set-panel set-panel--wide" id="set-profile" data-panel="profile" data-kind="preview" aria-labelledby="h-profile" novalidate hidden>
+            <form class="set-panel set-panel--wide" id="set-profile" data-panel="profile" data-kind="cloud" aria-labelledby="h-profile" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -234,7 +240,6 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Try editing, but changes aren’t saved to your account yet.</p>
               </div>
 
               <div class="profile-edit">
@@ -278,21 +283,24 @@
                     </div>
                   </section>
 
-                  <fieldset class="set-sec" data-keywords="courses classes subjects">
-                    <legend><h3>Courses</h3></legend>
-                    <div class="check-chips">
-                      <label class="check-chip"><input type="checkbox" name="course" value="Algebra II" checked><span>Algebra II</span></label>
-                      <label class="check-chip"><input type="checkbox" name="course" value="Biology" checked><span>Biology</span></label>
-                      <label class="check-chip"><input type="checkbox" name="course" value="Geometry"><span>Geometry</span></label>
-                      <label class="check-chip"><input type="checkbox" name="course" value="Chemistry"><span>Chemistry</span></label>
+                  <section class="set-sec" aria-labelledby="g-courses" data-keywords="courses classes subjects">
+                    <h3 id="g-courses">Courses</h3>
+                    <div class="chip-editor" data-label="course">
+                      <input type="hidden" name="courses" value="">
+                      <ul class="chips" aria-label="Your courses"></ul>
+                      <div class="chip-add">
+                        <label class="sr-only" for="add-course">Add a course</label>
+                        <input class="input" id="add-course" data-ignore maxlength="40" placeholder="Add a course, like Algebra II">
+                        <button class="btn btn--secondary btn--sm" type="button" data-silent data-add>Add</button>
+                      </div>
                     </div>
-                  </fieldset>
+                  </section>
 
                   <section class="set-sec" aria-labelledby="g-skills" data-keywords="skills topics strong at help others">
                     <h3 id="g-skills">Topics you can help with</h3>
                     <p class="field-hint">This is how classmates find you, so your class can always see it.</p>
                     <div class="chip-editor" data-label="topic you can help with">
-                      <input type="hidden" name="skills" value="Graphing lines|Linear equations|Cell division">
+                      <input type="hidden" name="skills" value="">
                       <ul class="chips" aria-label="Topics you can help with"></ul>
                       <div class="chip-add">
                         <label class="sr-only" for="add-skill">Add a topic you can help with</label>
@@ -306,7 +314,7 @@
                     <h3 id="g-want">Topics you want help with</h3>
                     <p class="field-hint">Choose who sees this in <a class="text-link" href="#privacy">Privacy</a>.</p>
                     <div class="chip-editor chip-editor--want" data-label="topic you want help with">
-                      <input type="hidden" name="wants" value="Quadratics|Factoring|Cell transport">
+                      <input type="hidden" name="wants" value="">
                       <ul class="chips" aria-label="Topics you want help with"></ul>
                       <div class="chip-add">
                         <label class="sr-only" for="add-want">Add a topic you want help with</label>
@@ -349,7 +357,7 @@
             </form>
 
             <!-- ===== Privacy ===== -->
-            <form class="set-panel" id="set-privacy" data-panel="privacy" data-kind="preview" aria-labelledby="h-privacy" novalidate hidden>
+            <form class="set-panel" id="set-privacy" data-panel="privacy" data-kind="cloud" aria-labelledby="h-privacy" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -357,7 +365,6 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Once connected, StudySwap’s server rules will enforce these, not just this page.</p>
               </div>
 
               <div class="always-private">
@@ -402,19 +409,13 @@
                 <section class="set-sec" aria-labelledby="g-blocked" data-keywords="blocked block unblock users">
                   <h3 id="g-blocked">Blocked people</h3>
                   <p class="field-hint">Blocking works right away and both ways: you can’t see or message each other. They aren’t told.</p>
-                  <ul class="people">
-                    <li class="person-row">
-                      <span class="conn-avatar conn-avatar--sm av-coral" aria-hidden="true">CP</span>
-                      <span class="grow"><span class="person-name">Chris P.</span><span class="person-sub">Blocked Oct 30</span></span>
-                      <button class="btn btn--ghost" type="button" data-silent data-act="unblock" data-who="Chris P.">Unblock</button>
-                    </li>
-                  </ul>
+                  <p class="empty-note">You haven’t blocked anyone. Blocking from a profile or chat is coming soon.</p>
                 </section>
               </div>
             </form>
 
             <!-- ===== Notifications ===== -->
-            <form class="set-panel" id="set-notifications" data-panel="notifications" data-kind="preview" aria-labelledby="h-notifications" novalidate hidden>
+            <form class="set-panel" id="set-notifications" data-panel="notifications" data-kind="cloud" aria-labelledby="h-notifications" novalidate hidden>
               <div class="set-panel-head">
                 <a class="set-back" href="#all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All settings</a>
                 <div class="set-title-row">
@@ -422,7 +423,6 @@
                   <span class="saved-at" aria-live="polite"></span>
                   <button class="set-reset" type="button" data-reset>Reset section</button>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview. Notifications appear inside StudySwap (email comes later).</p>
               </div>
 
               <div class="set-card">
@@ -775,7 +775,7 @@
           </div>
         </div>
 
-        <p class="draft-note draft-note--page">Design draft. Only Appearance and Accessibility settings work so far. Everyone shown is sample data.</p>
+        <p class="draft-note draft-note--page">Your account, profile, and settings are real. Requests, matches, and chat still show sample classmates for now.</p>
       </div>
     </main>
   </div>
@@ -803,7 +803,7 @@
 
   <!-- Delete account dialog -->
   <dialog class="dialog" id="delete-dialog" aria-labelledby="del-title" aria-describedby="del-body">
-    <form method="dialog" id="del-form">
+    <form id="del-form" novalidate>
       <h2 id="del-title">Delete your account?</h2>
       <div id="del-body">
         <p>This permanently erases:</p>
@@ -817,14 +817,21 @@
         <label class="field-label" for="del-type">Type DELETE to confirm</label>
         <input class="input" id="del-type" autocomplete="off" autocapitalize="characters" spellcheck="false">
       </div>
+      <div class="field" id="del-pass-wrap">
+        <label class="field-label" for="del-pass">Your password</label>
+        <input class="input" id="del-pass" type="password" autocomplete="current-password" aria-describedby="del-pass-err">
+      </div>
+      <p class="field-hint" id="del-google" hidden>You’ll confirm with Google in a popup.</p>
+      <p class="field-error" id="del-pass-err" role="alert"></p>
       <div class="dialog-actions">
-        <button class="btn btn--ghost" value="cancel" data-silent>Keep my account</button>
-        <button class="btn btn--danger btn--sm" value="ok" id="del-yes" data-silent disabled>Delete account</button>
+        <button class="btn btn--ghost" type="button" id="del-no" data-silent>Keep my account</button>
+        <button class="btn btn--danger btn--sm" type="submit" id="del-yes" data-silent disabled>Delete account</button>
       </div>
     </form>
   </dialog>
 
   <script src="js/ui.js"></script>
   <script src="js/settings.js"></script>
+  <script type="module" src="js/settings-account.js"></script>
 </body>
 </html>

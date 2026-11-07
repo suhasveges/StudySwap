@@ -62,7 +62,7 @@ function showMe(profile, user) {
   // Anything marked data-me="..." shows that detail about you
   // (short, first, initials, level, school, levelSchool, email, joined).
   const me = {
-    uid: user.uid, first, last, short, initials, level,
+    uid: user.uid, first, last, short, initials, level, levelKey: profile.level,
     school: profile.school || '',
     levelSchool: [level, profile.school].filter(Boolean).join(', '),
     email: user.email || '',

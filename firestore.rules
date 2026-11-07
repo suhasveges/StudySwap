@@ -71,7 +71,8 @@ service cloud.firestore {
         && request.resource.data.birthdate == resource.data.birthdate
         && request.resource.data.createdAt == resource.data.createdAt
         && termsTimeOk();
-      allow delete: if false;
+      // You can delete your own account (Settings > Account > Delete account).
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // Display settings (Settings > Appearance + Accessibility). Owner only.
@@ -87,6 +88,74 @@ service cloud.firestore {
         && request.resource.data.contrast is bool
         && request.resource.data.focus is bool
         && request.resource.data.links is bool
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // ---------- Profiles (Settings > Profile + Privacy) ----------
+    // Split into three documents because Firestore shares whole documents, not
+    // single fields. That lets "Privacy" really hide parts of your profile:
+    //   profiles/{uid}      name, level, school, avatar, cover, topics you can help
+    //                        with: visible to students at your school (so they can find a helper)
+    //   profileMore/{uid}   headline, bio, courses: your school, or only you if
+    //                        you chose "Only people I've connected with"
+    //   profileWants/{uid}  topics you want help with: same choice, set separately
+    // Your private details (birthdate, country, email) stay in users/{uid}, owner only.
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasAccount() { return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function sameSchool() { return hasAccount() && me().school == resource.data.school; }
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
+    // Your private record as it will be after this write (works when name + profile change together).
+    function meAfter(uid) { return getAfter(/databases/$(database)/documents/users/$(uid)).data; }
+    function topicList(v) { return v is list && v.size() <= 8; }
+    function writeOk(uid, keys) {
+      return isOwner(uid) && hasAccount()
+        && request.resource.data.keys().hasOnly(keys) && request.resource.data.keys().hasAll(keys)
+        && request.resource.data.school == me().school
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /profiles/{uid} {
+      allow read: if isOwner(uid) || sameSchool();
+      allow create, update: if writeOk(uid, ['firstName', 'lastInitial', 'level', 'school', 'avatarColor',
+                                             'cover', 'skills', 'suggest', 'updatedAt'])
+        && request.resource.data.firstName == meAfter(uid).firstName
+        && request.resource.data.lastInitial is string && request.resource.data.lastInitial.size() <= 1
+        && request.resource.data.level == meAfter(uid).level
+        && request.resource.data.avatarColor in ['blue', 'navy', 'sky', 'green', 'coral', 'ink']
+        && request.resource.data.cover in ['graph', 'notebook', 'plain']
+        && topicList(request.resource.data.skills)
+        && request.resource.data.suggest is bool;
+      allow delete: if isOwner(uid);
+    }
+
+    match /profileMore/{uid} {
+      allow read: if isOwner(uid) || (sameSchool() && resource.data.vis == 'class');
+      allow create, update: if writeOk(uid, ['school', 'headline', 'bio', 'courses', 'vis', 'updatedAt'])
+        && request.resource.data.headline is string && request.resource.data.headline.size() <= 60
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 160
+        && topicList(request.resource.data.courses)
+        && request.resource.data.vis in ['class', 'connections'];
+      allow delete: if isOwner(uid);
+    }
+
+    match /profileWants/{uid} {
+      allow read: if isOwner(uid) || (sameSchool() && resource.data.vis == 'class');
+      allow create, update: if writeOk(uid, ['school', 'wants', 'vis', 'updatedAt'])
+        && topicList(request.resource.data.wants)
+        && request.resource.data.vis in ['class', 'connections'];
+      allow delete: if isOwner(uid);
+    }
+
+    // Notification choices (Settings > Notifications + "show message text"). Owner only.
+    match /settings/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['notifyAll', 'notifyChat', 'connReq', 'connAcc',
+                                                 'responses', 'notifyMatches', 'msgPreview', 'updatedAt'])
+        && request.resource.data.notifyAll is bool && request.resource.data.notifyChat is bool
+        && request.resource.data.connReq is bool && request.resource.data.connAcc is bool
+        && request.resource.data.responses is bool && request.resource.data.notifyMatches is bool
+        && request.resource.data.msgPreview is bool
         && request.resource.data.updatedAt == request.time;
     }
 

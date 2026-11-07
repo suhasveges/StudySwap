@@ -50,7 +50,7 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <p class="draft-note">Your account, profile, and settings are real. Requests, matches, and chat still show sample classmates for now.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
@@ -79,6 +79,7 @@
               <div class="grow">
                 <h1 id="profile-name">Alex M.</h1>
                 <p class="person-sub" data-me="level">Grade 10</p>
+                  <p class="profile-headline" id="my-headline" hidden></p>
               </div>
               <div class="row">
                 <a class="btn btn--ghost" href="settings.html#privacy">Privacy settings</a>
@@ -91,61 +92,24 @@
             <div class="card-head">
               <h2 class="card-title" id="courses-title">Courses</h2>
             </div>
-            <div class="chips">
-              <span class="chip">Algebra II</span>
-              <span class="chip">Biology</span>
-            </div>
+            <p class="profile-bio" id="my-bio" hidden></p>
+            <div class="chips" id="my-courses"><span class="empty-note">Loading…</span></div>
           </section>
 
           <section class="card reveal" style="--i:2" aria-labelledby="want-title">
             <div class="card-head">
               <h2 class="card-title" id="want-title">Topics I want help with</h2>
             </div>
-            <div class="chips">
-              <span class="chip chip--want">Quadratics</span>
-              <span class="chip chip--want">Factoring</span>
-              <span class="chip chip--want">Cell transport</span>
-            </div>
+            <div class="chips" id="my-wants"><span class="empty-note">Loading…</span></div>
           </section>
 
           <section class="card reveal" style="--i:3" aria-labelledby="know-title">
             <div class="card-head">
               <h2 class="card-title" id="know-title">Topics I can help with</h2>
-              <p class="card-note">Flip a card to see who’s asking.</p>
+              <p class="card-note">Classmates at your school can find you for these.</p>
             </div>
-            <div class="flip-grid">
-              <div class="flip" tabindex="0" aria-label="Graphing lines, Algebra II. 2 classmates asking.">
-                <div class="flip-inner">
-                  <div class="flip-face flip-front">
-                    <span class="flip-topic">Graphing lines</span>
-                    <span class="flip-course">Algebra II</span>
-                    <svg class="flip-corner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
-                  </div>
-                  <div class="flip-face flip-back"><strong>2</strong><span>classmates asking</span></div>
-                </div>
-              </div>
-              <div class="flip" tabindex="0" aria-label="Linear equations, Algebra II. 1 classmate asking.">
-                <div class="flip-inner">
-                  <div class="flip-face flip-front">
-                    <span class="flip-topic">Linear equations</span>
-                    <span class="flip-course">Algebra II</span>
-                    <svg class="flip-corner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
-                  </div>
-                  <div class="flip-face flip-back"><strong>1</strong><span>classmate asking</span></div>
-                </div>
-              </div>
-              <div class="flip" tabindex="0" aria-label="Cell division, Biology. 3 classmates asking.">
-                <div class="flip-inner">
-                  <div class="flip-face flip-front">
-                    <span class="flip-topic">Cell division</span>
-                    <span class="flip-course">Biology</span>
-                    <svg class="flip-corner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
-                  </div>
-                  <div class="flip-face flip-back"><strong>3</strong><span>classmates asking</span></div>
-                </div>
-              </div>
-            </div>
-            <p class="flip-hint">Hover or tab to a card to flip it.</p>
+            <div class="flip-grid" id="my-skills"><span class="empty-note">Loading…</span></div>
+            <p class="flip-hint" id="my-skills-hint" hidden>Hover or tab to a card to flip it.</p>
           </section>
 
           <section class="card reveal" style="--i:4" aria-labelledby="privacy-title">
@@ -154,16 +118,17 @@
             </div>
             <div class="visibility">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-              <p>Classmates see only your display name and grade. Your email and school account stay private.</p>
+              <p id="my-privacy">Your email and school account always stay private.</p>
             </div>
           </section>
         </div>
 
-        <p class="draft-note draft-note--page">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <p class="draft-note draft-note--page">Your account, profile, and settings are real. Requests, matches, and chat still show sample classmates for now.</p>
       </div>
     </main>
   </div>
 
   <script src="js/ui.js"></script>
+  <script type="module" src="js/my-profile.js"></script>
 </body>
 </html>

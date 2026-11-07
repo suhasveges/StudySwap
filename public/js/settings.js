@@ -224,8 +224,11 @@
   };
 
   var updatePreview = function () {
-    var name = acc.displayName.value.trim() || 'Your name';
-    var initials = name.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?';
+    var first = acc.firstName.value.trim();
+    var last = acc.lastName.value.trim();
+    var name = first ? (last ? first + ' ' + last.charAt(0).toUpperCase() + '.' : first) : 'Your name';
+    var initials = ((first.charAt(0) || '?') + last.charAt(0)).toUpperCase();
+    if ($('a-short')) $('a-short').textContent = name;
     var color = pro.avatarColor.value || 'blue';
     $('pv-name').textContent = name;
     $('pv-initials').textContent = initials;
@@ -239,7 +242,7 @@
     $('pv-bio').textContent = bio;
     $('pr-bio-count').textContent = pro.bio.value.length + ' of 160';
 
-    var courses = Array.prototype.filter.call(panels.profile.querySelectorAll('input[name="course"]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+    var courses = pro.courses.value ? pro.courses.value.split('|') : [];
     $('pv-courses').innerHTML = chipsHtml(courses);
     $('pv-skills').innerHTML = bubbles(pro.skills.value ? pro.skills.value.split('|') : []);
     $('pv-wants').innerHTML = bubbles(pro.wants.value ? pro.wants.value.split('|') : []);
@@ -299,13 +302,16 @@
   /* ---------- Validation ---------- */
   var validate = function (key) {
     if (key !== 'account') return null;
-    var input = acc.displayName;
-    var v = input.value.trim();
-    var msg = '';
-    if (v.length < 2) msg = 'Enter a name with at least 2 characters.';
-    else if (!/^[\p{L}][\p{L} .'\-]*$/u.test(v)) msg = 'Use letters, spaces, periods, hyphens, or apostrophes only.';
-    setError(input, msg);
-    return msg ? input : null;
+    var firstBad = null;
+    [acc.firstName, acc.lastName].forEach(function (input) {
+      var v = input.value.trim();
+      var msg = '';
+      if (!v) msg = input === acc.firstName ? 'Enter your first name.' : 'Enter your last name.';
+      else if (!/^[\p{L}][\p{L} .'\-]*$/u.test(v)) msg = 'Use letters, spaces, periods, hyphens, or apostrophes only.';
+      setError(input, msg);
+      if (msg && !firstBad) firstBad = input;
+    });
+    return firstBad;
   };
 
   /* ---------- Save, Cancel, Reset section, Undo ---------- */
@@ -329,8 +335,26 @@
           toast('Change undone.', 'info');
         }
       });
+    } else if (API.savers[current]) {
+      var key = current;
+      var state = readState(form);
+      var btn = document.getElementById('sb-save');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      API.savers[key](API.values(key)).then(function () {
+        snapshot[key] = state;
+        savedAt[key] = Date.now();
+        renderSaved();
+        updateBar();
+        toast('Saved to your account.', 'success');
+      }, function (err) {
+        console.error(err);
+        toast(err && err.userMessage ? err.userMessage : 'Couldn’t save. Check your internet connection and try again.', 'error');
+      }).then(function () { btn.disabled = false; });
+      return;
     } else {
-      toast('Looks good. This is a preview, so changes aren’t saved to your account yet.', 'info');
+      toast('Still loading your account. Try again in a moment.', 'info');
+      return;
     }
     snapshot[current] = readState(form);
     savedAt[current] = Date.now();
@@ -354,6 +378,8 @@
         accForm.elements.contrast.checked = d.contrast; accForm.elements.focusRing.checked = d.focus; accForm.elements.underline.checked = d.links;
       }
       Prefs.apply(displayFromForms());
+    } else if (API.defaults[k]) {
+      API.fill(k, API.defaults[k]);
     } else {
       restoreState(form, initial[k]);
     }
@@ -487,9 +513,27 @@
     setError(pAgain, pAgain.value && pAgain.value === pNew.value ? '' : 'The two new passwords don’t match.');
     var bad = [pNow, pNew, pAgain].filter(function (el) { return el.hasAttribute('aria-invalid'); })[0];
     if (bad) { bad.focus(); return; }
-    closePw();
-    pwToggle.focus();
-    toast(NOT_READY + ', so your password wasn’t changed.');
+    if (!API.hooks.changePassword) { toast('Still loading your account. Try again in a moment.', 'info'); return; }
+    var btn = $('p-update');
+    btn.disabled = true;
+    btn.textContent = 'Updating…';
+    API.hooks.changePassword(pNow.value, pNew.value).then(function () {
+      closePw();
+      pwToggle.focus();
+      toast('Password updated.', 'success');
+    }, function (err) {
+      var field = err && err.field === 'new' ? pNew : (err && err.field === 'current' ? pNow : null);
+      if (field) { setError(field, err.userMessage); field.focus(); }
+      else toast(err && err.userMessage ? err.userMessage : 'Couldn’t update your password. Please try again.', 'error');
+    }).then(function () { btn.disabled = false; btn.textContent = 'Update password'; });
+  });
+  $('p-reset').addEventListener('click', function () {
+    if (!API.hooks.resetLink) return;
+    API.hooks.resetLink().then(function (email) {
+      toast('We sent a reset link to ' + email + '. Check your inbox (and spam).', 'success');
+    }, function (err) {
+      toast(err && err.userMessage ? err.userMessage : 'Couldn’t send the email. Please try again.', 'error');
+    });
   });
 
   /* ---------- Delete account (type DELETE to enable) ---------- */
@@ -497,17 +541,78 @@
   var delType = $('del-type');
   var delYes = $('del-yes');
   var openDelete = $('open-delete');
-  delType.addEventListener('input', function () { delYes.disabled = delType.value.trim().toUpperCase() !== 'DELETE'; });
+  var delPass = $('del-pass');
+  var delErr = $('del-pass-err');
+  var usesPassword = function () { return !API.hooks.usesPassword || API.hooks.usesPassword(); };
+  var syncDelete = function () {
+    var typed = delType.value.trim().toUpperCase() === 'DELETE';
+    delYes.disabled = !typed || (usesPassword() && !delPass.value);
+  };
+  delType.addEventListener('input', syncDelete);
+  delPass.addEventListener('input', function () { delErr.textContent = ''; syncDelete(); });
   openDelete.addEventListener('click', function () {
     delType.value = '';
-    delYes.disabled = true;
-    delDlg.returnValue = '';
+    delPass.value = '';
+    delErr.textContent = '';
+    $('del-pass-wrap').hidden = !usesPassword();
+    $('del-google').hidden = usesPassword();
+    syncDelete();
     delDlg.showModal();
   });
-  delDlg.addEventListener('close', function () {
-    if (delDlg.returnValue === 'ok') toast(NOT_READY + ', so no account was deleted.');
-    openDelete.focus();
+  $('del-no').addEventListener('click', function () { delDlg.close(); });
+  delDlg.addEventListener('close', function () { openDelete.focus(); });
+  $('del-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (delYes.disabled) return;
+    if (!API.hooks.deleteAccount) { delErr.textContent = 'Still loading your account. Try again in a moment.'; return; }
+    delYes.disabled = true;
+    delYes.textContent = 'Deleting…';
+    API.hooks.deleteAccount(delPass.value).then(function () {
+      // the hook sends you to the welcome page
+    }, function (err) {
+      delErr.textContent = err && err.userMessage ? err.userMessage : 'Couldn’t delete your account. Please try again.';
+      delYes.textContent = 'Delete account';
+      syncDelete();
+      if (usesPassword()) delPass.focus();
+    });
   });
+
+  /* ---------- Hooks for js/settings-account.js (the part that talks to Firebase) ---------- */
+  var arrayFields = { skills: 1, wants: 1, courses: 1 };
+  var API = window.StudySwapSettings = {
+    savers: {},     // panel -> function(values) returning a Promise
+    hooks: {},      // changePassword, resetLink, deleteAccount, usesPassword
+    defaults: {},   // panel -> values for "Reset section"
+    // Put values into a panel's controls, without marking it saved
+    fill: function (k, values) {
+      fields(panels[k]).forEach(function (el) {
+        if (!(el.name in values)) return;
+        var v = values[el.name];
+        if (el.type === 'checkbox') el.checked = !!v;
+        else if (el.type === 'radio') el.checked = el.value === v;
+        else el.value = arrayFields[el.name] ? (v || []).join('|') : (v == null ? '' : v);
+      });
+      panels[k].dispatchEvent(new Event('restored'));
+      updateBar();
+    },
+    // Treat what's in the panel now as the saved state
+    markSaved: function (k) {
+      snapshot[k] = initial[k] = readState(panels[k]);
+      updateBar();
+    },
+    // Read a panel's values as a plain object (topic lists become arrays)
+    values: function (k) {
+      var out = {};
+      fields(panels[k]).forEach(function (el) {
+        if (el.type === 'checkbox') out[el.name] = el.checked;
+        else if (el.type === 'radio') { if (el.checked) out[el.name] = el.value; }
+        else out[el.name] = arrayFields[el.name] ? (el.value ? el.value.split('|') : []) : el.value.trim();
+      });
+      return out;
+    },
+    isDirty: function (k) { return current === k && isDirty(); },
+    toast: toast
+  };
 
   /* ---------- Search settings ---------- */
   var q = $('set-q');
