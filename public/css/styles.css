@@ -274,6 +274,7 @@ html:not(.js) .nav-link[aria-current="page"] { background: #fff; }
 }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); }
 .card-title { font-size: var(--text-lg); font-weight: 700; }
+.card-head--stack { flex-direction: column; align-items: flex-start; gap: var(--s-1); } /* note always under the title */
 .card-note { font-size: var(--text-sm); color: var(--ink-2); }
 .stack { display: flex; flex-direction: column; gap: var(--s-4); }
 .stack-sm { display: flex; flex-direction: column; gap: var(--s-2); }
@@ -395,7 +396,7 @@ html:not(.js) .nav-link[aria-current="page"] { background: #fff; }
 .seg-btn:hover { color: var(--ink); }
 .seg-btn[aria-pressed="true"] { color: var(--blue-ink); }
 .seg-thumb {
-  position: absolute; top: 4px; bottom: 4px; left: 0; border-radius: var(--r-pill);
+  position: absolute; top: 0; left: 0; height: calc(100% - 8px); border-radius: var(--r-pill);
   background: var(--surface); box-shadow: var(--shadow-1);
   transition: transform var(--t-slow) var(--ease-out), width var(--t-slow) var(--ease-out);
 }
@@ -601,6 +602,7 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
 }
 .road-detail-body { display: flex; flex-direction: column; gap: var(--s-3); transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out); }
 .road-detail-body.is-swapping { opacity: 0; transform: translateY(6px); }
+.road-detail-body > .chip { align-self: flex-start; } /* the "Not posted yet" tag hugs its text instead of stretching */
 .road-detail h3 { font-size: var(--text-xl); }
 .road-detail-text { font-size: var(--text-sm); color: var(--ink-2); }
 .road-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
@@ -771,9 +773,8 @@ button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: l
   .home-study { order: 2; }
   .home-grid > .home-study { grid-column: span 12; }
 }
-@media (min-width: 768px) and (max-width: 1199px) {
-  .go-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+/* "Where do you want to go?" stays one tidy list at every size
+   (three side-by-side columns squeezed the text to one word per line on tablets) */
 
 /* Helpers */
 .helper { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-3); margin: 0 calc(var(--s-3) * -1); border-radius: var(--r-md); transition: background-color var(--t-base) var(--ease-out); }
@@ -881,7 +882,7 @@ button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: l
 .profile-hero-body { display: flex; align-items: flex-end; gap: var(--s-5); padding: 0 var(--s-8) var(--s-6); margin-top: -42px; flex-wrap: wrap; position: relative; }
 .profile-hero-body .avatar--lg { box-shadow: 0 0 0 5px var(--surface); }
 .profile-hero-body h1 { font-size: var(--text-2xl); }
-.profile-hero-body .grow { flex: 1; min-width: 180px; padding-top: 48px; }
+.profile-hero-body .grow { flex: 1; min-width: 180px; padding-top: 58px; } /* name sits clear of the cover band */
 .profile-headline { font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
 .profile-bio { color: var(--ink-2); margin-bottom: var(--s-3); max-width: 64ch; overflow-wrap: anywhere; }
 /* Profile page: buttons, connection status, locked parts, "not available" */
@@ -894,10 +895,15 @@ button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: l
 .profile-swap .card-title { display: flex; align-items: center; gap: var(--s-1); }
 .profile-wide { grid-column: 1 / -1; }
 .profile-missing { max-width: 560px; }
-.conn-page .conn-toolbar { margin-bottom: var(--s-5); }
-/* The four tabs scroll sideways on narrow screens instead of being cut off */
+/* Space between the tabs/search row and the list below it */
+.cx-list .conn-toolbar { margin-bottom: var(--s-4); }
+/* The four tabs scroll sideways if they ever don't fit (phones use a 2x2 grid, see section 6) */
 .conn-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .conn-tabs::-webkit-scrollbar { display: none; }
+/* When a chat is open the list gets narrow: show the tabs as two rows of two so none are hidden */
+.cx.is-chatting .conn-toolbar .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 100%; overflow: visible; border-radius: var(--r-lg); }
+.cx.is-chatting .conn-toolbar .seg-btn { min-height: 36px; padding: 0 10px; }
+.cx.is-chatting .conn-search { max-width: none; }
 .conn-level { font-size: var(--text-sm); color: var(--ink-2); }
 .conn-swap { margin: var(--s-1) 0; }
 .conn-why-note { margin-bottom: var(--s-4); }
@@ -1414,8 +1420,9 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .set-row:has(.btn) { flex-wrap: wrap; }
   .person-row .row--tight, .req-row .row--tight { margin-left: auto; }
   .conn-search { max-width: none; }
-  .conn-toolbar .seg { width: 100%; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .conn-toolbar .seg-btn { flex: 1 0 auto; padding: 0 10px; }
+  /* All four tabs visible on phones: two rows of two, same width each */
+  .conn-toolbar .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: 100%; overflow: visible; border-radius: var(--r-lg); }
+  .conn-toolbar .seg-btn { min-height: 40px; padding: 0 10px; }
   .savebar { left: 50%; width: calc(100% - 24px); bottom: calc(84px + env(safe-area-inset-bottom)); border-radius: var(--r-lg); }
   .savebar-where { display: none; }
   .has-savebar .page { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
@@ -1461,7 +1468,7 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .flip-back { background: var(--blue-700); color: #fff; transform: rotateY(180deg); }
 .flip-back strong { font-family: var(--font-display); font-size: var(--text-xl); }
 .flip-back span { font-size: var(--text-xs); color: var(--side-text); }
-.flip-hint { font-size: var(--text-xs); color: var(--ink-2); }
+.flip-hint { font-size: var(--text-xs); color: var(--ink-2); margin-top: var(--s-3); }
 .flip-corner { position: absolute; top: 10px; right: 10px; color: var(--blue-ink); opacity: .55; }
 
 /* ---------- 8. Motion ---------- */
@@ -1536,6 +1543,8 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .msg { max-width: 86%; }
   .thread-head, .composer { padding-left: var(--s-4); padding-right: var(--s-4); }
   .composer-note { padding: 0 var(--s-4) var(--s-4); }
+  /* These two cards handle their own inner spacing; don't add card padding on top */
+  .profile-hero, .thread { padding: 0; } /* cover band and chat stay edge to edge */
   .profile-hero-body { padding: 0 var(--s-5) var(--s-5); gap: var(--s-3); }
   .profile-hero-body .grow { flex-basis: 100%; padding-top: 0; }
   .nl-long { display: none; }

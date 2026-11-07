@@ -36,6 +36,8 @@
 .auth-choices { display: flex; flex-direction: column; gap: var(--s-3); }
 .auth-wide { width: 100%; min-height: 48px; font-size: var(--text-base); }
 .auth-note { color: var(--ink-2); font-size: var(--text-sm); min-height: 1.5em; }
+/* An empty message line takes no room, so the card's bottom padding matches its top */
+.auth-note:empty { min-height: 0; margin-top: calc(var(--s-5) * -1); }
 
 /* Progress */
 .auth-progress { display: flex; flex-direction: column; gap: var(--s-2); }

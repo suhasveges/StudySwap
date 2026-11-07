@@ -44,12 +44,16 @@ function renderBody(p, self) {
   }
   // Wants help with
   $('want-title').textContent = self ? 'Topics I want help with' : 'Wants help with';
+  // A note under the title on your own profile, so this card lines up with "Topics I can help with"
+  $('pf-wants-note').textContent = self ? 'Mutual swaps are built from these.' : '';
+  $('pf-wants-note').hidden = !self;
   $('pf-wants').innerHTML = p.wantsLocked ? locked('Topics they want help with are')
     : chips(p.wants || [], 'chip chip--want', self ? 'None yet. <a class="text-link" href="index.html#topics">Add topics</a>' : 'None listed');
   // Can help with (flip cards on your own profile, chips on others)
   const skills = p.skills || [];
   $('know-title').textContent = self ? 'Topics I can help with' : 'Can help with';
   $('pf-skills-note').textContent = self ? 'Classmates at your school can find you for these.' : '';
+  $('pf-skills-note').hidden = !self;
   if (self) {
     $('pf-skills').innerHTML = skills.length ? skills.map((t) => `
       <div class="flip" tabindex="0" aria-label="${esc(t)}. ${p.suggest !== false ? 'Shown in mutual swap suggestions' : 'Swap suggestions are off'}.">
