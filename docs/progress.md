@@ -99,8 +99,10 @@ Update this at the end of every work session, then commit it.
   - Describes what the app really does today; features not built yet (help requests, chat, notes, reports) are marked "as these features are added"
   - Says account deletion is by contacting the team until the Delete account button works
 
+- 2026-11-07: contact emails (shlokckansara@gmail.com, suhasveges@gmail.com) added to the Terms of Service and Privacy Policy (branch feat/contact-email), deployed
+
 ## In progress
-- 2026-11-07: live site is deployed from feat/privacy (main + Privacy Policy). Until that PR is merged, deploy from feat/privacy, not main
+- 2026-11-07: live site is deployed from feat/contact-email. Until that PR is merged, deploy from feat/contact-email, not main
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
@@ -126,7 +128,7 @@ Update this at the end of every work session, then commit it.
 - Firebase web config lives in public/js/firebase.js. It is not a secret (every browser needs it); the security rules protect the data. A .env file doesn't work without a build step
 
 ## Open questions / blockers
-- Terms of Service and Privacy Policy need a real contact email and a legal review before launch (they say "contact the StudySwap team" for now)
+- Terms of Service and Privacy Policy need a legal review before launch
 - Spec still describes Supabase/Postgres/RLS; we use Firebase. Needs updating
 - Keep or remove Firebase Analytics (spec says no individual tracking)?
 - Which school and first course? Who reviews reports?
