@@ -85,6 +85,14 @@ Update this at the end of every work session, then commit it.
   - No follower counts, likes or scores (spec cuts gamification)
   - Tested in Chrome and Firefox engines: every feature, every button gives feedback, 6 screen sizes x light/dark x normal/larger text with no sideways scroll, no text under 12px, no errors
 
+- Review + real names (2026-11-07, branch fix/review-2)
+  - The signed-in person's details now show everywhere: sidebar, headers, Home profile card, Profile page, Ask for help preview, and Settings (name box, email marked Verified, school, level, join date, profile preview initials). auth-guard.js fills anything marked data-me="..." and sends a "studyswap:me" event
+  - Settings: sample bio/headline removed (placeholders instead); no false "unsaved changes" bar when your name loads
+  - Phone bottom-bar labels raised to 12px; on tiny phones (under 360px) "Ask for help" reads "Ask"
+  - Verify-email screen: Continue shows a message instead of freezing when offline
+  - Full review, Chrome + Firefox engines: 6 pages (incl. welcome/sign-up) x 10 sizes (320 to 2560 px, plus a short window) x light/dark x normal/larger text: no errors, no broken files, no sideways scroll, no text under 12px, no unlabeled controls, no duplicate ids, no tiny tap targets
+  - Live site is behind main until someone runs: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
+
 ## In progress
 - 2026-11-07: live site was overwritten by a deploy from main (no sign-up). Until the PRs are merged, don't deploy from main. Deploy from the newest branch (feat/account-prefs)
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
