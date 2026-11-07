@@ -108,7 +108,7 @@ Update this at the end of every work session, then commit it.
   - Filling the name box doesn't count as an unsaved change in Settings
 
 ## In progress
-- 2026-11-07: live site is deployed from feat/contact-email. Until that PR is merged, deploy from feat/contact-email, not main
+- 2026-11-07: live site is deployed from fix/real-account-info (PR #23). Until that PR is merged, deploy from fix/real-account-info, not main
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
