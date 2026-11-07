@@ -13,7 +13,7 @@ function makeDialog(html) {
   return dlg;
 }
 
-// target: { uid, type: 'user' | 'request' | 'message', id }, name: "Maya R."
+// target: { uid, type: 'user' | 'request' | 'message', id }, name: "First L."
 export function openReport(me, target, name, returnFocus) {
   const dlg = makeDialog(`
     <form novalidate>
