@@ -157,6 +157,7 @@ Update this at the end of every work session, then commit it.
   - Roadmap "Classmates strong at this" now lists real students at your school who listed that topic (and have "Suggest me as a helper" on), or says no one has yet
   - "Classmates who could use you" is now a two-way swap: a request shows only if it matches a topic you're good at AND the person listed a topic you want help with (your "want help with" topics or your open requests). Each card says both reasons
   - "Who might help" is unchanged (one way: people who listed the topic you asked about)
+  - Removed every other made-up name: the "Alex M." / "AM" placeholders (now "You" until your real name loads), "Sam K." example in Settings > Account (now "First L."), and "Maya R." in the message-preview hint (now explains it without a name)
 
 ## In progress
 - 2026-11-07: live site is deployed from fix/real-account-info (PR #23). Until that PR is merged, deploy from fix/real-account-info, not main

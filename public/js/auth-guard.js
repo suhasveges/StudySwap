@@ -2,7 +2,7 @@
 // You only get in if: you're signed in, your email is verified, and you finished
 // the sign-up steps (your profile exists). Otherwise you go to the welcome page.
 // The page stays hidden (html.auth-pending) until we know.
-// Once in, the sample "Alex M." placeholders (header, sidebar, profile cards,
+// Once in, the placeholder names ("You") (header, sidebar, profile cards,
 // Settings > Account) become your real name, email, school and level.
 // Your display settings (theme, text size...) are saved in your account at
 // prefs/{your user id}, so they follow you to any device.
@@ -49,7 +49,7 @@ function setText(selector, text) {
 function showMe(profile, user) {
   const first = profile.firstName;
   const last = profile.lastName || '';
-  const short = last ? `${first} ${last[0].toUpperCase()}.` : first;   // "Sam K."
+  const short = last ? `${first} ${last[0].toUpperCase()}.` : first;   // "First L."
   const initials = (first[0] + (last[0] || '')).toUpperCase();
   const level = LEVELS[profile.level] || '';
   const joinedDate = profile.createdAt && profile.createdAt.toDate ? profile.createdAt.toDate() : null;
@@ -58,7 +58,7 @@ function showMe(profile, user) {
   setText('.avatar--me', initials);
   setText('.me-sub, [data-me-sub]', level);
   const hey = document.querySelector('.page h1');
-  if (hey && hey.textContent.trim().startsWith('Hey,')) hey.textContent = `Hey, ${first}`;
+  if (hey && hey.textContent.trim().startsWith('Hey')) hey.textContent = `Hey, ${first}`;
 
   // Anything marked data-me="..." shows that detail about you
   // (short, first, initials, level, school, levelSchool, email, joined).
