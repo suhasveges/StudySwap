@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat · StudySwap</title>
+  <meta name="description" content="Text chat with classmates you're studying with.">
+  <meta name="theme-color" content="#F7F9FA">
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a class="wordmark" href="index.html" translate="no"><span class="wordmark-mark" aria-hidden="true"></span>StudySwap</a>
+
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link" href="index.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>
+          Home
+        </a>
+        <a class="nav-link" href="help.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          Ask for help
+        </a>
+        <a class="nav-link" href="chat.html" aria-current="page">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </a>
+        <a class="nav-link" href="profile.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          Profile
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <div class="me">
+          <span class="avatar" aria-hidden="true">AM</span>
+          <div>
+            <p class="me-name">Alex M.</p>
+            <p class="me-meta">Grade 10</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="page page--chat">
+        <h1 class="visually-hidden">Chat</h1>
+
+        <div class="chat">
+          <section class="convos" aria-labelledby="convos-title">
+            <div class="convos-head">
+              <h2 class="section-title" id="convos-title">Conversations</h2>
+            </div>
+            <ul class="convo-list">
+              <li>
+                <button type="button" class="convo" aria-current="true">
+                  <span class="avatar" aria-hidden="true">MR</span>
+                  <span class="convo-main">
+                    <span class="convo-top">
+                      <span class="person-name">Maya R.</span>
+                      <span class="convo-time">4:12 PM</span>
+                    </span>
+                    <span class="convo-preview">Try the one with b = 7 next</span>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="convo convo-unread">
+                  <span class="avatar" aria-hidden="true">DO</span>
+                  <span class="convo-main">
+                    <span class="convo-top">
+                      <span class="person-name">Daniel O.</span>
+                      <span class="convo-time">Yesterday</span>
+                    </span>
+                    <span class="convo-preview">Thanks, the mitosis diagram finally makes sense</span>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="convo">
+                  <span class="avatar" aria-hidden="true">PS</span>
+                  <span class="convo-main">
+                    <span class="convo-top">
+                      <span class="person-name">Priya S.</span>
+                      <span class="convo-time">Mon</span>
+                    </span>
+                    <span class="convo-preview">You: Good luck on the quiz!</span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="thread" aria-labelledby="thread-title">
+            <header class="thread-head">
+              <div class="person">
+                <span class="avatar" aria-hidden="true">MR</span>
+                <div>
+                  <h2 class="person-name" id="thread-title">Maya R.</h2>
+                  <p class="thread-topic">Helping you with quadratics in Algebra II</p>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="text-btn">Report</button>
+                <button type="button" class="text-btn">Block</button>
+              </div>
+            </header>
+
+            <div class="messages" role="log" aria-label="Messages with Maya R.">
+              <p class="day">Today</p>
+
+              <div class="msg msg--me">
+                <p class="bubble">Hi! I’m stuck on when to factor vs. use the formula.</p>
+              </div>
+              <div class="msg msg--me">
+                <p class="bubble">Like for x² + 5x + 6 = 0</p>
+                <span class="msg-time">4:02 PM</span>
+              </div>
+
+              <div class="msg msg--them msg--gap">
+                <p class="bubble">Factor first. Look for two numbers that multiply to 6 and add to 5.</p>
+              </div>
+              <div class="msg msg--them">
+                <p class="bubble">If you can’t find them in about 30 seconds, switch to the formula. That’s what I do.</p>
+                <span class="msg-time">4:05 PM</span>
+              </div>
+
+              <div class="msg msg--me msg--gap">
+                <p class="bubble">Oh, 2 and 3! So (x + 2)(x + 3)</p>
+                <span class="msg-time">4:07 PM</span>
+              </div>
+
+              <div class="msg msg--them msg--gap">
+                <p class="bubble">Yes! This page has good practice ones: <a href="https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:quadratics-multiplying-factoring">Khan Academy factoring</a></p>
+              </div>
+              <div class="msg msg--them">
+                <p class="bubble">Try the one with b = 7 next</p>
+                <span class="msg-time">4:12 PM</span>
+              </div>
+            </div>
+
+            <form class="composer" aria-label="Send a message" onsubmit="return false">
+              <div class="composer-row">
+                <label class="visually-hidden" for="message">Message</label>
+                <textarea class="composer-input" id="message" name="message" rows="1" placeholder="Write a message…" readonly></textarea>
+                <button type="button" class="btn btn--primary">Send</button>
+              </div>
+              <p class="composer-note">Text and links only. No files.</p>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

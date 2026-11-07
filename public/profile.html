@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile · StudySwap</title>
+  <meta name="description" content="Your courses and the topics you can help with or want help with.">
+  <meta name="theme-color" content="#F7F9FA">
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a class="wordmark" href="index.html" translate="no"><span class="wordmark-mark" aria-hidden="true"></span>StudySwap</a>
+
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link" href="index.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>
+          Home
+        </a>
+        <a class="nav-link" href="help.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          Ask for help
+        </a>
+        <a class="nav-link" href="chat.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </a>
+        <a class="nav-link" href="profile.html" aria-current="page">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          Profile
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <div class="me">
+          <span class="avatar" aria-hidden="true">AM</span>
+          <div>
+            <p class="me-name">Alex M.</p>
+            <p class="me-meta">Grade 10</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="page page--single">
+        <div class="stack">
+          <header class="profile-head">
+            <span class="avatar avatar--lg" aria-hidden="true">AM</span>
+            <div>
+              <h1 class="profile-name t-stagger-line">Alex M.</h1>
+              <p class="profile-meta t-stagger-line t-stagger-line--2">Grade 10</p>
+            </div>
+            <button type="button" class="btn btn--secondary">Edit profile</button>
+          </header>
+
+          <div class="card">
+            <section class="profile-section" aria-labelledby="courses-title">
+              <h2 class="section-title" id="courses-title">Courses</h2>
+              <ul class="tag-list">
+                <li class="tag">Algebra II</li>
+                <li class="tag">Biology</li>
+              </ul>
+            </section>
+
+            <section class="profile-section" aria-labelledby="give-title">
+              <h2 class="section-title" id="give-title">Topics I can help with</h2>
+              <ul class="tag-list">
+                <li class="tag">Graphing lines</li>
+                <li class="tag">Cell division</li>
+                <li class="tag">Linear equations</li>
+              </ul>
+            </section>
+
+            <section class="profile-section" aria-labelledby="get-title">
+              <h2 class="section-title" id="get-title">Topics I want help with</h2>
+              <ul class="tag-list">
+                <li class="tag">Quadratics</li>
+                <li class="tag">Factoring</li>
+                <li class="tag">Cell transport</li>
+              </ul>
+            </section>
+
+            <section class="profile-section" aria-labelledby="privacy-title">
+              <h2 class="section-title" id="privacy-title">Privacy</h2>
+              <p class="side-text">Classmates see only your display name and grade. Your email and school account stay private.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

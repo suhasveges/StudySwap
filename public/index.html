@@ -3,36 +3,180 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>StudySwap</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; color: #222; background: #fff; }
-    #status { color: #666; }
-  </style>
+  <title>Home · StudySwap</title>
+  <meta name="description" content="Ask a classmate for help before your test. StudySwap shows who can help and why.">
+  <meta name="theme-color" content="#F7F9FA">
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <h1>StudySwap</h1>
-  <p>Coming soon.</p>
-  <p>Last updated: November 4, 2026</p>
-  <p id="status">Connecting to Firebase…</p>
+  <a class="skip-link" href="#main">Skip to main content</a>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-    import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js";
+  <div class="app">
+    <aside class="sidebar">
+      <a class="wordmark" href="index.html" translate="no"><span class="wordmark-mark" aria-hidden="true"></span>StudySwap</a>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAc7Pmxy6JuVfxQ6ksNTSyZStgy6Z481-0",
-      authDomain: "studyswap-d0cd1.firebaseapp.com",
-      projectId: "studyswap-d0cd1",
-      storageBucket: "studyswap-d0cd1.firebasestorage.app",
-      messagingSenderId: "803414050090",
-      appId: "1:803414050090:web:6982468bc17baaa03eca53",
-      measurementId: "G-Z80KDCR9Q9"
-    };
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link" href="index.html" aria-current="page">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>
+          Home
+        </a>
+        <a class="nav-link" href="help.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          Ask for help
+        </a>
+        <a class="nav-link" href="chat.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </a>
+        <a class="nav-link" href="profile.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          Profile
+        </a>
+      </nav>
 
-    const app = initializeApp(firebaseConfig);
-    const analytics = (await isSupported()) ? getAnalytics(app) : null;
-    document.getElementById("status").textContent =
-      "Firebase connected" + (analytics ? " (Analytics on)" : "");
-  </script>
+      <div class="sidebar-foot">
+        <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <div class="me">
+          <span class="avatar" aria-hidden="true">AM</span>
+          <div>
+            <p class="me-name">Alex M.</p>
+            <p class="me-meta">Grade 10</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="page">
+        <div class="stack">
+          <header class="page-head">
+            <h1 class="page-title t-stagger-line">Hey, Alex</h1>
+            <p class="page-sub t-stagger-line t-stagger-line--2">What’s one thing you’d like to understand better today?</p>
+          </header>
+
+          <section class="card ask" aria-labelledby="ask-title">
+            <h2 class="visually-hidden" id="ask-title">Start a help request</h2>
+            <p class="sentence">
+              I need help with
+              <input class="blank" name="topic" aria-label="Topic" placeholder="a topic" autocomplete="off" readonly>
+              in
+              <input class="blank" name="course" aria-label="Course" value="Algebra II" autocomplete="off" readonly>.
+            </p>
+            <div class="ask-foot">
+              <a class="btn btn--primary btn--lg" href="help.html">Ask for help</a>
+              <p class="side-text">Classmates in your course will see it.</p>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="mine-title">
+            <div class="section-head">
+              <h2 class="section-title" id="mine-title">Your requests</h2>
+            </div>
+            <div class="card">
+              <ul class="mine">
+                <li class="mine-row">
+                  <div>
+                    <p class="mine-topic">Quadratics</p>
+                    <p class="mine-meta">Algebra II. Posted today, test Friday.</p>
+                  </div>
+                  <span class="status status--live">Waiting for a helper</span>
+                </li>
+                <li class="mine-row">
+                  <div>
+                    <p class="mine-topic">Factoring</p>
+                    <p class="mine-meta">Algebra II. Posted last week.</p>
+                  </div>
+                  <span class="status">Maya helped</span>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="others-title">
+            <div class="section-head">
+              <h2 class="section-title" id="others-title">Classmates who could use your help</h2>
+              <p class="section-note">Based on topics you’re confident in</p>
+            </div>
+            <div class="request-list">
+              <article class="card request request--interactive">
+                <div class="request-top">
+                  <div class="person">
+                    <span class="avatar" aria-hidden="true">JT</span>
+                    <div>
+                      <p class="person-name">Jordan T.</p>
+                      <p class="person-meta">Grade 10</p>
+                    </div>
+                  </div>
+                  <span class="deadline">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    Quiz Thursday
+                  </span>
+                </div>
+                <h3 class="request-topic">Systems of equations <span class="request-course">in Algebra II</span></h3>
+                <p class="request-body">I get substitution, but elimination loses me when neither variable cancels right away.</p>
+                <div class="request-foot">
+                  <div class="request-actions">
+                    <button type="button" class="btn btn--secondary">Offer to help</button>
+                  </div>
+                  <button type="button" class="text-btn">Report</button>
+                </div>
+              </article>
+
+              <article class="card request request--interactive">
+                <div class="request-top">
+                  <div class="person">
+                    <span class="avatar" aria-hidden="true">SK</span>
+                    <div>
+                      <p class="person-name">Sam K.</p>
+                      <p class="person-meta">Grade 10</p>
+                    </div>
+                  </div>
+                </div>
+                <h3 class="request-topic">Cell transport <span class="request-course">in Biology</span></h3>
+                <p class="request-body">I mix up diffusion and active transport. Which one needs energy, and why?</p>
+                <div class="request-foot">
+                  <div class="request-actions">
+                    <button type="button" class="btn btn--secondary">Offer to help</button>
+                  </div>
+                  <button type="button" class="text-btn">Report</button>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <aside class="context" aria-label="Your connections">
+          <section class="card">
+            <h2 class="side-title">People you’ve studied with</h2>
+            <ul class="side-list">
+              <li class="person">
+                <span class="avatar" aria-hidden="true">MR</span>
+                <div>
+                  <p class="person-name">Maya R.</p>
+                  <p class="reason">Helped you with factoring</p>
+                </div>
+              </li>
+              <li class="person">
+                <span class="avatar" aria-hidden="true">DO</span>
+                <div>
+                  <p class="person-name">Daniel O.</p>
+                  <p class="reason">You helped with cell division</p>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          <section class="card card--flat">
+            <h2 class="side-title">How matching works</h2>
+            <p class="side-text side-text--spaced">We suggest classmates in your course who said they’re strong at the topic you need. Each suggestion says why. No scores, no guesswork.</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
 </body>
 </html>
