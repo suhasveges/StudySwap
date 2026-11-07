@@ -10,10 +10,23 @@ Update this at the end of every work session, then commit it.
 - Firebase project created (Spark plan), Hosting placeholder page deployed via PR
 - Project CLAUDE.md and progress log added
 
-- UI draft remade from the master prompt (desktop only, nothing wired up): Home, Ask for help, Chat, Profile in public/, shared styles in public/css/styles.css. Sidebar layout, smooth page transitions (transitions-dev skill), darker teals for readable contrast
+- UI draft v1: calm light mode, teal accent (save point: commit 05212e9)
+- UI draft v2 "Energetic Blue" (2026-11-06): blue sidebar with a sliding yellow pill, blue banner on Home, Bricolage Grotesque headings + Hanken Grotesk body
+  - Lively touches: 3D tilt cards with glare, flip cards on Profile, math doodles that drift with the mouse, cycling example topics in the Home ask box, fill-in-the-blank request form, typing dots in Chat, smooth page transitions
+  - Works at phone, tablet, laptop and wide screens (checked at 390, 768, 1024, 1440, 1920 px). Phones get a bottom nav bar
+  - Keyboard focus rings on everything; all motion turns off for people with "reduce motion" set
+  - New favicon (the two-dot logo), shared JS in public/js/ui.js (visual only)
+  - Still a draft: buttons do nothing, all people shown are sample data
+
+- UI final draft (2026-11-06): yellow removed, blue + white only
+  - Home rebuilt on a clean 12-column grid: ask banner, profile, 4 stat tiles, learning-hours bar chart (Week/Month toggle, hover tooltips), coming up, 3D skills roadmap (cubes on a tilting board, Algebra II/Biology toggle, click a topic for details), requests, helpers, your requests, time-by-subject donut, topics you could teach
+  - Pages now fill wide screens; Profile no longer stops at 1100px
+  - Pressing any button shows a small "Design draft" message instead of doing nothing silently
+  - Fixed: duplicate "Algebra II test" in Coming up; doodles no longer sit behind the Ask button; squeezed cards between 1024 and 1199px
+  - Checked at 390, 800, 1024, 1100, 1470, 1920 px, no sideways scrolling, no console errors, reduced motion respected
 
 ## In progress
-- UI draft on branch feat/ui-draft, not committed yet, awaiting approval
+- UI final draft on branch feat/ui-draft, not committed yet. Deploy to Firebase Hosting needs `npx firebase-tools login` first
 - Full reference: docs/project-overview.md
 
 ## Known draft limits
@@ -23,18 +36,17 @@ Update this at the end of every work session, then commit it.
 
 ## Next
 - Approve UI draft, commit, open PR (then deploy only after approval)
-- Phone layout (skipped for this draft)
 - Write Firestore Security Rules (first version)
 - First slice: sign up/log in -> post a help request -> see a list of requests
 
 ## Decisions
 - Backend: Firebase Auth + Firestore, free plan only
-- Frontend for now: plain HTML and CSS, no framework, no build step
-- Design: calm light mode, one teal accent, Hanken Grotesk, desktop sidebar layout (see docs/ui-master-prompt.md)
+- Frontend for now: plain HTML, CSS and a little JS, no framework, no build step
+- Design: "Energetic Blue", blue #2554D6 + white only (no yellow), lively but clean; the spec's look is outdated, the draft is the reference now
+- Learning hours, stat tiles and the skills roadmap lean toward the gamification the spec cut. Kept as plain facts (no streaks, points or scores); revisit before real data
 
 ## Open questions / blockers
 - Spec still describes Supabase/Postgres/RLS; we use Firebase. Needs updating
 - Keep or remove Firebase Analytics (spec says no individual tracking)?
 - Which school and first course? Who reviews reports?
-- Self-host the font instead of loading it from Google Fonts?
-- Add .playwright-mcp/ (screenshot folder) to .gitignore?
+- Self-host the fonts instead of loading them from Google Fonts?

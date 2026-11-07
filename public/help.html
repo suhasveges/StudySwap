@@ -3,48 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ask for help · StudySwap</title>
-  <meta name="description" content="Post a help request. Classmates in your course who are strong at the topic will see it.">
-  <meta name="theme-color" content="#F7F9FA">
+  <title>Ask for help | StudySwap</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="description" content="StudySwap helps classmates help each other. Post what you're stuck on and a classmate who knows it can help.">
+  <meta name="theme-color" content="#EDF2FA">
   <meta name="color-scheme" content="light">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <div class="app">
     <aside class="sidebar">
-      <a class="wordmark" href="index.html" translate="no"><span class="wordmark-mark" aria-hidden="true"></span>StudySwap</a>
+      <a class="wordmark" href="index.html">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span class="wordmark-text">StudySwap</span>
+      </a>
 
       <nav class="nav" aria-label="Main">
         <a class="nav-link" href="index.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>
-          Home
+          <span class="nav-label">Home</span>
         </a>
         <a class="nav-link" href="help.html" aria-current="page">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          Ask for help
+          <span class="nav-label">Ask for help</span>
         </a>
         <a class="nav-link" href="chat.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
-          Chat
+          <span class="nav-label">Chat</span>
         </a>
         <a class="nav-link" href="profile.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-          Profile
+          <span class="nav-label">Profile</span>
         </a>
       </nav>
 
       <div class="sidebar-foot">
         <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
         <div class="me">
-          <span class="avatar" aria-hidden="true">AM</span>
-          <div>
+          <span class="avatar avatar--me" aria-hidden="true">AM</span>
+          <div class="me-text">
             <p class="me-name">Alex M.</p>
-            <p class="me-meta">Grade 10</p>
+            <p class="me-sub">Grade 10</p>
           </div>
         </div>
       </div>
@@ -52,90 +57,106 @@
 
     <main class="main" id="main">
       <div class="page">
-        <div class="stack">
-          <header class="page-head">
-            <h1 class="page-title t-stagger-line">Ask for help</h1>
-            <p class="page-sub t-stagger-line t-stagger-line--2">Say what you’re stuck on. Classmates who know it will see your request.</p>
-          </header>
+        <header class="topbar reveal" style="--i:0">
+          <div>
+            <h1>Ask for help</h1>
+            <p class="topbar-sub">Fill in the blanks. A classmate who knows it will see your request.</p>
+          </div>
+          <div class="user-chip">
+            <span class="avatar avatar--sm avatar--me" aria-hidden="true">AM</span>
+            <span class="user-name">Alex M.</span>
+          </div>
+        </header>
 
-          <form class="card compose" aria-label="New help request" onsubmit="return false">
-            <p class="sentence sentence--lg">
+        <div class="ask-layout">
+          <form class="card compose reveal" style="--i:1" aria-labelledby="compose-title" onsubmit="return false">
+            <h2 class="sr-only" id="compose-title">Your request</h2>
+            <p class="sentence">
               I need help with
-              <input class="blank" name="topic" aria-label="Topic" value="Quadratics" autocomplete="off" readonly>
+              <input class="blank" type="text" value="Quadratics" aria-label="Topic" readonly>
               in
-              <input class="blank" name="course" aria-label="Course" value="Algebra II" autocomplete="off" readonly>
+              <input class="blank" type="text" value="Algebra II" aria-label="Course" readonly>
               before
-              <input class="blank" name="deadline" aria-label="Deadline (optional)" value="Friday" autocomplete="off" readonly>.
+              <input class="blank" type="text" value="Friday" aria-label="Deadline (optional)" readonly>.
             </p>
 
-            <div class="field">
+            <div class="stack-sm">
               <label class="field-label" for="details">What’s confusing? (optional)</label>
               <p class="field-hint" id="details-hint">A sentence or two helps a classmate know where to start.</p>
-              <textarea class="textarea" id="details" name="details" aria-describedby="details-hint" placeholder="For example: I can factor, but I don’t know when to use the quadratic formula instead…" readonly></textarea>
+              <textarea class="textarea" id="details" aria-describedby="details-hint" readonly placeholder="For example: I can factor, but I don’t know when to use the quadratic formula instead…"></textarea>
             </div>
 
-            <p class="visibility">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg>
-              <span>Only classmates in <strong>Algebra II</strong> can see this. They’ll see your display name and grade.</span>
-            </p>
+            <div class="visibility">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg>
+              <p>Only classmates in <strong>Algebra II</strong> can see this. They’ll see your display name and grade.</p>
+            </div>
 
             <div class="form-actions">
-              <button type="button" class="btn btn--primary btn--lg">Post request</button>
-              <a class="text-btn" href="index.html">Cancel</a>
+              <button class="btn btn--primary" type="button">Post request</button>
+              <a class="btn btn--ghost" href="index.html">Cancel</a>
             </div>
           </form>
-        </div>
 
-        <aside class="context" aria-label="Preview and suggested helpers">
-          <section class="stack-sm">
-            <h2 class="preview-label">Preview of what classmates see</h2>
-            <article class="card request">
-              <div class="request-top">
+          <aside class="stack" aria-label="Preview and suggestions">
+            <div class="reveal" style="--i:2">
+              <p class="preview-label">How classmates will see it</p>
+              <article class="req card--action" data-tilt>
                 <div class="person">
-                  <span class="avatar" aria-hidden="true">AM</span>
+                  <span class="avatar avatar--me" aria-hidden="true">AM</span>
                   <div>
                     <p class="person-name">Alex M.</p>
-                    <p class="person-meta">Grade 10</p>
+                    <p class="person-sub">Grade 10</p>
                   </div>
                 </div>
-                <span class="deadline">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                  Friday
-                </span>
-              </div>
-              <h3 class="request-topic">Quadratics <span class="request-course">in Algebra II</span></h3>
-            </article>
-          </section>
+                <div class="chips">
+                  <span class="chip">Algebra II</span>
+                  <span class="chip chip--due">Friday</span>
+                </div>
+                <h3 class="req-topic">Quadratics</h3>
+                <p class="req-text">I can factor, but I don’t know when to use the quadratic formula instead.</p>
+                <div class="req-foot">
+                  <span class="status status--waiting"><span class="status-dot" aria-hidden="true"></span>Waiting for a helper</span>
+                </div>
+              </article>
+            </div>
 
-          <section class="card">
-            <h2 class="side-title">Who might help</h2>
-            <ul class="side-list">
-              <li class="person">
-                <span class="avatar" aria-hidden="true">MR</span>
-                <div>
-                  <p class="person-name">Maya R.</p>
-                  <p class="reason">Strong at quadratics, and helped you before</p>
+            <section class="card reveal" style="--i:3" aria-labelledby="helpers-title">
+              <div class="card-head">
+                <h2 class="card-title" id="helpers-title">Who might help</h2>
+              </div>
+              <div class="stack-sm">
+                <div class="helper">
+                  <span class="avatar avatar--c" aria-hidden="true">MR<span class="online"></span></span>
+                  <div>
+                    <p class="person-name">Maya R. <span class="sr-only">(online)</span></p>
+                    <p class="helper-why">Strong at quadratics. Helped you with factoring.</p>
+                  </div>
                 </div>
-              </li>
-              <li class="person">
-                <span class="avatar" aria-hidden="true">LC</span>
-                <div>
-                  <p class="person-name">Leo C.</p>
-                  <p class="reason">Strong at quadratics, and wants help with graphing, which you know</p>
+                <div class="helper">
+                  <span class="avatar avatar--d" aria-hidden="true">LC</span>
+                  <div>
+                    <p class="person-name">Leo C.</p>
+                    <p class="helper-why">Strong at quadratics. Wants help with graphing, which you know.</p>
+                  </div>
                 </div>
-              </li>
-              <li class="person">
-                <span class="avatar" aria-hidden="true">PS</span>
-                <div>
-                  <p class="person-name">Priya S.</p>
-                  <p class="reason">Strong at factoring, which is on your list</p>
+                <div class="helper">
+                  <span class="avatar avatar--a" aria-hidden="true">PS</span>
+                  <div>
+                    <p class="person-name">Priya S.</p>
+                    <p class="helper-why">Strong at factoring, which is on your list.</p>
+                  </div>
                 </div>
-              </li>
-            </ul>
-          </section>
-        </aside>
+              </div>
+              <p class="how">We suggest classmates in your course who said they’re strong at the topic you need. Each suggestion says why.</p>
+            </section>
+          </aside>
+        </div>
+
+        <p class="draft-note draft-note--page">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
       </div>
     </main>
   </div>
+
+  <script src="js/ui.js"></script>
 </body>
 </html>
