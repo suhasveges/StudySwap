@@ -138,8 +138,8 @@
                   <h3 id="g-name">Display name</h3>
                   <div class="field">
                     <label class="field-label" for="a-name">Name classmates see</label>
-                    <input class="input" id="a-name" name="displayName" value="Alex M." maxlength="30" autocomplete="nickname" aria-describedby="a-name-hint a-name-err" required>
-                    <p class="field-hint" id="a-name-hint">First name and last initial, like “Alex M.”</p>
+                    <input class="input" id="a-name" name="displayName" value="" maxlength="30" autocomplete="nickname" aria-describedby="a-name-hint a-name-err" required>
+                    <p class="field-hint" id="a-name-hint">First name and last initial, like “Sam K.”</p>
                     <p class="field-error" id="a-name-err" role="alert"></p>
                   </div>
                 </section>
@@ -148,12 +148,11 @@
                   <h3 id="g-email">Email</h3>
                   <div class="set-row">
                     <div class="set-row-text">
-                      <p class="set-label">alex.m@student.example.org</p>
-                      <p class="set-hint">Only you see this. Verify it to finish setting up your account.</p>
+                      <p class="set-label" id="a-email"></p>
+                      <p class="set-hint">Only you see this.</p>
                     </div>
-                    <span class="chip chip--due">Not verified</span>
+                    <span class="chip chip--ok">Verified</span>
                   </div>
-                  <div><button class="btn btn--secondary btn--sm" type="button" data-toast="This isn’t connected yet, so no email was sent.">Resend verification email</button></div>
                 </section>
 
                 <section class="set-sec" aria-labelledby="g-pass" data-keywords="password security login change reset">
@@ -194,12 +193,12 @@
                 <section class="set-sec" aria-labelledby="g-info" data-keywords="school grade age joined details">
                   <h3 id="g-info">Account details</h3>
                   <dl class="info-list">
-                    <div><dt>School</dt><dd>Sample High School (pilot)</dd></div>
-                    <div><dt>Grade</dt><dd>10</dd></div>
+                    <div><dt>School</dt><dd id="a-school"></dd></div>
+                    <div><dt>Level</dt><dd id="a-level"></dd></div>
                     <div><dt>Age check</dt><dd>Confirmed 13 or older</dd></div>
-                    <div><dt>Joined</dt><dd>October 2026</dd></div>
+                    <div><dt>Joined</dt><dd id="a-joined"></dd></div>
                   </dl>
-                  <p class="field-hint">To change your school or grade, ask your teacher. StudySwap never asks for your phone number, address, or location.</p>
+                  <p class="field-hint">To change your school or level, contact the StudySwap team. StudySwap never asks for your phone number, address, or location.</p>
                 </section>
 
                 <section class="set-sec" aria-labelledby="g-out" data-keywords="sign out log out logout">
@@ -332,7 +331,7 @@
                       <span class="pv-avatar av-blue" id="pv-initials" aria-hidden="true">AM</span>
                       <h3 class="pv-name" id="pv-name">Alex M.</h3>
                       <p class="pv-headline" id="pv-headline"></p>
-                      <p class="pv-meta" id="pv-meta">Grade 10, Sample High School</p>
+                      <p class="pv-meta" id="pv-meta"></p>
                       <p class="pv-bio" id="pv-bio"></p>
                       <div class="pv-section" id="pv-courses-wrap"><p class="pv-sub">Courses</p><div class="chips" id="pv-courses"></div></div>
                       <div class="pv-section"><p class="pv-sub">Can help with</p><ul class="bubbles" id="pv-skills"></ul></div>

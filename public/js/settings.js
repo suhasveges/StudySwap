@@ -656,6 +656,16 @@
 
   // remember how every panel starts, so we can tell when something changed
   Object.keys(panels).forEach(function (k) { snapshot[k] = initial[k] = readState(panels[k]); });
+
+  // When your account loads (js/auth-guard.js), put your real name in the name box.
+  // This is the new starting point, so it doesn't count as an unsaved change.
+  document.addEventListener('studyswap:me', function (e) {
+    var form = panels.account;
+    if (current === 'account' && isDirty()) return;   // don't overwrite something you're typing
+    acc.displayName.value = e.detail.name;
+    snapshot.account = initial.account = readState(form);
+    updatePreview();
+  });
   filterConn();
   show(wanted(), false);
   window.addEventListener('hashchange', route);

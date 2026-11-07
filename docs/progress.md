@@ -101,8 +101,14 @@ Update this at the end of every work session, then commit it.
 
 - 2026-11-07: contact emails (shlokckansara@gmail.com, suhasveges@gmail.com) added to the Terms of Service and Privacy Policy (branch feat/contact-email), deployed
 
+- Real account info everywhere (2026-11-07, branch fix/real-account-info)
+  - Settings > Account now shows your real name (in the name box), email, school, level and join date instead of the sample "Alex M." / alex.m@student.example.org / Sample High School
+  - Email shows "Verified" (you can't get into the app without a verified email), so the "Not verified / Resend" sample was removed
+  - "Grade 10" under your name (home card, profile, Ask preview) now shows your level; the "How classmates will see it" card on the Ask page shows your name
+  - Filling the name box doesn't count as an unsaved change in Settings
+
 ## In progress
-- 2026-11-07: live site is deployed from feat/contact-email. Until that PR is merged, deploy from feat/contact-email, not main
+- 2026-11-07: live site is deployed from fix/real-account-info (PR #23). Until that PR is merged, deploy from fix/real-account-info, not main
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
@@ -135,3 +141,4 @@ Update this at the end of every work session, then commit it.
 - Which middle/high schools go into public/data/schools.json?
 - If a country has no colleges in the university list, college students there can't sign up. OK for now?
 - Self-host the fonts instead of loading them from Google Fonts?
+

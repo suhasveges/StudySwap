@@ -2,7 +2,8 @@
 // You only get in if: you're signed in, your email is verified, and you finished
 // the sign-up steps (your profile exists). Otherwise you go to the welcome page.
 // The page stays hidden (html.auth-pending) until we know.
-// Once in, the sample "Alex M." in the header and sidebar becomes your real name.
+// Once in, the sample "Alex M." placeholders (header, sidebar, profile cards,
+// Settings > Account) become your real name, email, school and level.
 // Your display settings (theme, text size...) are saved in your account at
 // prefs/{your user id}, so they follow you to any device.
 // Any button with data-sign-out signs you out (and resets this device's settings).
@@ -45,17 +46,28 @@ function setText(selector, text) {
   document.querySelectorAll(selector).forEach((el) => { el.textContent = text; });
 }
 
-function showMe(profile) {
+function showMe(profile, user) {
   const first = profile.firstName;
   const last = profile.lastName || '';
   const short = last ? `${first} ${last[0].toUpperCase()}.` : first;   // "Sam K."
   const initials = (first[0] + (last[0] || '')).toUpperCase();
 
-  setText('.me-name, .user-name, #pc-name, #profile-name, #pv-name', short);
+  const level = LEVELS[profile.level] || '';
+  setText('.me-name, .user-name, #pc-name, #profile-name, #pv-name, [data-me-name]', short);
   setText('.avatar--me', initials);
-  setText('.me-sub', LEVELS[profile.level] || '');
+  setText('.me-sub, [data-me-sub]', level);
   const hey = document.querySelector('.page h1');
   if (hey && hey.textContent.trim().startsWith('Hey,')) hey.textContent = `Hey, ${first}`;
+
+  // Settings > Account (only on the Settings page)
+  setText('#a-email', user.email || '');
+  setText('#a-school', profile.school || '');
+  setText('#a-level', level);
+  setText('#pv-meta', [level, profile.school].filter(Boolean).join(', '));
+  const joined = profile.createdAt && profile.createdAt.toDate ? profile.createdAt.toDate() : null;
+  setText('#a-joined', joined ? joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '');
+  // Tell settings.js so it can fill the name box without counting it as an unsaved change.
+  document.dispatchEvent(new CustomEvent('studyswap:me', { detail: { name: short } }));
 }
 
 // Popup: "Please accept the Terms of Service". It can't be closed with Escape;
@@ -128,7 +140,7 @@ onAuthStateChanged(auth, async (user) => {
     location.replace('welcome.html');
     return;
   }
-  showMe(snap.data());
+  showMe(snap.data(), user);
   await syncPrefs(user.uid);
   document.documentElement.classList.remove('auth-pending');
   if (snap.data().termsVersion !== TERMS_VERSION) askForTerms(user.uid);
