@@ -58,7 +58,7 @@
   font-size: var(--text-base);
   transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
 }
-select.auth-input { cursor: pointer; }
+select.auth-input { cursor: pointer; font: inherit; font-size: var(--text-base); color: inherit; }
 .auth-input:hover { border-color: var(--blue-200); }
 .auth-input:focus { outline: none; border-color: var(--blue-600); box-shadow: 0 0 0 3px var(--blue-100); }
 .auth-input[aria-invalid="true"] { border-color: var(--coral-ink); }
