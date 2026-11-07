@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome | StudySwap</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="description" content="StudySwap helps classmates help each other. Sign in or create an account to get started.">
+  <meta name="theme-color" content="#EDF2FA">
+  <meta name="color-scheme" content="light dark">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <script src="js/prefs.js"></script>
+</head>
+<body class="auth-body">
+  <main class="auth" id="main">
+    <!-- Left: blue brand panel -->
+    <section class="auth-brand" aria-label="About StudySwap">
+      <a class="wordmark" href="welcome.html">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span class="wordmark-text">StudySwap</span>
+      </a>
+      <div class="auth-brand-copy">
+        <h1 class="auth-brand-title">Stuck on something? A classmate gets it.</h1>
+        <p class="auth-brand-sub">Post what you need help with, get matched with someone who knows it, and study together.</p>
+      </div>
+      <p class="auth-brand-foot">For students 13 and older.</p>
+    </section>
+
+    <!-- Right: the white card. Only one view is shown at a time. -->
+    <section class="auth-panel">
+      <div class="auth-card">
+
+        <!-- View 1: choose sign in or sign up -->
+        <div class="auth-view" data-view="choose">
+          <h2 class="auth-title" tabindex="-1">Welcome to StudySwap</h2>
+          <p class="auth-sub">You need an account to use StudySwap.</p>
+          <div class="auth-choices">
+            <button type="button" class="btn btn--primary auth-wide" id="go-signup">Sign up</button>
+            <button type="button" class="btn btn--secondary auth-wide" id="go-signin">Sign in</button>
+          </div>
+          <p class="auth-note" id="signin-note" role="status"></p>
+        </div>
+
+        <!-- View 2: sign up, 4 steps -->
+        <form class="auth-view" data-view="signup" id="signup-form" novalidate hidden>
+          <div class="auth-progress">
+            <p class="auth-step-count" id="step-count">Step 1 of 4</p>
+            <div class="auth-bar" aria-hidden="true"><span class="auth-bar-fill" id="bar-fill"></span></div>
+          </div>
+
+          <!-- Step 1: basic info -->
+          <fieldset class="auth-step" data-step="1">
+            <legend class="auth-title" tabindex="-1">Create your account</legend>
+            <div class="auth-row">
+              <div class="auth-field">
+                <label class="field-label" for="first-name">First name</label>
+                <input class="auth-input" id="first-name" name="firstName" autocomplete="given-name" maxlength="50" required>
+                <p class="auth-error" id="first-name-err"></p>
+              </div>
+              <div class="auth-field">
+                <label class="field-label" for="last-name">Last name</label>
+                <input class="auth-input" id="last-name" name="lastName" autocomplete="family-name" maxlength="50" required>
+                <p class="auth-error" id="last-name-err"></p>
+              </div>
+            </div>
+            <div class="auth-field">
+              <label class="field-label" for="email">Email</label>
+              <input class="auth-input" id="email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" required>
+              <p class="auth-error" id="email-err"></p>
+            </div>
+            <div class="auth-field">
+              <label class="field-label" for="password">Password</label>
+              <div class="auth-pw">
+                <input class="auth-input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" aria-describedby="password-hint" required>
+                <button type="button" class="auth-pw-toggle" id="pw-toggle" aria-pressed="false">Show</button>
+              </div>
+              <p class="field-hint" id="password-hint">At least 8 characters.</p>
+              <p class="auth-error" id="password-err"></p>
+            </div>
+            <div class="auth-field">
+              <label class="field-label" for="country">Country or region</label>
+              <select class="auth-input" id="country" name="country" autocomplete="country" required>
+                <option value="" selected disabled>Choose one</option>
+              </select>
+              <p class="auth-error" id="country-err"></p>
+            </div>
+          </fieldset>
+
+          <!-- Step 2: birthdate -->
+          <fieldset class="auth-step" data-step="2" hidden>
+            <legend class="auth-title" tabindex="-1">When's your birthday?</legend>
+            <p class="auth-sub">StudySwap is for people 13 and older.</p>
+            <div class="auth-field">
+              <label class="field-label" for="birthdate">Birthdate</label>
+              <input class="auth-input" id="birthdate" name="birthdate" type="date" autocomplete="bday" required>
+              <p class="auth-error" id="birthdate-err"></p>
+            </div>
+          </fieldset>
+
+          <!-- Step 3: level of study -->
+          <fieldset class="auth-step" data-step="3" hidden>
+            <legend class="auth-title" tabindex="-1">What are you studying right now?</legend>
+            <div class="auth-field">
+              <label class="field-label" for="level">Level of study</label>
+              <select class="auth-input" id="level" name="level" required>
+                <option value="" selected disabled>Choose one</option>
+                <option value="middle">Middle school</option>
+                <option value="high">High school</option>
+                <option value="college">College</option>
+              </select>
+              <p class="auth-error" id="level-err"></p>
+            </div>
+          </fieldset>
+
+          <!-- Step 4: school -->
+          <fieldset class="auth-step" data-step="4" hidden>
+            <legend class="auth-title" tabindex="-1" id="school-title">Which school do you go to?</legend>
+            <div class="auth-field">
+              <label class="field-label" for="school" id="school-label">School name</label>
+              <div class="combo">
+                <input class="auth-input" id="school" name="school" type="text" autocomplete="off" spellcheck="false"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="school-list"
+                       aria-describedby="school-hint" maxlength="150" required>
+                <ul class="combo-list" id="school-list" role="listbox" aria-labelledby="school-label" hidden></ul>
+              </div>
+              <p class="field-hint" id="school-hint"></p>
+              <p class="auth-error" id="school-err"></p>
+            </div>
+          </fieldset>
+
+          <p class="auth-error auth-error--form" id="form-err" role="alert"></p>
+
+          <div class="auth-actions">
+            <button type="button" class="btn btn--ghost" id="back-btn">Back</button>
+            <button type="submit" class="btn btn--primary" id="next-btn">Next</button>
+          </div>
+        </form>
+
+        <!-- View 3: check your email -->
+        <div class="auth-view" data-view="verify" hidden>
+          <h2 class="auth-title" tabindex="-1">Check your email</h2>
+          <p class="auth-sub">We sent a link to <strong id="verify-email"></strong>. Open it to verify your email, then come back and press Continue.</p>
+          <div class="auth-choices">
+            <button type="button" class="btn btn--primary auth-wide" id="verify-continue">Continue</button>
+            <button type="button" class="btn btn--secondary auth-wide" id="verify-resend">Send the email again</button>
+            <button type="button" class="btn btn--ghost auth-wide" id="verify-signout">Use a different account</button>
+          </div>
+          <p class="auth-note" id="verify-note" role="status"></p>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/signup.js"></script>
+</body>
+</html>

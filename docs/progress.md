@@ -36,6 +36,21 @@ Update this at the end of every work session, then commit it.
   - Settings link added to the sidebar on every page (5 tabs on phones); Profile header links to Settings
   - Checked at 390, 800, 1024, 1470, 1920 px in light and dark, default and larger text: no sideways scrolling, no text under 12px, no console errors
 
+
+- Sign-up (2026-11-06, branch feat/signup)
+  - New welcome page (public/welcome.html) with Sign up and Sign in. Sign in is NOT built yet (shows "coming soon")
+  - Sign-up has 4 steps: (1) first name, last name, email, password (8+ chars), country/region; (2) birthdate, must be 13+ today, no max age; (3) level: middle school / high school / college; (4) school
+  - School step: college students must pick from a list of ~10,000 universities (free MIT-licensed Hipo list, saved in public/data/universities.json). Middle/high school students can type their school's full name, with suggestions from public/data/schools.json (empty for now, add pilot schools there)
+  - After sign-up: Firebase sends a verification email; the "Check your email" screen waits until it's verified
+  - All 4 app pages now require a signed-in, verified account (public/js/auth-guard.js). Otherwise they send you to welcome.html. The pages themselves did not change
+  - Profile saved to Firestore at users/{uid}: firstName, lastName, country, birthdate (full date), level, school, schoolFromList, createdAt
+  - First Firestore Security Rules (firestore.rules): you can only read/write your own profile, every field is checked, the rules re-check 13+, birthdate can't be changed later, everything else is locked
+  - Tested in a headless browser: redirect works, every step's errors show, under-13 is blocked, college must be picked from the list, high school accepts typed names, no sideways scroll at 390px, no console errors. The final "Create account" press was NOT tested against real Firebase yet (see below)
+  - Spec and CLAUDE.md updated: open sign-up for middle/high/college, no invite code
+
+## In progress
+- Before sign-up works for real, in the Firebase console (free): turn on Authentication > Sign-in method > Email/Password, and create the Firestore database. Then deploy the rules: `npx firebase-tools login` and `npx firebase-tools deploy --only firestore:rules`
+- Settings PR open for review. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
 - Full review (2026-11-07, branch fix/full-review): tested every link and button on all 5 pages (39 buttons, all give feedback, all links work), every Settings switch/radio, save/cancel, dialogs, keyboard
   - Fixed: Settings form fields named like built-in browser features (matches, focus, text, links) were breaking form code; renamed
   - Fixed: on short or zoomed-in windows the bottom of the sidebar got cut off; the draft note now moves into the page and the sidebar scrolls if needed
@@ -56,19 +71,24 @@ Update this at the end of every work session, then commit it.
 - The Firebase config script was removed from index.html. Recover it from commit 92b254b or the Firebase console when we wire things up
 
 ## Next
+- Firebase console setup above, then test a real sign-up end to end
+- Build Sign in (and "forgot password")
 - Review + merge the Settings PR, then deploy
 - After sign-in exists: connect Account/Profile/Privacy/Notifications settings to Firebase (Security Rules must enforce Privacy)
-- Write Firestore Security Rules (first version)
-- First slice: sign up/log in -> post a help request -> see a list of requests
+- First slice: post a help request -> see a list of requests
 
 ## Decisions
 - Backend: Firebase Auth + Firestore, free plan only
 - Frontend for now: plain HTML, CSS and a little JS, no framework, no build step
 - Design: "Energetic Blue", blue #2554D6 + white only (no yellow), lively but clean; the spec's look is outdated, the draft is the reference now
 - Learning hours, stat tiles and the skills roadmap lean toward the gamification the spec cut. Kept as plain facts (no streaks, points or scores); revisit before real data
+- 2026-11-06: open sign-up (no invite code) for 13+ middle school, high school and college students. Full birthdate stored (private to the owner). Spec and CLAUDE.md updated
+- Firebase web config lives in public/js/firebase.js. It is not a secret (every browser needs it); the security rules protect the data. A .env file doesn't work without a build step
 
 ## Open questions / blockers
 - Spec still describes Supabase/Postgres/RLS; we use Firebase. Needs updating
 - Keep or remove Firebase Analytics (spec says no individual tracking)?
 - Which school and first course? Who reviews reports?
+- Which middle/high schools go into public/data/schools.json?
+- If a country has no colleges in the university list, college students there can't sign up. OK for now?
 - Self-host the fonts instead of loading them from Google Fonts?
