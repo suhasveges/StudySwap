@@ -226,12 +226,22 @@ Update this at the end of every work session, then commit it.
   - Welcome tour step now points at Connections; Home "Where do you want to go?" says "Connections & chats"
   - Tested with a stand-in Firebase: open/send/hide/show/close/Esc/draft/redirect/accept-to-chat, Settings and menu, profile Message link, phone (390 px) light and dark, no errors, no sideways scroll
 
+- 2026-11-07: Topic levels (branch feat/topic-levels)
+  - Every topic has a level: Middle school, High school, AP / Honors, College, Professional. Picked from a dropdown when adding a topic (starts at your own level of study), changeable on each chip
+  - "Can help with" level = the highest level you can teach it at. "Need help with" level = the level you're at
+  - Matching rule: a classmate fits only if their level is at or above the level needed; the closest level is listed first. Match reasons say the level ("…with Chemistry (High school level)")
+  - Where: Your topics pop-up (Home), Post a swap ("My level in this topic" + level per offer, shown in the preview), profile chips and flip cards, Home roadmap and My swap posts, Settings preview
+  - Stored as lists next to the topics: profiles.skillLevels, profileWants.wantLevels, requests.topicLevel + offerLevels. Old topics without a level count as "any level" and still match. Rules check every level is one of the allowed values, one per topic (optional fields, so older data still saves)
+  - Tested: matching rules (9 cases, all pass), plus pages with a stand-in Firebase: save levels, change a level and watch matches update, post a swap with levels, profile, Settings (saving the bio keeps levels), phone width. Rules compile (dry run)
+- 2026-11-07: Home shortcut swap (branch feat/home-profile-shortcut)
+  - "Where do you want to go?" no longer has "Mutual swaps" (it only scrolled down the same page). It's now "Your profile" (How classmates see you), which opens profile.html
 - 2026-11-07: Layout polish pass (branch fix/layout-polish)
   - Connections: all four tabs always visible (2x2 grid on phones and when a chat is open; "Recommended" used to be cut off). Gap added between the tabs/search row and the list
   - Sliding tab highlight can now move to a second row (js/ui.js)
   - Home: "Where do you want to go?" is one list at every size (on tablets it was squeezed into 3 columns, one word per line). The "Not posted yet" tag no longer stretches across the whole roadmap card
   - Profile: cover band is edge to edge on phones too (a phone rule was adding card padding around it; same fix for the chat panel). Name no longer touches the cover band. Both topic cards have a note under the title so they line up. Flip hint has space above it and mentions tap
   - Welcome: card bottom spacing now matches the top (empty message line no longer takes room)
+  - Level dropdowns on topic chips (from topic levels) are 28 px tall so they are easy to tap (were 22 px)
   - Tested with a stand-in Firebase: 13 pages x 7 sizes (360 to 1920 px) x light/dark+larger text: no errors, no sideways scroll, nothing off screen or cut off; tab clicks, chat open at 390/768/1024/1280/1440/1920 px
 
 ## In progress

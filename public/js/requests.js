@@ -51,7 +51,9 @@ export async function postRequest(me, profile, fields) {
     school: me.school,
     avatarColor: profile.avatarColor || 'blue',
     topic: fields.topic.slice(0, 60),
-    offers: fields.offers.slice(0, MAX_OFFERS).map((o) => o.slice(0, 40)),
+    topicLevel: levelOk(fields.topicLevel) ? fields.topicLevel : 'any',
+    offers: topicsOf(fields.offers).slice(0, MAX_OFFERS).map((o) => o.slice(0, 40)),
+    offerLevels: levelsOf(fields.offers).slice(0, MAX_OFFERS),
     course: fields.course.slice(0, 40),
     deadline: fields.deadline.slice(0, 30),
     details: fields.details.slice(0, 300),
@@ -77,71 +79,124 @@ export async function loadSchoolProfiles(school, myUid) {
 }
 
 // "Topics I want help with" of students at my school who show them to their class
-// (the rules only let me read those). Map: uid -> list of topics.
+// (the rules only let me read those). Map: uid -> [{ t, lv }].
 export async function loadSchoolWants(school) {
   const snap = await getDocs(query(collection(db, 'profileWants'), where('school', '==', school), where('vis', '==', 'class'), limit(300)));
-  return new Map(snap.docs.map((d) => [d.id, d.data().wants || []]));
+  return new Map(snap.docs.map((d) => [d.id, paired(d.data().wants, d.data().wantLevels)]));
 }
 
 // Does `skill` cover `topic`? (same rules as matchReason)
 export const fits = (skill, topic) => !!matchReason(skill, topic);
 
-// First skill that covers one of the needs: { skill, need, exact } or null.
-function firstFit(skills, needs) {
-  let found = null;
-  for (const need of needs || []) {
-    for (const skill of skills || []) {
-      if (!fits(skill, need)) continue;
-      const exact = norm(skill) === norm(need);
-      if (exact) return { skill, need, exact };
-      if (!found) found = { skill, need, exact };
-    }
-  }
-  return found;
+// ---------- Topic levels ----------
+// Every topic can have a level, saved in a list next to the topic list
+// (skills + skillLevels, wants + wantLevels, offers + offerLevels, topic + topicLevel).
+//   "I can help with Chemistry: College"  = I can teach it up to College level.
+//   "I need help with Chemistry: High school" = that's the level I'm at.
+// 'any' = no level picked yet (topics saved before levels existed).
+export const TOPIC_LEVELS = [
+  ['ms', 'Middle school'], ['hs', 'High school'], ['ap', 'AP / Honors'], ['college', 'College'], ['pro', 'Professional']
+];
+const RANK = Object.fromEntries(TOPIC_LEVELS.map(([k], i) => [k, i + 1]));
+export const levelOk = (lv) => lv in RANK;
+export const levelLabel = (lv) => (TOPIC_LEVELS.find(([k]) => k === lv) || [])[1] || '';
+// A new topic starts at the student's own level of study.
+export const defaultLevel = (levelKey) => ({ middle: 'ms', high: 'hs', college: 'college' }[levelKey] || 'hs');
+
+// Topics + their levels -> [{ t, lv }]. Plain strings become { t, lv: 'any' }.
+export function paired(list, levels) {
+  return (list || []).map((x, i) => (typeof x === 'object' && x
+    ? { t: x.t, lv: levelOk(x.lv) ? x.lv : 'any' }
+    : { t: x, lv: levelOk((levels || [])[i]) ? levels[i] : 'any' }));
+}
+// [{ t, lv }] -> the two lists Firestore stores.
+export const topicsOf = (items) => items.map((x) => x.t);
+export const levelsOf = (items) => items.map((x) => (levelOk(x.lv) ? x.lv : 'any'));
+
+// Can someone who knows it up to `skillLv` help someone at `needLv`?
+// Yes if they're at that level or above. Unknown ('any') always fits.
+// Returns how far apart the levels are (0 = same level), or -1 if it doesn't fit.
+export function levelGap(skillLv, needLv) {
+  if (!levelOk(skillLv) || !levelOk(needLv)) return 0.5;   // unknown: fits, but a known close level ranks first
+  const gap = RANK[skillLv] - RANK[needLv];
+  return gap >= 0 ? gap : -1;
 }
 
-// Remove repeats (ignoring case and spaces at the ends).
+// The best skill for one of the needs: same name first, then the closest level.
+// { skill, need, exact, skillLv, needLv, gap } or null.
+function firstFit(skills, needs) {
+  let best = null;
+  const better = (a, b) => !b || Number(a.exact) > Number(b.exact) || (a.exact === b.exact && a.gap < b.gap);
+  for (const n of paired(needs)) {
+    for (const s of paired(skills)) {
+      if (!fits(s.t, n.t)) continue;
+      const gap = levelGap(s.lv, n.lv);
+      if (gap < 0) continue;                              // they need a higher level than this
+      const found = { skill: s.t, need: n.t, exact: norm(s.t) === norm(n.t), skillLv: s.lv, needLv: n.lv, gap };
+      if (better(found, best)) best = found;
+    }
+  }
+  return best;
+}
+
+// Remove repeats (ignoring case and spaces at the ends). Works on strings or { t, lv }.
 export function uniqueTopics(list) {
   const seen = new Set();
-  return list.filter((t) => {
-    const k = String(t || '').toLowerCase().trim();
+  return list.filter((x) => {
+    const k = String((x && typeof x === 'object' ? x.t : x) || '').toLowerCase().trim();
     if (!k || seen.has(k)) return false;
     seen.add(k);
     return true;
   });
 }
 
+// Everything I can help with and everything I need, with levels:
+// my profile topics + my open swap posts.
+export function sidesOf(profile, myOpenPosts) {
+  return {
+    offers: uniqueTopics([...paired(profile.skills, profile.skillLevels), ...myOpenPosts.flatMap((r) => paired(r.offers, r.offerLevels))]),
+    needs: uniqueTopics([...paired(profile.wants, profile.wantLevels), ...myOpenPosts.map((r) => ({ t: r.topic, lv: r.topicLevel || 'any' }))])
+  };
+}
+
 // Mutual swaps for me, one per classmate, best first.
-//   mine:     { offers: [what I can help with], needs: [what I need help with] }
+//   mine:     { offers, needs } from sidesOf() (or plain topic lists)
 //   posts:    open swap posts from other students at my school
-//   profiles: other students' public profiles (skills), wants: Map uid -> wanted topics
+//   profiles: other students' public profiles (skills), wants: Map uid -> [{ t, lv }]
 // Each result: { uid, firstName, lastInitial, level, avatarColor, post (or null),
-//   give: { skill, need } = I help them, get: { skill, need } = they help me }
+//   give: { skill, need, skillLv, needLv } = I help them, get: { ... } = they help me }
 export function findSwaps(mine, posts, profiles, wants) {
   const out = new Map();
   for (const r of posts) {
     if (out.has(r.uid)) continue;                       // newest matching post wins
-    const give = firstFit(mine.offers, [r.topic]);
-    const get = give && firstFit(r.offers, mine.needs);
+    const give = firstFit(mine.offers, [{ t: r.topic, lv: r.topicLevel || 'any' }]);
+    const get = give && firstFit(paired(r.offers, r.offerLevels), mine.needs);
     if (give && get) out.set(r.uid, { uid: r.uid, firstName: r.firstName, lastInitial: r.lastInitial, level: r.level, avatarColor: r.avatarColor, post: r, give, get });
   }
   for (const p of profiles) {
     if (out.has(p.uid) || p.suggest === false) continue;
     const give = firstFit(mine.offers, wants.get(p.uid));
-    const get = give && firstFit(p.skills, mine.needs);
+    const get = give && firstFit(paired(p.skills, p.skillLevels), mine.needs);
     if (give && get) out.set(p.uid, { uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial, level: p.level, avatarColor: p.avatarColor, post: null, give, get });
   }
   const score = (m) => Number(m.give.exact) + Number(m.get.exact);
+  const gap = (m) => m.give.gap + m.get.gap;
   return [...out.values()].sort((a, b) => Number(!!b.post) - Number(!!a.post) || score(b) - score(a)
-    || String(a.firstName).localeCompare(String(b.firstName)));
+    || gap(a) - gap(b) || String(a.firstName).localeCompare(String(b.firstName)));
 }
 
-// The plain-language reason for a match.
+// " (High school level)" or '' when no level is known.
+const atLevel = (lv) => (levelOk(lv) ? ` (${levelLabel(lv)} level)` : '');
+
+// The plain-language reason for a match, with levels when we know them.
 export function swapReason(m) {
   const name = shortName(m);
-  return `You can help ${name} with “${m.give.need}”${m.give.exact ? '' : ` (you know “${m.give.skill}”)`}. `
-    + `${name} can help you with “${m.get.need}”${m.get.exact ? '' : ` (they know “${m.get.skill}”)`}.`;
+  return `You can help ${name} with “${m.give.need}”${atLevel(m.give.needLv)}${m.give.exact ? '' : `. You know “${m.give.skill}”`}. `
+    + `${name} can help you with “${m.get.need}”${atLevel(m.get.needLv)}${m.get.exact ? '' : `. They know “${m.get.skill}”`}.`;
 }
+
+// "Chemistry" + a small level tag, for chips. `esc` = the caller's HTML escaper.
+export const levelTag = (lv, esc) => (levelOk(lv) ? ` <span class="chip-lv">${esc(levelLabel(lv))}</span>` : '');
 
 export const LEVELS = { middle: 'Middle school', high: 'High school', college: 'College' };
 export const initialsOf = (p) => ((p.firstName || '?').charAt(0) + (p.lastInitial || '')).toUpperCase();

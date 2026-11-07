@@ -12,7 +12,7 @@
 import { loadMine } from './profile-data.js';
 import {
   loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, setRequestStatus, findSwaps, swapReason, fits,
-  uniqueTopics, initialsOf, shortName, timeAgo, LEVELS
+  initialsOf, shortName, timeAgo, LEVELS, sidesOf, paired, levelOk, levelGap, levelLabel, levelTag
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections } from './social.js';
 import { openReport } from './safety-ui.js';
@@ -33,14 +33,13 @@ const myOpenPosts = () => requests.filter((r) => r.uid === me.uid && r.status ==
 const othersOpenPosts = () => requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid));
 const visibleClassmates = () => classmates.filter((p) => visible(p.uid));
 
-// Everything I can help with (profile + my open posts) and everything I need (profile + my open posts).
-function mySides() {
-  const posts = myOpenPosts();
-  return {
-    offers: uniqueTopics([...(profile.skills || []), ...posts.flatMap((r) => r.offers || [])]),
-    needs: uniqueTopics([...(profile.wants || []), ...posts.map((r) => r.topic)])
-  };
-}
+// Everything I can help with (profile + my open posts) and everything I need (profile + my open posts),
+// each as { t, lv } (topic + level).
+const mySides = () => sidesOf(profile, myOpenPosts());
+// One post's sides: its offers, and the one topic it needs help with
+const postSides = (r) => ({ offers: paired(r.offers, r.offerLevels), needs: [{ t: r.topic, lv: r.topicLevel || 'any' }] });
+// "Chemistry · High school" (or just "Chemistry" when no level was picked)
+const withLevel = (t, lv) => (levelOk(lv) ? `${t} · ${levelLabel(lv)}` : t);
 const swapsFor = (sides) => findSwaps(sides, othersOpenPosts(), visibleClassmates(), wants);
 
 function swapCard(m) {
@@ -68,7 +67,6 @@ function swapCard(m) {
 function renderSwaps() {
   const box = $('home-requests');
   const list = swaps;
-  $('go-need').textContent = list.length ? plural(list.length, 'classmate fits both ways', 'classmates fit both ways') : 'Classmates who fit both ways';
 
   const sides = mySides();
   const hint = $('need-hint');
@@ -91,7 +89,7 @@ const STATUS = {
 };
 
 function matchesForPost(r) {
-  const list = swapsFor({ offers: r.offers || [], needs: [r.topic] }).slice(0, 3);
+  const list = swapsFor(postSides(r)).slice(0, 3);
   if (!list.length) return '<p class="mine-help">No mutual swap yet. Classmates at your school can see your post.</p>';
   return '<p class="mine-help">Mutual swaps:</p>' + list.map((m) => `
     <div class="helper">
@@ -115,8 +113,8 @@ function renderMine() {
       : `<button class="btn btn--ghost" type="button" data-silent data-status="open" data-id="${esc(r.id)}">Post again</button>`;
     return `<li class="mine-row">
       <div class="mine-main">
-        <p class="mine-topic">Need: ${esc(r.topic)}</p>
-        <p class="req-why">Can help with: ${esc((r.offers || []).join(', '))}</p>
+        <p class="mine-topic">Need: ${esc(r.topic)}${levelTag(r.topicLevel, esc)}</p>
+        <p class="req-why">Can help with: ${paired(r.offers, r.offerLevels).map((o) => esc(withLevel(o.t, o.lv))).join(', ')}</p>
         <span class="status ${cls}"><span class="status-dot" aria-hidden="true"></span>${label}</span>
       </div>
       <div class="req-actions">${actions}</div>
@@ -132,24 +130,28 @@ const topicLink = (t) => 'help.html?topic=' + encodeURIComponent(t);
 
 function learnSteps() {
   const mine = requests.filter((r) => r.uid === me.uid);   // newest first
-  const topics = new Map();                                 // key -> { n, req }
+  const topics = new Map();                                 // key -> { n, req, lv }
   for (const r of mine) {
     const k = key(r.topic);
     const had = topics.get(k);
     // an open post wins over older done/closed ones
-    if (!had) topics.set(k, { n: r.topic, req: r });
-    else if (r.status === 'open' && had.req.status !== 'open') had.req = r;
+    if (!had) topics.set(k, { n: r.topic, req: r, lv: r.topicLevel });
+    else if (r.status === 'open' && had.req.status !== 'open') { had.req = r; had.lv = r.topicLevel; }
   }
-  for (const w of profile.wants || []) if (!topics.has(key(w))) topics.set(key(w), { n: w, req: null });
+  for (const w of paired(profile.wants, profile.wantLevels)) {
+    const had = topics.get(key(w.t));
+    if (!had) topics.set(key(w.t), { n: w.t, req: null, lv: w.lv });
+    else if (!levelOk(had.lv)) had.lv = w.lv;
+  }
 
   const steps = [];
-  for (const [k, { n, req }] of topics) {
+  for (const [k, { n, req, lv }] of topics) {
     const status = req ? req.status : '';
     if (status === 'closed' && !(profile.wants || []).some((w) => key(w) === k)) continue;   // you gave up on it
     const partners = swaps.filter((m) => key(m.get.need) === k);
     const s = status === 'solved' ? 'done' : status === 'open' ? 'current' : 'next';
     steps.push({
-      n, s,
+      n: withLevel(n, lv), s,
       state: { done: 'Done', current: 'Posted, waiting', next: 'Not posted yet' }[s],
       text: s === 'done' ? 'You marked this swap done. Nice work!'
         : s === 'current' ? `You posted a swap ${timeAgo(req.createdAt)}. Classmates at your school can see it.`
@@ -167,12 +169,13 @@ function learnSteps() {
 
 function teachSteps() {
   return mySides().offers.map((skill) => {
-    const partners = swaps.filter((m) => fits(skill, m.give.need));
+    const partners = swaps.filter((m) => fits(skill.t, m.give.need) && levelGap(skill.lv, m.give.needLv) >= 0);
     const n = partners.length;
     return {
-      n: skill, s: n ? 'current' : 'next',
+      n: withLevel(skill.t, skill.lv), s: n ? 'current' : 'next',
       state: n ? plural(n, 'swap', 'swaps') : 'No swaps yet',
-      text: n ? 'Classmates who need this can help you back.' : 'When a classmate needs this and can help you back, they’ll show up here.',
+      text: (n ? 'Classmates who need this can help you back.' : 'When a classmate needs this and can help you back, they’ll show up here.')
+        + (levelOk(skill.lv) ? ` You can teach it up to ${levelLabel(skill.lv)} level.` : ' Pick a level for it in Adjust your topics.'),
       facts: [[n, n === 1 ? 'mutual swap' : 'mutual swaps']],
       helpers: n ? `Could swap with you: <strong>${names(partners)}</strong>`
         : profile.suggest === false ? 'You turned off “Suggest me for swaps” in Settings.' : 'Classmates can find you for this topic.',
@@ -409,7 +412,7 @@ document.addEventListener('click', (e) => {
   if (!me || !profile) return;
   if (swap) {
     const post = requests.find((r) => r.id === swap.dataset.post);
-    const list = post ? swapsFor({ offers: post.offers || [], needs: [post.topic] }) : swaps;
+    const list = post ? swapsFor(postSides(post)) : swaps;
     const m = list.find((x) => x.uid === swap.dataset.swap);
     if (m) connect(swap, cardOf(m), `Swap: ${m.get.need} / ${m.give.need}`);
   }

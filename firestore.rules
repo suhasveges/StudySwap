@@ -117,9 +117,21 @@ service cloud.firestore {
         && topicOk(l, 0) && topicOk(l, 1) && topicOk(l, 2) && topicOk(l, 3)
         && topicOk(l, 4) && topicOk(l, 5) && topicOk(l, 6) && topicOk(l, 7);
     }
-    function writeOk(uid, keys) {
+    // Topic levels: one per topic, in the same order (see TOPIC_LEVELS in js/requests.js).
+    // 'any' = no level picked (topics saved before levels existed).
+    function levelAt(l, i) { return l.size() <= i || l[i] in ['any', 'ms', 'hs', 'ap', 'college', 'pro']; }
+    function levelList(l, topics) {
+      return l is list && l.size() == topics.size()
+        && levelAt(l, 0) && levelAt(l, 1) && levelAt(l, 2) && levelAt(l, 3)
+        && levelAt(l, 4) && levelAt(l, 5) && levelAt(l, 6) && levelAt(l, 7);
+    }
+    // The levels field is optional (older apps don't send it), but checked when it's there.
+    function levelsOk(d, field, topicsField) { return !(field in d) || levelList(d[field], d[topicsField]); }
+    function writeOk(uid, keys) { return writeOkWith(uid, keys, []); }
+    // `optional` = keys that may be left out
+    function writeOkWith(uid, keys, optional) {
       return isOwner(uid) && hasAccount()
-        && request.resource.data.keys().hasOnly(keys) && request.resource.data.keys().hasAll(keys)
+        && request.resource.data.keys().hasOnly(keys.concat(optional)) && request.resource.data.keys().hasAll(keys)
         && request.resource.data.school == me().school
         && request.resource.data.updatedAt == request.time;
     }
@@ -133,8 +145,9 @@ service cloud.firestore {
 
     match /profiles/{uid} {
       allow read: if isOwner(uid) || sameSchool();
-      allow create, update: if writeOk(uid, ['firstName', 'lastInitial', 'level', 'school', 'avatarColor',
-                                             'cover', 'skills', 'suggest', 'updatedAt'])
+      allow create, update: if writeOkWith(uid, ['firstName', 'lastInitial', 'level', 'school', 'avatarColor',
+                                                 'cover', 'skills', 'suggest', 'updatedAt'], ['skillLevels'])
+        && levelsOk(request.resource.data, 'skillLevels', 'skills')
         && request.resource.data.firstName == meAfter(uid).firstName
         && request.resource.data.lastInitial is string && request.resource.data.lastInitial.size() <= 1
         && request.resource.data.level == meAfter(uid).level
@@ -157,8 +170,9 @@ service cloud.firestore {
 
     match /profileWants/{uid} {
       allow read: if isOwner(uid) || (sameSchool() && resource.data.vis == 'class') || connectedWith(uid);
-      allow create, update: if writeOk(uid, ['school', 'wants', 'vis', 'updatedAt'])
+      allow create, update: if writeOkWith(uid, ['school', 'wants', 'vis', 'updatedAt'], ['wantLevels'])
         && topicList(request.resource.data.wants)
+        && levelsOk(request.resource.data, 'wantLevels', 'wants')
         && request.resource.data.vis in ['class', 'connections'];
       allow delete: if isOwner(uid);
     }
@@ -178,7 +192,7 @@ service cloud.firestore {
 
     // ---------- Swap posts (Post a swap + Home) ----------
     // A swap post = what you need help with (topic) + what you can help with in
-    // return (offers: 1 to 8 topics, required). Students at your school can see posts
+    // return (offers: 1 to 8 topics, required). Optional levels: topicLevel, offerLevels. Students at your school can see posts
     // from your school. You post as yourself (name, level, school must match your
     // private record). Afterwards only the status can change (open -> solved/closed
     // and back), and only by you. Older one-way help requests have no offers; the
@@ -188,7 +202,8 @@ service cloud.firestore {
       allow create: if hasAccount()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
-                                                 'topic', 'offers', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt'])
+                                                 'topic', 'offers', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt',
+                                                 'topicLevel', 'offerLevels'])
         && request.resource.data.keys().hasAll(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
                                                 'topic', 'offers', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt'])
         && request.resource.data.school == me().school
@@ -198,6 +213,8 @@ service cloud.firestore {
         && request.resource.data.avatarColor in ['blue', 'navy', 'sky', 'green', 'coral', 'ink']
         && request.resource.data.topic is string && request.resource.data.topic.size() >= 2 && request.resource.data.topic.size() <= 60
         && topicList(request.resource.data.offers) && request.resource.data.offers.size() >= 1
+        && (!('topicLevel' in request.resource.data) || request.resource.data.topicLevel in ['any', 'ms', 'hs', 'ap', 'college', 'pro'])
+        && levelsOk(request.resource.data, 'offerLevels', 'offers')
         && request.resource.data.course is string && request.resource.data.course.size() <= 40
         && request.resource.data.deadline is string && request.resource.data.deadline.size() <= 30
         && request.resource.data.details is string && request.resource.data.details.size() <= 300
