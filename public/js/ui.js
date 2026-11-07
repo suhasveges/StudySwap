@@ -316,8 +316,8 @@
       emptyEl.hidden = !empty;
       if (empty) {
         emptyEl.innerHTML = mode === 'learn'
-          ? '<div><strong>Your roadmap is empty</strong>Add topics you want help with in <a class="text-link" href="settings.html#profile">Settings</a>, or <a class="text-link" href="help.html">post a swap</a>. Each one becomes a step here.</div>'
-          : '<div><strong>No teaching topics yet</strong>Add topics you’re good at in <a class="text-link" href="settings.html#profile">Settings</a>, and you’ll see your mutual swaps for each one.</div>';
+          ? '<div><strong>Your roadmap is empty</strong>Add topics you need help with in <a class="text-link" href="#topics">Adjust your topics</a>, or <a class="text-link" href="help.html">post a swap</a>. Each one becomes a step here.</div>'
+          : '<div><strong>No teaching topics yet</strong>Add topics you’re good at in <a class="text-link" href="#topics">Adjust your topics</a>, and you’ll see your mutual swaps for each one.</div>';
         return;
       }
       nodesEl.style.setProperty('--cols', road.length);

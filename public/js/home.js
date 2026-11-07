@@ -16,6 +16,7 @@ import {
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections } from './social.js';
 import { openReport } from './safety-ui.js';
+import { openTopics } from './topics-ui.js';
 import { watchTimer, startTimer, stopTimer, deleteSession, loadSessions, MAX_MINUTES, KINDS } from './sessions.js';
 
 const $ = (id) => document.getElementById(id);
@@ -72,7 +73,7 @@ function renderSwaps() {
   const sides = mySides();
   const hint = $('need-hint');
   hint.hidden = sides.offers.length > 0 && sides.needs.length > 0;
-  hint.innerHTML = 'Tip: <a class="text-link" href="help.html">post a swap</a>, or add topics you can help with and want help with in <a class="text-link" href="settings.html#profile">Settings</a>. We need both sides to find mutual swaps.';
+  hint.innerHTML = 'Tip: <a class="text-link" href="help.html">post a swap</a>, or add what you can help with and need help with in <a class="text-link" href="#topics">Adjust your topics</a>. We need both sides to find mutual swaps.';
 
   const shown = showAll ? list : list.slice(0, SHOW);
   box.innerHTML = shown.length ? shown.map(swapCard).join('')
@@ -175,7 +176,7 @@ function teachSteps() {
       facts: [[n, n === 1 ? 'mutual swap' : 'mutual swaps']],
       helpers: n ? `Could swap with you: <strong>${names(partners)}</strong>`
         : profile.suggest === false ? 'You turned off “Suggest me for swaps” in Settings.' : 'Classmates can find you for this topic.',
-      action: n ? { href: '#need-title', text: 'See my mutual swaps' } : { href: 'settings.html#profile', text: 'Edit my topics' }
+      action: n ? { href: '#need-title', text: 'See my mutual swaps' } : { href: '#topics', text: 'Adjust my topics' }
     };
   }).sort((a, b) => Number(b.s === 'current') - Number(a.s === 'current'));
 }
@@ -184,10 +185,28 @@ function renderRoadmap() {
   if (window.StudySwapRoadmap) window.StudySwapRoadmap.show({ learn: learnSteps(), teach: teachSteps() });
 }
 
+function renderTopicsLink() {
+  const n = (profile.skills || []).length, w = (profile.wants || []).length;
+  $('go-topics').textContent = n || w ? `Help with ${n}, need ${w}` : 'Add what you can help with and need';
+}
+
 function renderAll() {
   swaps = swapsFor(mySides());
-  renderSwaps(); renderMine(); renderRoadmap();
+  renderTopicsLink(); renderSwaps(); renderMine(); renderRoadmap();
 }
+
+// "Adjust your topics": the button, any link to #topics, and arriving at index.html#topics
+function showTopics(from) {
+  if (!me || !profile) return;
+  openTopics(me, profile, (next) => { profile = next; renderAll(); }, from || $('topics-open'));
+}
+$('topics-open').addEventListener('click', (e) => showTopics(e.currentTarget));
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href="#topics"]');
+  if (!a) return;
+  e.preventDefault();
+  showTopics(a);
+});
 
 // ---------- Study time: timer, Learning hours, Time by subject ----------
 let sessions = [], timer = null, tick = 0;
@@ -424,6 +443,7 @@ async function start(detail) {
     ]);
     hidden = blocks.hidden;
     renderAll();
+    if (location.hash === '#topics') { history.replaceState(null, '', location.pathname); showTopics(); }
     showChatCount();
     startStudy();
   } catch (err) {

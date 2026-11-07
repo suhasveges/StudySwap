@@ -736,6 +736,11 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
   transition: background-color var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
 }
 .go:hover { background: var(--blue-50); transform: translateX(3px); }
+button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+/* "Adjust your topics" pop-up (Home) */
+.dialog--topics { width: min(560px, calc(100vw - 32px)); }
+.topics-sec { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.topics-sec .field-hint { margin: 2px 0 var(--s-3); }
 .go-icon { width: 44px; height: 44px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--blue-600); color: #fff; flex-shrink: 0; }
 .go-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .go-text strong { font-size: var(--text-base); }
