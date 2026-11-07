@@ -374,7 +374,7 @@
                 <h3 id="g-n1">Chat and connections</h3>
                 <div class="set-row">
                   <div class="set-row-text"><label class="set-label" for="n-chat">Chat messages</label><p class="set-hint" id="n-chat-h">When someone you’re connected with sends a message.</p></div>
-                  <input class="switch" type="checkbox" role="switch" id="n-chat" name="chat" checked aria-describedby="n-chat-h">
+                  <input class="switch" type="checkbox" role="switch" id="n-chat" name="notifyChat" checked aria-describedby="n-chat-h">
                 </div>
                 <div class="set-row">
                   <div class="set-row-text"><label class="set-label" for="n-req">Connection requests</label><p class="set-hint" id="n-req-h">When a classmate wants to study with you.</p></div>
@@ -394,7 +394,7 @@
                 </div>
                 <div class="set-row">
                   <div class="set-row-text"><label class="set-label" for="n-match">Requests you could help with</label><p class="set-hint" id="n-match-h">When a classmate asks about a topic you listed, with the reason you matched.</p></div>
-                  <input class="switch" type="checkbox" role="switch" id="n-match" name="matches" aria-describedby="n-match-h">
+                  <input class="switch" type="checkbox" role="switch" id="n-match" name="notifyMatches" aria-describedby="n-match-h">
                 </div>
               </section>
 
@@ -459,9 +459,9 @@
               <fieldset class="card set-group">
                 <legend><h3>Text size</h3></legend>
                 <div class="size-choices">
-                  <label class="size-choice"><input type="radio" name="text" value="default"><span class="size-aa" style="font-size:18px" aria-hidden="true">Aa</span><span>Default</span></label>
-                  <label class="size-choice"><input type="radio" name="text" value="large"><span class="size-aa" style="font-size:22px" aria-hidden="true">Aa</span><span>Large</span></label>
-                  <label class="size-choice"><input type="radio" name="text" value="larger"><span class="size-aa" style="font-size:26px" aria-hidden="true">Aa</span><span>Larger</span></label>
+                  <label class="size-choice"><input type="radio" name="textSize" value="default"><span class="size-aa" style="font-size:18px" aria-hidden="true">Aa</span><span>Default</span></label>
+                  <label class="size-choice"><input type="radio" name="textSize" value="large"><span class="size-aa" style="font-size:22px" aria-hidden="true">Aa</span><span>Large</span></label>
+                  <label class="size-choice"><input type="radio" name="textSize" value="larger"><span class="size-aa" style="font-size:26px" aria-hidden="true">Aa</span><span>Larger</span></label>
                 </div>
                 <p class="size-sample">I need help with quadratics. Test is Friday.</p>
               </fieldset>
@@ -487,14 +487,14 @@
                     <label class="set-label" for="ac-focus">Stronger focus outlines</label>
                     <p class="set-hint" id="ac-focus-hint">Makes the outline around the selected item thicker when you use the Tab key.</p>
                   </div>
-                  <input class="switch" type="checkbox" role="switch" id="ac-focus" name="focus" aria-describedby="ac-focus-hint">
+                  <input class="switch" type="checkbox" role="switch" id="ac-focus" name="focusRing" aria-describedby="ac-focus-hint">
                 </div>
                 <div class="set-row">
                   <div class="set-row-text">
                     <label class="set-label" for="ac-links">Always underline links</label>
                     <p class="set-hint" id="ac-links-hint">So links don’t rely on color alone.</p>
                   </div>
-                  <input class="switch" type="checkbox" role="switch" id="ac-links" name="links" aria-describedby="ac-links-hint">
+                  <input class="switch" type="checkbox" role="switch" id="ac-links" name="underline" aria-describedby="ac-links-hint">
                 </div>
               </section>
 

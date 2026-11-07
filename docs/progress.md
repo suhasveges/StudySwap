@@ -58,6 +58,15 @@ Update this at the end of every work session, then commit it.
   - Settings > Account > Sign out really signs you out (owner approved). The rest of Settings is still preview-only
   - Tested (headless browser, real Firebase, no server): wrong password message, forgot-password check, Google popup opens accounts.google.com, closing it shows a friendly message, no sideways scroll at 390px, no page errors. A full real Google sign-in needs a person, so the owner should try it
 
+- Full review (2026-11-07, branch fix/full-review): tested every link and button on all 5 pages (39 buttons, all give feedback, all links work), every Settings switch/radio, save/cancel, dialogs, keyboard
+  - Fixed: Settings form fields named like built-in browser features (matches, focus, text, links) were breaking form code; renamed
+  - Fixed: on short or zoomed-in windows the bottom of the sidebar got cut off; the draft note now moves into the page and the sidebar scrolls if needed
+  - "Settings disappeared on Ask for help" was the browser's old 1-hour saved copy (fixed by PR #9); the live page has the link
+
+- Smoother clicks (2026-11-07, branch fix/smooth-nav): removed the page-to-page cross-fade. In Chrome it held the old page and snapshotted the whole screen on every click, which felt laggy on big displays (Zen/Firefox never ran it, so it felt fine there). Card entrance animation shortened (380ms, smaller stagger)
+  - Tested in Firefox's engine (what Zen uses) on local and live: Settings link always visible at 6 sizes, through clicks and Back/Forward; every Settings tab shows; dark mode saves
+  - If a browser ever shows an old page: Cmd + Shift + R once (copies saved before PR #9 could last up to an hour)
+
 - Settings per account (2026-11-07, branch feat/account-prefs, on top of feat/signin)
   - Appearance + Accessibility settings now save to the account in Firestore at prefs/{uid} (owner-only rule, every value checked), and load on any device after sign-in
   - The device keeps a copy (localStorage) so pages draw in the right theme with no flash

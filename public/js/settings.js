@@ -86,21 +86,21 @@
   var fillDisplay = function (p) {
     appForm.elements.theme.value = p.theme;
     appForm.elements.effects.checked = p.effects;
-    accForm.elements.text.value = p.text;
+    accForm.elements.textSize.value = p.text;
     accForm.elements.motion.checked = p.motion;
     accForm.elements.contrast.checked = p.contrast;
-    accForm.elements.focus.checked = p.focus;
-    accForm.elements.links.checked = p.links;
+    accForm.elements.focusRing.checked = p.focus;
+    accForm.elements.underline.checked = p.links;
   };
   var displayFromForms = function () {
     var p = Prefs.read();
     p.theme = appForm.elements.theme.value || 'system';
     p.effects = appForm.elements.effects.checked;
-    p.text = accForm.elements.text.value || 'default';
+    p.text = accForm.elements.textSize.value || 'default';
     p.motion = accForm.elements.motion.checked;
     p.contrast = accForm.elements.contrast.checked;
-    p.focus = accForm.elements.focus.checked;
-    p.links = accForm.elements.links.checked;
+    p.focus = accForm.elements.focusRing.checked;
+    p.links = accForm.elements.underline.checked;
     return p;
   };
   fillDisplay(Prefs.read());
