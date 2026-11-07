@@ -187,6 +187,13 @@ Update this at the end of every work session, then commit it.
   - Links that said "add topics in Settings" (Home tip, roadmap, Profile page) now open the pop-up
   - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 26/26 (open, add, duplicate refused, remove, typed-but-not-added counts, save keeps the rest of the profile, swaps update, cancel, #topics link, Settings still keeps topics, Profile shows them, no errors, no sideways scroll); earlier swap tests still 41/41
 
+- 2026-11-07: Simpler edit profile (branch feat/simpler-profile-edit)
+  - Settings > Profile now has only Avatar, Cover and Bio. Removed: Headline, Courses, and the "Your topics" link (topics are edited on Home)
+  - Headline and courses are no longer shown anywhere (Settings preview, Profile page). The Profile page's "Courses" card is now "About" with the bio
+  - They're saved as empty from now on (the rules still expect the fields), so an old headline/course list is cleared the next time the profile saves
+  - The Swap page no longer suggests courses from the profile; the course blank is still free text
+  - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 24/24 (fields gone, bio saves, topics kept, no errors, no sideways scroll); swap tests 41/41
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding

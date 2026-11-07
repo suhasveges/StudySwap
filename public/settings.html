@@ -266,13 +266,8 @@
                     </div>
                   </fieldset>
 
-                  <section class="set-sec" aria-labelledby="g-about" data-keywords="bio about headline description">
+                  <section class="set-sec" aria-labelledby="g-about" data-keywords="bio about description">
                     <h3 id="g-about">About you</h3>
-                    <div class="field">
-                      <label class="field-label" for="pr-headline">Headline</label>
-                      <input class="input" id="pr-headline" name="headline" maxlength="60" value="" placeholder="Like: Good at graphing, working on quadratics" aria-describedby="pr-headline-hint">
-                      <p class="field-hint" id="pr-headline-hint">One line under your name. Up to 60 characters.</p>
-                    </div>
                     <div class="field">
                       <label class="field-label" for="pr-bio">Bio</label>
                       <textarea class="textarea" id="pr-bio" name="bio" maxlength="160" rows="3" aria-describedby="pr-bio-hint pr-bio-count" placeholder="What are you good at? When are you free to study?"></textarea>
@@ -283,26 +278,8 @@
                     </div>
                   </section>
 
-                  <section class="set-sec" aria-labelledby="g-courses" data-keywords="courses classes subjects">
-                    <h3 id="g-courses">Courses</h3>
-                    <div class="chip-editor" data-label="course">
-                      <input type="hidden" name="courses" value="">
-                      <ul class="chips" aria-label="Your courses"></ul>
-                      <div class="chip-add">
-                        <label class="sr-only" for="add-course">Add a course</label>
-                        <input class="input" id="add-course" data-ignore maxlength="40" placeholder="Add a course, like Algebra II">
-                        <button class="btn btn--secondary btn--sm" type="button" data-silent data-add>Add</button>
-                      </div>
-                    </div>
-                  </section>
-
-                  <section class="set-sec" aria-labelledby="g-skills" data-keywords="skills topics strong at help others want help struggling learning">
-                    <h3 id="g-skills">Your topics</h3>
-                    <p class="field-hint">What you can help with and what you need help with now live on Home, next to your mutual swaps.</p>
-                    <input type="hidden" name="skills" value="">
-                    <input type="hidden" name="wants" value="">
-                    <a class="btn btn--secondary btn--sm" href="index.html#topics">Adjust your topics on Home</a>
-                  </section>
+                  <input type="hidden" name="skills" value="">
+                  <input type="hidden" name="wants" value="">
                 </div>
 
                 <aside class="profile-preview" aria-labelledby="pv-title">
@@ -318,10 +295,8 @@
                     <div class="pv-body">
                       <span class="pv-avatar av-blue" id="pv-initials" aria-hidden="true"></span>
                       <h3 class="pv-name" id="pv-name">You</h3>
-                      <p class="pv-headline" id="pv-headline"></p>
                       <p class="pv-meta" id="pv-meta" data-me="levelSchool"></p>
                       <p class="pv-bio" id="pv-bio"></p>
-                      <div class="pv-section" id="pv-courses-wrap"><p class="pv-sub">Courses</p><div class="chips" id="pv-courses"></div></div>
                       <div class="pv-section"><p class="pv-sub">Can help with</p><ul class="bubbles" id="pv-skills"></ul></div>
                       <div class="pv-section" id="pv-wants-wrap"><p class="pv-sub">Wants help with</p><ul class="bubbles bubbles--want" id="pv-wants"></ul></div>
                       <p class="pv-locked" id="pv-locked" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>The rest of this profile is only for connections.</span></p>
@@ -355,7 +330,7 @@
               <div class="set-card">
                 <fieldset class="set-sec" data-keywords="profile visibility who can see">
                   <legend><h3>Who can see your profile</h3></legend>
-                  <label class="radio-row"><input type="radio" name="profileVis" value="class" checked><span><strong>My class</strong><span class="set-hint">Classmates in your courses see your name, grade, bio, and topics.</span></span></label>
+                  <label class="radio-row"><input type="radio" name="profileVis" value="class" checked><span><strong>My class</strong><span class="set-hint">Students at your school see your name, grade, bio, and topics.</span></span></label>
                   <label class="radio-row"><input type="radio" name="profileVis" value="connections"><span><strong>Only people I’ve connected with</strong><span class="set-hint">Others in your class see just your name and the topics you can help with.</span></span></label>
                 </fieldset>
 
@@ -635,7 +610,7 @@
                     </details>
                     <details>
                       <summary>What does StudySwap store about me?</summary>
-                      <p>Your display name, grade, courses, topics, requests, and chats. No phone number, address, or location, and no ads or selling data.</p>
+                      <p>Your display name, level, bio, topics, swap posts, and chats. No phone number, address, or location, and no ads or selling data.</p>
                     </details>
                   </div>
                 </section>
@@ -699,7 +674,7 @@
       <div id="del-body">
         <p>This permanently erases:</p>
         <ul class="fact-list">
-          <li>Your profile, courses, and topics</li>
+          <li>Your profile and topics</li>
           <li>Your swap posts and chats</li>
           <li>Your notes and connections</li>
         </ul>

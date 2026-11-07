@@ -141,8 +141,6 @@ async function start(detail) {
   me = detail;
   try {
     profile = await loadMine(me.uid);
-    $('my-course-list').innerHTML = profile.courses.map((c) => `<option value="${esc(c)}"></option>`).join('');
-    if (!course.value && profile.courses.length === 1) course.value = profile.courses[0];
     if (!offers.length) { offers = uniqueTopics(profile.skills || []).slice(0, MAX_OFFERS); renderOffers(); }
     document.querySelectorAll('.req .avatar--me').forEach((a) => { a.classList.add('av-' + (profile.avatarColor || 'blue')); });
   } catch (err) { console.error('Could not load your profile', err); }
