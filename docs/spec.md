@@ -2,8 +2,19 @@
 
 Prepared October 6, 2026 | Status: awaiting approval before any code is written
 Updated November 6, 2026: open sign-up for middle school, high school and college students (see "Changes since v0.1")
+Updated November 7, 2026: swaps only, no one-way help requests (see "Swaps only")
 
 Platform pricing below was checked against current sources; everything else is original design. Several recommendations differ from the original brief, and those come first because they change the rest of the spec.
+
+## Swaps only (November 7, 2026)
+
+The team decided StudySwap is about **mutual swaps** only:
+
+- **No one-way help.** "Ask for help" and "Offer to help" are removed.
+- **Swap posts.** Every post says what you need help with (one topic) AND every topic you can help with in return (1 to 8, required each time; pre-filled from your profile). Optional course, deadline, details.
+- **Only mutual suggestions.** A classmate is suggested only when you can help with something they need AND they can help with something you need. Matches come from their open swap posts (shown first, "Accept swap") or from the topics on their profile ("Suggest swap"; respects "Suggest me for swaps" and the privacy of wanted topics).
+- Every suggestion explains both directions in plain words. No scores.
+- Where older text below talks about help requests, one-way helpers, or "help-request mode", this section wins.
 
 ## Changes since v0.1 (November 6, 2026)
 

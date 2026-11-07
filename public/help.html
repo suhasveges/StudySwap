@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ask for help | StudySwap</title>
+  <title>Post a swap | StudySwap</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <meta name="description" content="StudySwap helps classmates help each other. Post what you're stuck on and a classmate who knows it can help.">
+  <meta name="description" content="StudySwap helps classmates swap help. Say what you can help with and what you need, and find a classmate who fits both ways.">
   <meta name="theme-color" content="#EDF2FA">
   <meta name="color-scheme" content="light dark">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +33,7 @@
         </a>
         <a class="nav-link" href="help.html" aria-current="page">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          <span class="nav-label">Ask<span class="nav-label-more"> for help</span></span>
+          <span class="nav-label">Swap</span>
         </a>
         <a class="nav-link" href="chat.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
@@ -65,8 +65,8 @@
       <div class="page">
         <header class="topbar reveal" style="--i:0">
           <div>
-            <h1>Ask for help</h1>
-            <p class="topbar-sub">Fill in the blanks. A classmate who knows it will see your request.</p>
+            <h1>Post a swap</h1>
+            <p class="topbar-sub">You help a classmate, they help you. Fill in both sides.</p>
           </div>
           <div class="user-chip">
             <span class="avatar avatar--sm avatar--me" aria-hidden="true"></span>
@@ -76,10 +76,10 @@
 
         <div class="ask-layout">
           <form class="card compose reveal" style="--i:1" id="ask-form" aria-labelledby="compose-title" novalidate>
-            <h2 class="sr-only" id="compose-title">Your request</h2>
+            <h2 class="sr-only" id="compose-title">Your swap post</h2>
             <p class="sentence">
               I need help with
-              <input class="blank" type="text" id="ask-topic" name="topic" maxlength="60" placeholder="a topic" aria-label="Topic (required)" aria-describedby="ask-topic-err" required autocomplete="off">
+              <input class="blank" type="text" id="ask-topic" name="topic" maxlength="60" placeholder="a topic" aria-label="Topic you need help with (required)" aria-describedby="ask-topic-err" required autocomplete="off">
               in
               <input class="blank" type="text" id="ask-course" name="course" maxlength="40" placeholder="a course" aria-label="Course (optional)" list="my-course-list" autocomplete="off">
               before
@@ -87,6 +87,18 @@
             </p>
             <datalist id="my-course-list"></datalist>
             <p class="field-error" id="ask-topic-err" role="alert"></p>
+
+            <div class="stack-sm chip-editor" id="offers-editor">
+              <h3 class="field-label" id="offers-title">In return, I can help with</h3>
+              <p class="field-hint" id="offers-hint">Add every topic you could help a classmate with (up to 8). We start with the topics on your profile.</p>
+              <ul class="chips" id="offers-list" aria-labelledby="offers-title"></ul>
+              <div class="chip-add">
+                <label class="sr-only" for="offer-add">Add a topic you can help with</label>
+                <input class="input" id="offer-add" maxlength="40" placeholder="Add a topic, like Factoring" autocomplete="off" aria-describedby="offers-hint offers-err">
+                <button class="btn btn--secondary btn--sm" type="button" id="offer-add-btn" data-silent>Add</button>
+              </div>
+              <p class="field-error" id="offers-err" role="alert"></p>
+            </div>
 
             <div class="stack-sm">
               <label class="field-label" for="details">What’s confusing? (optional)</label>
@@ -102,15 +114,15 @@
 
             <p class="field-error" id="ask-form-err" role="alert"></p>
             <div class="form-actions">
-              <button class="btn btn--primary" type="submit" id="ask-post" data-silent>Post request</button>
+              <button class="btn btn--primary" type="submit" id="ask-post" data-silent>Post swap</button>
               <a class="btn btn--ghost" href="index.html">Cancel</a>
             </div>
           </form>
 
-          <aside class="stack" aria-label="Preview and suggestions">
+          <aside class="stack" aria-label="Preview and mutual swaps">
             <div class="reveal" style="--i:2">
               <p class="preview-label">How classmates will see it</p>
-              <article class="req card--action" data-tilt>
+              <article class="req req--swap card--action" data-tilt>
                 <div class="person">
                   <span class="avatar avatar--me" aria-hidden="true"></span>
                   <div>
@@ -121,20 +133,22 @@
                 <div class="chips" id="pv-chips"></div>
                 <h3 class="req-topic" id="pv-topic">Your topic</h3>
                 <p class="req-text" id="pv-details" hidden></p>
+                <p class="req-why">Can help with:</p>
+                <div class="chips" id="pv-offers"></div>
                 <div class="req-foot">
-                  <span class="status status--waiting"><span class="status-dot" aria-hidden="true"></span>Waiting for a helper</span>
+                  <span class="status status--waiting"><span class="status-dot" aria-hidden="true"></span>Looking for a swap</span>
                 </div>
               </article>
             </div>
 
             <section class="card reveal" style="--i:3" aria-labelledby="helpers-title">
               <div class="card-head">
-                <h2 class="card-title" id="helpers-title">Who might help</h2>
+                <h2 class="card-title" id="helpers-title">Mutual swaps</h2>
               </div>
               <div class="stack-sm" id="ask-helpers" aria-live="polite">
-                <p class="empty-note">Type a topic to see classmates who listed it.</p>
+                <p class="empty-note">Type a topic to see mutual swaps.</p>
               </div>
-              <p class="how">We suggest students at your school who listed the topic you need. Each suggestion says why. No scores, no guesswork.</p>
+              <p class="how">We only suggest a classmate when it works <strong>both ways</strong>: you can help with what they need, and they can help with what you need. We check their swap posts and the topics on their profile. Each match says why. No scores.</p>
             </section>
           </aside>
         </div>

@@ -33,7 +33,7 @@
         </a>
         <a class="nav-link" href="help.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          <span class="nav-label">Ask<span class="nav-label-more"> for help</span></span>
+          <span class="nav-label">Swap</span>
         </a>
         <a class="nav-link" href="chat.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
@@ -223,7 +223,7 @@
                   <div class="set-row">
                     <div class="set-row-text">
                       <h3 id="g-delete">Delete account</h3>
-                      <p class="set-hint">Permanently erases your profile, help requests, chats, and notes.</p>
+                      <p class="set-hint">Permanently erases your profile, swap posts, chats, and notes.</p>
                     </div>
                     <button class="btn btn--danger btn--sm" type="button" id="open-delete" data-silent>Delete account</button>
                   </div>
@@ -382,16 +382,16 @@
                 <fieldset class="set-sec" data-keywords="skill visibility topics want help">
                   <legend><h3>Who can see the topics you want help with</h3></legend>
                   <label class="radio-row"><input type="radio" name="wantsVis" value="class" checked><span><strong>My class</strong><span class="set-hint">Shown on your profile.</span></span></label>
-                  <label class="radio-row"><input type="radio" name="wantsVis" value="connections"><span><strong>Only people I’ve connected with</strong><span class="set-hint">Your help requests still show the topic you asked about.</span></span></label>
-                  <p class="field-hint">Topics you can help with stay visible to your class, because that’s how classmates find a helper.</p>
+                  <label class="radio-row"><input type="radio" name="wantsVis" value="connections"><span><strong>Only people I’ve connected with</strong><span class="set-hint">Your swap posts still show the topic you need. Your profile topics won’t be used for swap suggestions.</span></span></label>
+                  <p class="field-hint">Topics you can help with stay visible to your class, because that’s how classmates find a mutual swap.</p>
                 </fieldset>
 
-                <section class="set-sec" aria-labelledby="g-disc" data-keywords="discoverability suggest helper hide notification preview">
+                <section class="set-sec" aria-labelledby="g-disc" data-keywords="discoverability suggest swap helper hide notification preview">
                   <h3 id="g-disc" class="sr-only">Discoverability and notifications</h3>
                   <div class="set-row">
                     <div class="set-row-text">
-                      <label class="set-label" for="pv-suggest">Suggest me as a helper</label>
-                      <p class="set-hint" id="pv-suggest-hint">When this is off, you won’t appear in “Classmates who can help.” You can still answer requests yourself.</p>
+                      <label class="set-label" for="pv-suggest">Suggest me for swaps</label>
+                      <p class="set-hint" id="pv-suggest-hint">When this is off, classmates won’t see you as a mutual swap based on your profile topics. Your swap posts still show.</p>
                     </div>
                     <input class="switch" type="checkbox" role="switch" id="pv-suggest" name="suggest" checked aria-describedby="pv-suggest-hint">
                   </div>
@@ -453,14 +453,14 @@
                     </div>
                   </section>
 
-                  <section class="set-sec" aria-labelledby="g-n2" data-keywords="help requests responses matching match">
-                    <h3 id="g-n2" class="set-eyebrow">Help requests</h3>
+                  <section class="set-sec" aria-labelledby="g-n2" data-keywords="swap posts responses matching match">
+                    <h3 id="g-n2" class="set-eyebrow">Swaps</h3>
                     <div class="set-row">
-                      <div class="set-row-text"><label class="set-label" for="n-resp">Responses to your requests</label><p class="set-hint" id="n-resp-h">When a classmate offers to help with something you asked.</p></div>
+                      <div class="set-row-text"><label class="set-label" for="n-resp">Responses to your swaps</label><p class="set-hint" id="n-resp-h">When a classmate accepts or suggests a swap with you.</p></div>
                       <input class="switch" type="checkbox" role="switch" id="n-resp" name="responses" checked aria-describedby="n-resp-h">
                     </div>
                     <div class="set-row">
-                      <div class="set-row-text"><label class="set-label" for="n-match">Requests you could help with</label><p class="set-hint" id="n-match-h">When a classmate asks about a topic you listed, with the reason you matched.</p></div>
+                      <div class="set-row-text"><label class="set-label" for="n-match">New mutual swaps</label><p class="set-hint" id="n-match-h">When a classmate’s swap post fits you both ways, with the reason you matched.</p></div>
                       <input class="switch" type="checkbox" role="switch" id="n-match" name="notifyMatches" aria-describedby="n-match-h">
                     </div>
                   </section>
@@ -638,8 +638,8 @@
                   <h3 id="g-faq">Common questions</h3>
                   <div class="faq">
                     <details>
-                      <summary>How does StudySwap pick helpers?</summary>
-                      <p>It uses simple rules, not AI or secret scores. A helper must be in your class, list the topic you asked about, and not be blocked. Every match shows the reason, like “Knows quadratics, took the same test.”</p>
+                      <summary>How does StudySwap suggest swaps?</summary>
+                      <p>It uses simple rules, not AI or secret scores. A classmate is suggested only when it works both ways: you can help with something they need, and they can help with something you need (from their swap posts or their profile topics). They must be at your school and not blocked. Every match shows the reason, like “You can help Sam with factoring. Sam can help you with quadratics.”</p>
                     </details>
                     <details>
                       <summary>Who can message me?</summary>
@@ -720,7 +720,7 @@
         <p>This permanently erases:</p>
         <ul class="fact-list">
           <li>Your profile, courses, and topics</li>
-          <li>Your help requests and chats</li>
+          <li>Your swap posts and chats</li>
           <li>Your notes and connections</li>
         </ul>
       </div>

@@ -1,18 +1,18 @@
-// Home: two real lists from your school, plus quick links.
-//   "Classmates who need help": every open request at your school.
-//      Swap first (you know their topic AND they know one you want help with),
-//      then "You can tutor" (you know their topic), then everything else.
-//   "My questions": your requests, with classmates who could help right under each one.
+// Home: mutual swaps from your school, your swap posts, plus quick links.
+//   "Your mutual swaps": classmates who fit both ways (you can help with something they
+//      need AND they can help with something you need). From their open swap posts first,
+//      then from the topics on their profile. Each one says why.
+//   "My swap posts": your posts, with mutual swaps for each open one right under it.
 //   "Skills roadmap" (3D cubes, drawn by js/ui.js), two views:
-//      I'm learning: topics you want help with + topics you asked about.
-//         Solved = done, asked and waiting = in progress, not asked yet = up next.
-//      I can teach: your "can help with" topics, and who's asking about each right now.
+//      I'm learning: topics you want help with + topics you posted swaps for.
+//         Done = swapped, posted and waiting = in progress, not posted yet = up next.
+//      I can teach: your "can help with" topics, and which mutual swaps need each one.
 //   "Learning hours" + "Time by subject": your real study time from the study timer
 //      (js/sessions.js). Charts are drawn by js/ui.js.
 import { loadMine } from './profile-data.js';
 import {
-  loadSchoolRequests, loadSchoolProfiles, setRequestStatus, findHelpers, matchReason,
-  initialsOf, shortName, timeAgo, LEVELS
+  loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, setRequestStatus, findSwaps, swapReason, fits,
+  uniqueTopics, initialsOf, shortName, timeAgo, LEVELS
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections } from './social.js';
 import { openReport } from './safety-ui.js';
@@ -21,90 +21,62 @@ import { watchTimer, startTimer, stopTimer, deleteSession, loadSessions, MAX_MIN
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, k, opts) => (window.StudySwapToast || (() => {}))(m, k, opts);
-const SHOW = 6;   // requests shown before "Show all"
-let me = null, profile = null, requests = [], classmates = [], hidden = new Set(), showAll = false;
+const SHOW = 6;   // swaps shown before "Show all"
+let me = null, profile = null, requests = [], classmates = [], wants = new Map(), hidden = new Set(), showAll = false;
+let swaps = [];   // my mutual swaps (from findSwaps), refreshed by renderAll
 const visible = (uid) => !hidden.has(uid);
 const cardOf = (p) => ({ uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial || '', avatarColor: p.avatarColor || 'blue' });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// Which of my topics matches theirs? '' if none.
-function iKnow(topic) {
-  for (const s of profile.skills) if (matchReason(s, topic)) return s;
-  return '';
+const myOpenPosts = () => requests.filter((r) => r.uid === me.uid && r.status === 'open');
+const othersOpenPosts = () => requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid));
+const visibleClassmates = () => classmates.filter((p) => visible(p.uid));
+
+// Everything I can help with (profile + my open posts) and everything I need (profile + my open posts).
+function mySides() {
+  const posts = myOpenPosts();
+  return {
+    offers: uniqueTopics([...(profile.skills || []), ...posts.flatMap((r) => r.offers || [])]),
+    needs: uniqueTopics([...(profile.wants || []), ...posts.map((r) => r.topic)])
+  };
 }
+const swapsFor = (sides) => findSwaps(sides, othersOpenPosts(), visibleClassmates(), wants);
 
-// What I want help with: "Topics I want help with" from Settings, plus my open requests.
-function myNeeds() {
-  const mine = requests.filter((r) => r.uid === me.uid && r.status === 'open').map((r) => r.topic);
-  const seen = new Set();
-  return [...(profile.wants || []), ...mine].filter((t) => {
-    const k = String(t).toLowerCase().trim();
-    if (!k || seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-}
-
-// Can this classmate help me back? Returns { skill, need } or null.
-function theyCanHelpMe(uid, needs) {
-  const p = classmates.find((x) => x.uid === uid);
-  if (!p) return null;
-  for (const need of needs) {
-    for (const skill of p.skills || []) if (matchReason(skill, need)) return { skill, need };
-  }
-  return null;
-}
-
-// kind: 'swap' (help each other), 'tutor' (you can help), 'open' (anyone can offer)
-function classmateRequests() {
-  const needs = myNeeds();
-  const rank = { swap: 0, tutor: 1, open: 2 };
-  return requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid))
-    .map((r) => {
-      const know = iKnow(r.topic);
-      const back = know ? theyCanHelpMe(r.uid, needs) : null;
-      return { ...r, know, back, kind: back ? 'swap' : know ? 'tutor' : 'open' };
-    })
-    .sort((a, b) => rank[a.kind] - rank[b.kind]);
-}
-
-function reasonLine(r) {
-  if (r.kind === 'swap') return `<p class="req-why"><span class="badge badge--swap">Swap</span> You know “${esc(r.know)}”, and they can help you with “${esc(r.back.need)}”.</p>`;
-  if (r.kind === 'tutor') return `<p class="req-why"><span class="badge">You can tutor</span> You know “${esc(r.know)}”.</p>`;
-  return '';
-}
-
-function renderRequests() {
-  const box = $('home-requests');
-  const list = classmateRequests();
-  const canHelp = list.filter((r) => r.kind !== 'open').length;
-  $('go-need').textContent = list.length
-    ? (canHelp ? `${plural(canHelp, 'classmate', 'classmates')} you can help` : plural(list.length, 'classmate needs help', 'classmates need help'))
-    : 'See who needs help';
-
-  const hint = $('need-hint');
-  hint.hidden = profile.skills.length > 0;
-  hint.innerHTML = 'Tip: add topics you’re good at in <a class="text-link" href="settings.html#profile">Settings</a> so we can show which requests you can help with.';
-
-  const shown = showAll ? list : list.slice(0, SHOW);
-  box.innerHTML = shown.length ? shown.map((r) => `
-    <article class="req card--action${r.kind === 'swap' ? ' req--swap' : ''}">
+function swapCard(m) {
+  const r = m.post;
+  const sub = r ? `${LEVELS[m.level] || ''}, posted ${timeAgo(r.createdAt)}` : (LEVELS[m.level] || '');
+  return `
+    <article class="req req--swap card--action">
       <div class="person">
-        <span class="avatar av-${esc(r.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(r))}</span>
+        <span class="avatar av-${esc(m.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(m))}</span>
         <div>
-          <p class="person-name">${esc(shortName(r))}</p>
-          <p class="person-sub">${esc(LEVELS[r.level] || '')}, ${esc(timeAgo(r.createdAt))}</p>
+          <p class="person-name">${esc(shortName(m))}</p>
+          <p class="person-sub">${esc(sub)}</p>
         </div>
       </div>
-      <h3 class="req-topic">${esc(r.topic)}</h3>
-      ${r.deadline ? `<p class="req-text">Needs it before ${esc(r.deadline)}</p>` : ''}
-      ${reasonLine(r)}
+      <h3 class="req-topic">${esc(m.give.need)} ⇄ ${esc(m.get.need)}</h3>
+      ${r && r.deadline ? `<p class="req-text">Needs it before ${esc(r.deadline)}</p>` : ''}
+      <p class="req-why"><span class="badge badge--swap">${r ? 'Swap post' : 'Profile topics'}</span>${esc(swapReason(m))}</p>
       <div class="req-foot">
-        <button class="btn btn--${r.kind === 'open' ? 'secondary' : 'primary'} btn--sm" type="button" data-silent data-offer="${esc(r.id)}">Offer to help</button>
-        <button class="report" type="button" data-silent data-report="${esc(r.id)}">Report</button>
+        <button class="btn btn--primary btn--sm" type="button" data-silent data-swap="${esc(m.uid)}">${r ? 'Accept swap' : 'Suggest swap'}</button>
+        <button class="report" type="button" data-silent data-report="${esc(m.uid)}">Report</button>
       </div>
-    </article>`).join('')
-    : '<p class="empty-note">Nobody at your school needs help right now. Check back later!</p>';
+    </article>`;
+}
+
+function renderSwaps() {
+  const box = $('home-requests');
+  const list = swaps;
+  $('go-need').textContent = list.length ? plural(list.length, 'classmate fits both ways', 'classmates fit both ways') : 'Classmates who fit both ways';
+
+  const sides = mySides();
+  const hint = $('need-hint');
+  hint.hidden = sides.offers.length > 0 && sides.needs.length > 0;
+  hint.innerHTML = 'Tip: <a class="text-link" href="help.html">post a swap</a>, or add topics you can help with and want help with in <a class="text-link" href="settings.html#profile">Settings</a>. We need both sides to find mutual swaps.';
+
+  const shown = showAll ? list : list.slice(0, SHOW);
+  box.innerHTML = shown.length ? shown.map(swapCard).join('')
+    : '<p class="empty-note">No mutual swaps yet. When a classmate can help with what you need and needs what you know, they’ll show up here.</p>';
 
   const more = $('need-more');
   more.hidden = list.length <= SHOW;
@@ -112,22 +84,22 @@ function renderRequests() {
 }
 
 const STATUS = {
-  open: ['status--waiting', 'Waiting for a helper'],
-  solved: ['status--done', 'Solved'],
+  open: ['status--waiting', 'Looking for a swap'],
+  solved: ['status--done', 'Done'],
   closed: ['', 'Closed']
 };
 
-function helpersFor(topic) {
-  const list = findHelpers(classmates.filter((p) => visible(p.uid)), topic, 2);
-  if (!list.length) return '<p class="mine-help">No one has listed this topic yet. Everyone at your school can still see it.</p>';
-  return `<p class="mine-help">Classmates who could help:</p>` + list.map((p) => `
+function matchesForPost(r) {
+  const list = swapsFor({ offers: r.offers || [], needs: [r.topic] }).slice(0, 3);
+  if (!list.length) return '<p class="mine-help">No mutual swap yet. Classmates at your school can see your post.</p>';
+  return '<p class="mine-help">Mutual swaps:</p>' + list.map((m) => `
     <div class="helper">
-      <span class="avatar avatar--sm av-${esc(p.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(p))}</span>
+      <span class="avatar avatar--sm av-${esc(m.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(m))}</span>
       <div class="grow">
-        <p class="person-name">${esc(shortName(p))}</p>
-        <p class="helper-why">${esc(p.reason)}</p>
+        <p class="person-name">${esc(shortName(m))}</p>
+        <p class="helper-why">${esc(swapReason(m))}</p>
       </div>
-      <button class="btn btn--secondary btn--sm" type="button" data-silent data-ask="${esc(p.uid)}" data-topic="${esc(topic)}" aria-label="Ask ${esc(shortName(p))} for help">Ask</button>
+      <button class="btn btn--secondary btn--sm" type="button" data-silent data-swap="${esc(m.uid)}" data-post="${esc(r.id)}" aria-label="Swap with ${esc(shortName(m))}">Swap</button>
     </div>`).join('');
 }
 
@@ -138,17 +110,18 @@ function renderMine() {
     const [cls, label] = STATUS[r.status] || STATUS.closed;
     const open = r.status === 'open';
     const actions = open
-      ? `<button class="btn btn--ghost" type="button" data-silent data-status="solved" data-id="${esc(r.id)}">It’s solved</button><button class="btn btn--ghost" type="button" data-silent data-status="closed" data-id="${esc(r.id)}">Close</button>`
-      : `<button class="btn btn--ghost" type="button" data-silent data-status="open" data-id="${esc(r.id)}">Ask again</button>`;
+      ? `<button class="btn btn--ghost" type="button" data-silent data-status="solved" data-id="${esc(r.id)}">Done</button><button class="btn btn--ghost" type="button" data-silent data-status="closed" data-id="${esc(r.id)}">Close</button>`
+      : `<button class="btn btn--ghost" type="button" data-silent data-status="open" data-id="${esc(r.id)}">Post again</button>`;
     return `<li class="mine-row">
       <div class="mine-main">
-        <p class="mine-topic">${esc(r.topic)}</p>
+        <p class="mine-topic">Need: ${esc(r.topic)}</p>
+        <p class="req-why">Can help with: ${esc((r.offers || []).join(', '))}</p>
         <span class="status ${cls}"><span class="status-dot" aria-hidden="true"></span>${label}</span>
       </div>
       <div class="req-actions">${actions}</div>
-      ${open ? `<div class="mine-helpers">${helpersFor(r.topic)}</div>` : ''}
+      ${open ? `<div class="mine-helpers">${matchesForPost(r)}</div>` : ''}
     </li>`;
-  }).join('') : '<li class="empty-note">You haven’t asked anything yet.<br><a class="btn btn--primary btn--sm mine-cta" href="help.html">Ask for help</a></li>';
+  }).join('') : '<li class="empty-note">You haven’t posted a swap yet.<br><a class="btn btn--primary btn--sm mine-cta" href="help.html">Post a swap</a></li>';
 }
 
 // ---------- Skills roadmap ----------
@@ -162,31 +135,29 @@ function learnSteps() {
   for (const r of mine) {
     const k = key(r.topic);
     const had = topics.get(k);
-    // an open request wins over older solved/closed ones
+    // an open post wins over older done/closed ones
     if (!had) topics.set(k, { n: r.topic, req: r });
     else if (r.status === 'open' && had.req.status !== 'open') had.req = r;
   }
   for (const w of profile.wants || []) if (!topics.has(key(w))) topics.set(key(w), { n: w, req: null });
 
-  const others = requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid));
   const steps = [];
   for (const [k, { n, req }] of topics) {
     const status = req ? req.status : '';
     if (status === 'closed' && !(profile.wants || []).some((w) => key(w) === k)) continue;   // you gave up on it
-    const helpers = findHelpers(classmates.filter((p) => visible(p.uid)), n, 50);
-    const stuck = others.filter((r) => matchReason(r.topic, n)).length;
+    const partners = swaps.filter((m) => key(m.get.need) === k);
     const s = status === 'solved' ? 'done' : status === 'open' ? 'current' : 'next';
     steps.push({
       n, s,
-      state: { done: 'Solved', current: 'Asked, waiting', next: 'Not asked yet' }[s],
-      text: s === 'done' ? 'You marked this solved. Nice work!'
-        : s === 'current' ? `You asked ${timeAgo(req.createdAt)}. Everyone at your school can see it.`
-          : 'It’s on your list of topics you want help with. Ask when you’re ready.',
-      facts: [[helpers.length, helpers.length === 1 ? 'classmate can help' : 'classmates can help'], [stuck, stuck === 1 ? 'classmate also stuck' : 'classmates also stuck']],
-      helpers: helpers.length ? `Classmates who know this: <strong>${names(helpers)}</strong>` : 'No one at your school has listed this topic yet.',
-      action: s === 'current' ? { href: '#mine-title', text: 'See my question' }
-        : s === 'done' ? { href: topicLink(n), text: 'Ask again' }
-          : { href: topicLink(n), text: 'Ask for help with this' }
+      state: { done: 'Done', current: 'Posted, waiting', next: 'Not posted yet' }[s],
+      text: s === 'done' ? 'You marked this swap done. Nice work!'
+        : s === 'current' ? `You posted a swap ${timeAgo(req.createdAt)}. Classmates at your school can see it.`
+          : 'It’s on your list of topics you want help with. Post a swap when you’re ready.',
+      facts: [[partners.length, partners.length === 1 ? 'mutual swap' : 'mutual swaps']],
+      helpers: partners.length ? `Could swap with you: <strong>${names(partners)}</strong>` : 'No mutual swap for this topic yet.',
+      action: s === 'current' ? { href: '#mine-title', text: 'See my swap post' }
+        : s === 'done' ? { href: topicLink(n), text: 'Post again' }
+          : { href: topicLink(n), text: 'Post a swap for this' }
     });
   }
   const order = { done: 0, current: 1, next: 2 };
@@ -194,21 +165,17 @@ function learnSteps() {
 }
 
 function teachSteps() {
-  const needs = myNeeds();
-  const open = requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid));
-  return profile.skills.map((skill) => {
-    const asking = open.filter((r) => matchReason(skill, r.topic));
-    const people = [...new Map(asking.map((r) => [r.uid, r])).values()];
-    const swaps = people.filter((r) => theyCanHelpMe(r.uid, needs)).length;
-    const n = people.length;
+  return mySides().offers.map((skill) => {
+    const partners = swaps.filter((m) => fits(skill, m.give.need));
+    const n = partners.length;
     return {
       n: skill, s: n ? 'current' : 'next',
-      state: n ? `${n} asking` : 'No one asking',
-      text: n ? 'Classmates at your school need help with this right now.' : 'When a classmate asks about this, they’ll show up here.',
-      facts: [[n, n === 1 ? 'classmate asking' : 'classmates asking'], [swaps, swaps === 1 ? 'could help you back' : 'could help you back']],
-      helpers: n ? `Asking now: <strong>${names(people)}</strong>`
-        : profile.suggest === false ? 'You turned off “Suggest me as a helper” in Settings.' : 'Classmates can find you for this topic.',
-      action: n ? { href: '#need-title', text: 'See their requests' } : { href: 'settings.html#profile', text: 'Edit my topics' }
+      state: n ? plural(n, 'swap', 'swaps') : 'No swaps yet',
+      text: n ? 'Classmates who need this can help you back.' : 'When a classmate needs this and can help you back, they’ll show up here.',
+      facts: [[n, n === 1 ? 'mutual swap' : 'mutual swaps']],
+      helpers: n ? `Could swap with you: <strong>${names(partners)}</strong>`
+        : profile.suggest === false ? 'You turned off “Suggest me for swaps” in Settings.' : 'Classmates can find you for this topic.',
+      action: n ? { href: '#need-title', text: 'See my mutual swaps' } : { href: 'settings.html#profile', text: 'Edit my topics' }
     };
   }).sort((a, b) => Number(b.s === 'current') - Number(a.s === 'current'));
 }
@@ -217,7 +184,10 @@ function renderRoadmap() {
   if (window.StudySwapRoadmap) window.StudySwapRoadmap.show({ learn: learnSteps(), teach: teachSteps() });
 }
 
-function renderAll() { renderRequests(); renderMine(); renderRoadmap(); }
+function renderAll() {
+  swaps = swapsFor(mySides());
+  renderSwaps(); renderMine(); renderRoadmap();
+}
 
 // ---------- Study time: timer, Learning hours, Time by subject ----------
 let sessions = [], timer = null, tick = 0;
@@ -301,7 +271,7 @@ function renderTimer() {
 
 function fillTopics() {
   const seen = new Set();
-  const list = [...(profile.wants || []), ...requests.filter((r) => r.uid === me.uid && r.status === 'open').map((r) => r.topic), ...profile.skills,
+  const list = [...(profile.wants || []), ...myOpenPosts().map((r) => r.topic), ...profile.skills,
     ...sessions.slice(0, 20).map((x) => x.topic)]
     .filter((t) => { const k = key(t); if (!k || seen.has(k)) return false; seen.add(k); return true; });
   $('timer-topics').innerHTML = list.map((t) => `<option value="${esc(t)}"></option>`).join('');
@@ -377,7 +347,7 @@ async function refreshRequests() {
   renderAll();
 }
 
-$('need-more').addEventListener('click', () => { showAll = !showAll; renderRequests(); });
+$('need-more').addEventListener('click', () => { showAll = !showAll; renderSwaps(); });
 
 $('mine-list').addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-status]');
@@ -387,7 +357,7 @@ $('mine-list').addEventListener('click', async (e) => {
   try {
     await setRequestStatus(btn.dataset.id, status);
     await refreshRequests();
-    toast({ solved: 'Marked as solved. Nice work!', closed: 'Question closed.', open: 'Your question is open again.' }[status], 'success');
+    toast({ solved: 'Marked as done. Nice work!', closed: 'Swap post closed.', open: 'Your swap post is open again.' }[status], 'success');
   } catch (err) {
     console.error(err);
     btn.disabled = false;
@@ -395,7 +365,7 @@ $('mine-list').addEventListener('click', async (e) => {
   }
 });
 
-// Offer to help / Ask / Report
+// Accept swap / Suggest swap / Swap / Report
 async function connect(btn, them, topic) {
   if (btn.disabled) return;
   btn.disabled = true;
@@ -403,7 +373,7 @@ async function connect(btn, them, topic) {
     const myCard = { firstName: me.first, lastInitial: (me.last || '').charAt(0), avatarColor: profile.avatarColor };
     const res = await requestConnection(me, myCard, them, topic);
     const name = shortName(them);
-    if (res.sent) { toast(`Request sent to ${name}. When they accept, you can chat.`, 'success'); btn.textContent = 'Sent'; return; }
+    if (res.sent) { toast(`Swap request sent to ${name}. When they accept, you can chat.`, 'success'); btn.textContent = 'Sent'; return; }
     toast(res.already === 'accepted' ? `You’re already connected with ${name}. Find them in My chats.`
       : res.already === 'pending' ? `There’s already a request between you and ${name}. Check Settings > Connections.`
         : `${name} isn’t available to connect right now.`, 'info');
@@ -415,15 +385,21 @@ async function connect(btn, them, topic) {
   }
 }
 document.addEventListener('click', (e) => {
-  const offer = e.target.closest('[data-offer]');
-  const ask = e.target.closest('[data-ask]');
+  const swap = e.target.closest('[data-swap]');
   const report = e.target.closest('[data-report]');
   if (!me || !profile) return;
-  if (offer) { const r = requests.find((x) => x.id === offer.dataset.offer); if (r) connect(offer, cardOf(r), r.topic); }
-  if (ask) { const p = classmates.find((x) => x.uid === ask.dataset.ask); if (p) connect(ask, cardOf(p), ask.dataset.topic || ''); }
+  if (swap) {
+    const post = requests.find((r) => r.id === swap.dataset.post);
+    const list = post ? swapsFor({ offers: post.offers || [], needs: [post.topic] }) : swaps;
+    const m = list.find((x) => x.uid === swap.dataset.swap);
+    if (m) connect(swap, cardOf(m), `Swap: ${m.get.need} / ${m.give.need}`);
+  }
   if (report) {
-    const r = requests.find((x) => x.id === report.dataset.report);
-    if (r) openReport(me, { uid: r.uid, type: 'request', id: r.id, card: cardOf(r) }, shortName(r), report);
+    const m = swaps.find((x) => x.uid === report.dataset.report);
+    if (m) {
+      const target = m.post ? { uid: m.uid, type: 'request', id: m.post.id, card: cardOf(m) } : { uid: m.uid, type: 'user', id: m.uid, card: cardOf(m) };
+      openReport(me, target, shortName(m), report);
+    }
   }
 });
 document.addEventListener('studyswap:blocked', (e) => { hidden.add(e.detail.uid); if (me && profile) renderAll(); });
@@ -439,10 +415,11 @@ async function start(detail) {
   me = detail;
   try {
     let blocks;
-    [profile, requests, classmates, blocks] = await Promise.all([
+    [profile, requests, classmates, wants, blocks] = await Promise.all([
       loadMine(me.uid),
       loadSchoolRequests(me.school),
       loadSchoolProfiles(me.school, me.uid),
+      loadSchoolWants(me.school).catch(() => new Map()),
       loadBlocks(me.uid).catch(() => ({ hidden: new Set() }))
     ]);
     hidden = blocks.hidden;
@@ -452,7 +429,7 @@ async function start(detail) {
   } catch (err) {
     console.error('Could not load Home', err);
     $('home-requests').innerHTML = '<p class="empty-note">Couldn’t load this. Check your connection and reload.</p>';
-    $('mine-list').innerHTML = '<li class="empty-note">Couldn’t load your questions. Check your connection and reload.</li>';
+    $('mine-list').innerHTML = '<li class="empty-note">Couldn’t load your swap posts. Check your connection and reload.</li>';
     $('road-empty').innerHTML = '<p>Couldn’t load your roadmap. Check your connection and reload.</p>';
   }
 }

@@ -1,9 +1,10 @@
 # StudySwap
 
-Peer-to-peer study app. Students post a help request ("I need help with quadratics, test Friday"), StudySwap finds the best helpers, one accepts, and they study together. Full spec: docs/spec.md (source of truth).
+Peer-to-peer study app built on mutual swaps. Students post a swap ("I need help with quadratics; I can help with factoring and biology"), StudySwap suggests classmates who fit both ways, one accepts, and they study together. Full spec: docs/spec.md (source of truth).
 
 ## Product rules (from Spec v0.1, do not break these)
-- Lead with help requests, not profile browsing.
+- Lead with mutual swap posts, not profile browsing. Every post lists what you need help with AND what you can help with in return.
+- Only suggest mutual swaps (both people can help each other), from swap posts or profile topics. No one-way "ask for help" / "offer to help".
 - Open sign-up (no invite code) for middle school, high school, and college students. Students are matched within their own school.
 - 13+ only.
 - Chat is restricted and text-only. No file uploads in the MVP (share text notes and links only).

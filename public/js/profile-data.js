@@ -4,7 +4,7 @@
 // Where things live (see firestore.rules for who can read each one):
 //   users/{uid}         private details from sign-up (name, birthdate, school...). Owner only.
 //   profiles/{uid}      name, level, school, avatar color, cover, topics you can help with.
-//                       Students at your school can see it, so they can find a helper.
+//                       Students at your school can see it, so they can find a mutual swap.
 //   profileMore/{uid}   headline, bio, courses + who can see them ("class" or "connections").
 //   profileWants/{uid}  topics you want help with + who can see them.
 //   settings/{uid}      notification choices. Owner only.

@@ -22,7 +22,7 @@ function render(d) {
             <span class="flip-course">You can help</span>
             <svg class="flip-corner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
           </div>
-          <div class="flip-face flip-back"><strong>${d.suggest ? 'Visible' : 'Hidden'}</strong><span>${d.suggest ? 'in “Classmates who can help”' : 'You turned off helper suggestions'}</span></div>
+          <div class="flip-face flip-back"><strong>${d.suggest ? 'Visible' : 'Hidden'}</strong><span>${d.suggest ? 'in mutual swap suggestions' : 'You turned off swap suggestions'}</span></div>
         </div>
       </div>`).join('') : editLink('topics');
     $('my-skills-hint').hidden = !d.skills.length;

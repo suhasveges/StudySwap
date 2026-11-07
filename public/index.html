@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Home | StudySwap</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <meta name="description" content="StudySwap helps classmates help each other. Post what you're stuck on and a classmate who knows it can help.">
+  <meta name="description" content="StudySwap helps classmates swap help. Say what you can help with and what you need, and find a classmate who fits both ways.">
   <meta name="theme-color" content="#EDF2FA">
   <meta name="color-scheme" content="light dark">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +33,7 @@
         </a>
         <a class="nav-link" href="help.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          <span class="nav-label">Ask<span class="nav-label-more"> for help</span></span>
+          <span class="nav-label">Swap</span>
         </a>
         <a class="nav-link" href="chat.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
@@ -84,8 +84,8 @@
               <span class="doodle doodle--4" data-depth="10"></span>
               <span class="doodle doodle--5" data-depth="34">√</span>
             </div>
-            <h2 class="banner-title" id="banner-title">Stuck on something?</h2>
-            <p class="banner-sub">Type what you need help with. Classmates who know it will see it.</p>
+            <h2 class="banner-title" id="banner-title">Stuck on something? Swap for it.</h2>
+            <p class="banner-sub">Type what you need help with. Next, add what you can help with in return.</p>
             <form class="ask-row" id="home-ask" action="help.html" method="get">
               <div class="ask-field">
                 <span class="ask-lead">I need help with</span>
@@ -94,7 +94,7 @@
                   <span class="ask-cycle" aria-hidden="true" data-words="quadratics|cell transport|factoring">quadratics</span>
                 </span>
               </div>
-              <button class="btn btn--primary" type="submit" data-silent>Ask for help</button>
+              <button class="btn btn--primary" type="submit" data-silent>Post a swap</button>
             </form>
             <p class="ask-note">Only students at your school can see it.</p>
           </section>
@@ -104,12 +104,12 @@
             <nav class="go-list" aria-labelledby="go-title">
               <a class="go" href="help.html">
                 <span class="go-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
-                <span class="go-text"><strong>Get help</strong><span>Ask a question about schoolwork</span></span>
+                <span class="go-text"><strong>Post a swap</strong><span>Trade help with a classmate</span></span>
                 <span class="go-arrow" aria-hidden="true">›</span>
               </a>
               <a class="go" href="#need-title">
                 <span class="go-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg></span>
-                <span class="go-text"><strong>Help a classmate</strong><span id="go-need">See who needs help</span></span>
+                <span class="go-text"><strong>Mutual swaps</strong><span id="go-need">Classmates who fit both ways</span></span>
                 <span class="go-arrow" aria-hidden="true">›</span>
               </a>
               <a class="go" href="chat.html">
@@ -125,7 +125,7 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title" id="road-title">Skills roadmap</h2>
-                <p class="card-note" id="road-note">Your topics, step by step. Tap a cube to see who can help.</p>
+                <p class="card-note" id="road-note">Your topics, step by step. Tap a cube to see your mutual swaps.</p>
               </div>
               <div class="seg" role="group" aria-label="Which topics" data-seg="road">
                 <button class="seg-btn" type="button" data-silent aria-pressed="true" data-value="learn">I’m learning</button>
@@ -160,11 +160,11 @@
             </div>
           </section>
 
-          <!-- Row 3: classmates who need help + my questions -->
+          <!-- Row 3: mutual swaps + my swap posts -->
           <section class="card col-8 home-need reveal" style="--i:4" aria-labelledby="need-title">
             <div class="card-head">
-              <h2 class="card-title" id="need-title">Classmates who need help</h2>
-              <p class="card-note">Topics you know come first.</p>
+              <h2 class="card-title" id="need-title">Your mutual swaps</h2>
+              <p class="card-note">You help them, they help you.</p>
             </div>
             <p class="home-hint" id="need-hint" hidden></p>
             <div class="req-grid" id="home-requests" aria-live="polite"><p class="empty-note">Loading…</p></div>
@@ -173,7 +173,7 @@
 
           <section class="card col-4 home-mine reveal" style="--i:5" aria-labelledby="mine-title">
             <div class="card-head">
-              <h2 class="card-title" id="mine-title">My questions</h2>
+              <h2 class="card-title" id="mine-title">My swap posts</h2>
             </div>
             <ul class="mine" id="mine-list" aria-live="polite"><li class="empty-note">Loading…</li></ul>
           </section>

@@ -478,7 +478,7 @@
     });
     connEmpty.hidden = shown > 0;
     connEmpty.textContent = q ? 'No one matches “' + connQ.value.trim() + '”. Try a name or a topic.'
-      : { connected: 'No connections yet. Offer to help on a request, or ask a suggested helper, to connect.', requests: 'No requests waiting for you.', sent: 'You haven’t sent any requests.' }[connView];
+      : { connected: 'No connections yet. Accept a mutual swap on Home, or post a swap, to connect.', requests: 'No requests waiting for you.', sent: 'You haven’t sent any requests.' }[connView];
   };
   document.querySelectorAll('.seg[data-seg="conn"] .seg-btn').forEach(function (b) {
     b.addEventListener('click', function () { connView = b.getAttribute('data-value'); closeMenus(); filterConn(); });
