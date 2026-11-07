@@ -5,11 +5,15 @@ import {
   loadSchoolRequests, loadSchoolProfiles, setRequestStatus, findHelpers, matchReason,
   initialsOf, shortName, timeAgo, LEVELS
 } from './requests.js';
+import { requestConnection, loadBlocks } from './social.js';
+import { openReport } from './safety-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
-let me = null, profile = null, requests = [], classmates = [];
+let me = null, profile = null, requests = [], classmates = [], hidden = new Set();
+const visible = (uid) => !hidden.has(uid);
+const cardOf = (p) => ({ uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial || '', avatarColor: p.avatarColor || 'blue' });
 
 function bestMatch(topic) {
   for (const s of profile.skills) { const r = matchReason(s, topic); if (r) return s; }
@@ -17,7 +21,7 @@ function bestMatch(topic) {
 }
 
 function renderRequests() {
-  const others = requests.filter((r) => r.uid !== me.uid && r.status === 'open')
+  const others = requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid))
     .map((r) => ({ ...r, match: bestMatch(r.topic) }))
     .sort((a, b) => Number(!!b.match) - Number(!!a.match));
   const box = $('home-requests');
@@ -35,8 +39,8 @@ function renderRequests() {
       ${r.details ? `<p class="req-text">${esc(r.details)}</p>` : ''}
       ${r.match ? `<p class="req-match">Matches “${esc(r.match)}”, a topic you can help with</p>` : ''}
       <div class="req-foot">
-        <button class="btn btn--secondary btn--sm" type="button" data-toast="Offering help arrives with connections in the next update.">Offer to help</button>
-        <button class="report" type="button" data-toast="Reporting arrives with the next update. If you feel unsafe, tell a trusted adult now.">Report</button>
+        <button class="btn btn--secondary btn--sm" type="button" data-silent data-offer="${esc(r.id)}">Offer to help</button>
+        <button class="report" type="button" data-silent data-report="${esc(r.id)}">Report</button>
       </div>
     </article>`).join('')
     : '<p class="empty-note">No open requests at your school right now. When classmates ask for help, they’ll show up here.</p>';
@@ -79,21 +83,22 @@ function renderHelpers() {
     return;
   }
   $('helpers-title').textContent = 'Who might help with ' + latest.topic;
-  const list = findHelpers(classmates, latest.topic);
+  const list = findHelpers(classmates.filter((p) => visible(p.uid)), latest.topic);
   box.innerHTML = list.length ? list.map((p) => `
     <div class="helper">
       <span class="avatar av-${esc(p.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(p))}</span>
-      <div>
+      <div class="grow">
         <p class="person-name">${esc(shortName(p))}</p>
         <p class="helper-why">${esc(p.reason)}</p>
       </div>
+      <button class="btn btn--secondary btn--sm" type="button" data-silent data-ask="${esc(p.uid)}" aria-label="Ask ${esc(shortName(p))} to connect">Ask</button>
     </div>`).join('')
     : '<p class="empty-note">No one at your school has listed this topic yet. Your request is still visible to everyone at your school.</p>';
 }
 
 function renderTeach() {
   const box = $('teach-grid');
-  const open = requests.filter((r) => r.uid !== me.uid && r.status === 'open');
+  const open = requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid));
   box.innerHTML = profile.skills.length ? profile.skills.map((s) => {
     const n = open.filter((r) => matchReason(s, r.topic)).length;
     const asking = n === 1 ? 'classmate asking' : 'classmates asking';
@@ -134,14 +139,54 @@ $('mine-list').addEventListener('click', async (e) => {
   }
 });
 
+// Offer to help / Ask to connect / Report
+async function connect(btn, them, topic) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const myCard = { firstName: me.first, lastInitial: (me.last || '').charAt(0), avatarColor: profile.avatarColor };
+    const res = await requestConnection(me, myCard, them, topic);
+    const name = shortName(them);
+    if (res.sent) { toast(`Request sent to ${name}. When they accept, you can chat.`, 'success'); btn.textContent = 'Requested'; return; }
+    toast(res.already === 'accepted' ? `You’re already connected with ${name}. Find them in Chat.`
+      : res.already === 'pending' ? `There’s already a request between you and ${name}. Check Settings > Connections.`
+        : `${name} isn’t available to connect right now.`, 'info');
+    btn.disabled = false;
+  } catch (err) {
+    console.error(err);
+    btn.disabled = false;
+    toast('Couldn’t send the request. Check your internet connection and try again.', 'error');
+  }
+}
+document.addEventListener('click', (e) => {
+  const offer = e.target.closest('[data-offer]');
+  const ask = e.target.closest('[data-ask]');
+  const report = e.target.closest('[data-report]');
+  if (!me || !profile) return;
+  if (offer) { const r = requests.find((x) => x.id === offer.dataset.offer); if (r) connect(offer, cardOf(r), r.topic); }
+  if (ask) {
+    const p = classmates.find((x) => x.uid === ask.dataset.ask);
+    const latest = requests.find((r) => r.uid === me.uid && r.status === 'open');
+    if (p) connect(ask, cardOf(p), latest ? latest.topic : '');
+  }
+  if (report) {
+    const r = requests.find((x) => x.id === report.dataset.report);
+    if (r) openReport(me, { uid: r.uid, type: 'request', id: r.id, card: cardOf(r) }, shortName(r), report);
+  }
+});
+document.addEventListener('studyswap:blocked', (e) => { hidden.add(e.detail.uid); if (me && profile) renderAll(); });
+
 async function start(detail) {
   me = detail;
   try {
-    [profile, requests, classmates] = await Promise.all([
+    let blocks;
+    [profile, requests, classmates, blocks] = await Promise.all([
       loadMine(me.uid),
       loadSchoolRequests(me.school),
-      loadSchoolProfiles(me.school, me.uid)
+      loadSchoolProfiles(me.school, me.uid),
+      loadBlocks(me.uid).catch(() => ({ hidden: new Set() }))
     ]);
+    hidden = blocks.hidden;
     renderAll();
   } catch (err) {
     console.error('Could not load requests', err);

@@ -120,6 +120,16 @@ Update this at the end of every work session, then commit it.
   - "Offer to help" and "Report" say they arrive with Part 3
   - Tested with stand-in Firebase: other schools and solved requests hidden, matching (incl. plural), banner hand-off, errors, post, solve/reopen, 5-request limit, offline. Full layout review with long text: clean
 
+- Part 3: Connections, chat, block, report (2026-11-07, branch feat/connections, built on feat/help-requests)
+  - "Offer to help" (Home) and "Ask" (next to suggested helpers on Home and Ask for help) send a study request; Settings > Connections shows Connected / Requests / Sent live, with Accept, Decline, Cancel, Remove, Block, Report; the sidebar count shows new requests
+  - Chat: only accepted connections; live messages (Firestore listeners), opens at the newest message (fixes the old "opens at oldest" limit), Enter sends, Shift+Enter new line, text only up to 1000 characters
+  - Block: instant, ends the connection and chat, hides both people from each other's requests, helpers, connections and chat; Security Rules stop connecting or messaging either way; unblock in Settings > Privacy
+  - Report: reason required, optional note, optional "also block"; saved to reports/{id}, which nobody can read from the app (a trusted adult reviews them in the Firebase console)
+  - Old messages stay hidden after remove + reconnect (rules only allow messages newer than the current connection)
+  - Deleting your account also removes your connections and blocks (messages become unreadable since the connection is gone)
+  - Tested with a stand-in Firebase as two students: offer, duplicate offer, decline, accept, chat both ways, empty message blocked, report (reason required), block (chat ends, hidden both ways), unblock, cancel. Full layout review incl. Chat with long text: clean
+  - Still not tested in Firebase's real rules engine (needs Java). Open question: who at the school reviews reports, and how fast?
+
 ## In progress
 - 2026-11-07: live site is deployed from feat/terms (main + Terms of Service). Until that PR is merged, deploy from feat/terms, not main, or the terms checkbox and popup disappear
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
@@ -129,7 +139,6 @@ Update this at the end of every work session, then commit it.
 ## Known draft limits
 - Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)
-- Chat opens at the oldest message, not the newest (needs JavaScript)
 - The Firebase config script was removed from index.html. Recover it from commit 92b254b or the Firebase console when we wire things up
 
 ## Next

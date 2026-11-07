@@ -190,6 +190,104 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == resource.data.uid;
     }
 
+    // ---------- Connections + chat (Settings > Connections, Chat) ----------
+    // A connection is one document per pair: connections/{smallerUid_biggerUid}.
+    // You can ask a student at your school to connect (not if either of you blocked
+    // the other). Only the person asked can accept or decline. Either person can
+    // remove it. Chat messages live under an ACCEPTED connection, members only.
+    function blockedEitherWay(a, b) {
+      return exists(/databases/$(database)/documents/blocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/blocks/$(b + '_' + a));
+    }
+    function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function memberCard(c) {
+      return c.keys().hasOnly(['firstName', 'lastInitial', 'avatarColor'])
+        && c.firstName is string && c.firstName.size() <= 50
+        && c.lastInitial is string && c.lastInitial.size() <= 1
+        && c.avatarColor in ['blue', 'navy', 'sky', 'green', 'coral', 'ink'];
+    }
+
+    match /connections/{id} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create: if hasAccount()
+        && request.resource.data.keys().hasOnly(['members', 'requester', 'addressee', 'status', 'school', 'topic', 'cards', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['members', 'requester', 'addressee', 'status', 'school', 'topic', 'cards', 'createdAt', 'updatedAt'])
+        && request.resource.data.requester == request.auth.uid
+        && request.resource.data.addressee != request.auth.uid
+        && id == pairId(request.auth.uid, request.resource.data.addressee)
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.addressee in request.resource.data.members
+        && request.resource.data.status == 'pending'
+        && request.resource.data.school == me().school
+        && get(/databases/$(database)/documents/profiles/$(request.resource.data.addressee)).data.school == me().school
+        && !blockedEitherWay(request.auth.uid, request.resource.data.addressee)
+        && request.resource.data.topic is string && request.resource.data.topic.size() <= 60
+        && request.resource.data.cards.keys().hasOnly([request.auth.uid, request.resource.data.addressee])
+        && memberCard(request.resource.data.cards[request.auth.uid])
+        && memberCard(request.resource.data.cards[request.resource.data.addressee])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      // Only the person who was asked can accept or decline, and only while it's pending.
+      allow update: if request.auth != null && request.auth.uid == resource.data.addressee
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.updatedAt == request.time
+        && !blockedEitherWay(resource.data.requester, resource.data.addressee);
+      allow delete: if request.auth != null && request.auth.uid in resource.data.members;
+
+      match /messages/{mid} {
+        function conn() { return get(/databases/$(database)/documents/connections/$(id)).data; }
+        // Only messages sent since this connection started (old ones stay hidden after a remove + reconnect).
+        allow read: if request.auth != null && request.auth.uid in conn().members && conn().status == 'accepted'
+          && resource.data.sentAt >= conn().createdAt;
+        allow create: if request.auth != null
+          && request.auth.uid in conn().members && conn().status == 'accepted'
+          && !blockedEitherWay(conn().members[0], conn().members[1])
+          && request.resource.data.keys().hasOnly(['from', 'text', 'sentAt'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+          && request.resource.data.sentAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- Blocks ----------
+    // blocks/{blocker_blocked}. Only the blocker creates or removes it. The blocked
+    // person's app can read it too, only so it can quietly hide the blocker from them.
+    match /blocks/{id} {
+      allow read: if request.auth != null
+        && (request.auth.uid == resource.data.blocker || request.auth.uid == resource.data.blocked);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['blocker', 'blocked', 'card', 'createdAt'])
+        && request.resource.data.blocker == request.auth.uid
+        && request.resource.data.blocked != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.blocked
+        && memberCard(request.resource.data.card)
+        && request.resource.data.createdAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.blocker;
+    }
+
+    // ---------- Reports ----------
+    // Anyone signed in can file a report. Nobody can read or change reports from the
+    // app; a trusted adult reviews them in the Firebase console.
+    match /reports/{id} {
+      allow create: if hasAccount()
+        && request.resource.data.keys().hasOnly(['reporter', 'targetUid', 'targetType', 'targetId', 'reason', 'note', 'school', 'status', 'createdAt'])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.targetUid is string && request.resource.data.targetUid.size() <= 128
+        && request.resource.data.targetType in ['user', 'request', 'message']
+        && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 200
+        && request.resource.data.reason in ['unsafe', 'bullying', 'inappropriate', 'spam', 'personal-info', 'other']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.school == me().school
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
     // Default: deny everything not listed above.
     match /{document=**} {
       allow read, write: if false;

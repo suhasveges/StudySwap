@@ -50,7 +50,7 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Your account, profile, and settings are real. Requests, matches, and chat still show sample classmates for now.</p>
+        <p class="draft-note">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
@@ -98,7 +98,7 @@
                 <li><a class="set-link" href="#connections">
                   <span class="set-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c1.8.8 3 2.9 3 5.6"/></svg></span>
                   <span class="set-link-text"><span class="set-link-name">Connections</span><span class="set-link-desc">Classmates you study with</span></span>
-                  <span class="nav-count" aria-label="1 new request">1</span>
+                  <span class="nav-count" id="nav-conn-count" hidden></span>
                 </a></li>
                 <li class="set-nav-sep" aria-hidden="true"></li>
                 <li><a class="set-link" href="#appearance">
@@ -115,7 +115,7 @@
                 </a></li>
               </ul>
             </nav>
-            <p class="set-side-note">Everything here saves to your account, except Connections, which is still a preview.</p>
+            <p class="set-side-note">Everything here saves to your account.</p>
           </div>
 
           <!-- ===== Right column: one panel at a time ===== -->
@@ -409,7 +409,7 @@
                 <section class="set-sec" aria-labelledby="g-blocked" data-keywords="blocked block unblock users">
                   <h3 id="g-blocked">Blocked people</h3>
                   <p class="field-hint">Blocking works right away and both ways: you can’t see or message each other. They aren’t told.</p>
-                  <p class="empty-note">You haven’t blocked anyone. Blocking from a profile or chat is coming soon.</p>
+                  <ul class="people" id="blocked-list"><li class="empty-note">Loading…</li></ul>
                 </section>
               </div>
             </form>
@@ -482,117 +482,33 @@
                 <div class="set-title-row">
                   <h2 id="h-connections" tabindex="-1">Connections</h2>
                 </div>
-                <p class="preview-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Preview with sample classmates. Connecting with real classmates comes later.</p>
+                <p class="set-desc">Classmates you study with. Only people you’ve connected with can message you.</p>
               </div>
 
               <div class="conn-toolbar">
                 <div class="seg" data-seg="conn" role="group" aria-label="Show">
-                  <button class="seg-btn" type="button" aria-pressed="true" data-value="connected">Connected <span class="seg-count">3</span></button>
-                  <button class="seg-btn" type="button" aria-pressed="false" data-value="requests">Requests <span class="seg-count seg-count--new">1</span></button>
-                  <button class="seg-btn" type="button" aria-pressed="false" data-value="sent">Sent <span class="seg-count">1</span></button>
+                  <button class="seg-btn" type="button" aria-pressed="true" data-value="connected">Connected <span class="seg-count" id="count-connected">0</span></button>
+                  <button class="seg-btn" type="button" aria-pressed="false" data-value="requests">Requests <span class="seg-count seg-count--new" id="count-requests">0</span></button>
+                  <button class="seg-btn" type="button" aria-pressed="false" data-value="sent">Sent <span class="seg-count" id="count-sent">0</span></button>
                 </div>
                 <div class="conn-search">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                  <label class="sr-only" for="conn-q">Search connections by name or course</label>
-                  <input class="input input--sm" id="conn-q" type="search" placeholder="Search by name or course" autocomplete="off" data-ignore>
+                  <label class="sr-only" for="conn-q">Search connections by name or topic</label>
+                  <input class="input input--sm" id="conn-q" type="search" placeholder="Search by name or topic" autocomplete="off" data-ignore>
                 </div>
               </div>
 
               <div class="conn-view" data-view="connected" data-keywords="connections friends classmates">
-                <ul class="conn-grid">
-                  <li class="conn-card" data-search="maya r. algebra ii quadratics">
-                    <div class="conn-cover" data-cover="graph"></div>
-                    <span class="conn-avatar av-blue" aria-hidden="true">MR<span class="online"></span></span>
-                    <p class="conn-name">Maya R. <span class="sr-only">(online now)</span></p>
-                    <p class="conn-meta">Grade 10</p>
-                    <p class="conn-why">Helped you with <strong>Quadratics</strong></p>
-                    <div class="chips conn-chips"><span class="chip">Algebra II</span></div>
-                    <p class="mutual"><span class="mini-avs" aria-hidden="true"><span class="mini-av av-navy"></span><span class="mini-av av-green"></span></span>2 mutual connections</p>
-                    <div class="conn-actions">
-                      <a class="btn btn--secondary btn--sm" href="chat.html">Message</a>
-                      <div class="menu-wrap">
-                        <button class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More options for Maya R." data-menu><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-                        <div class="menu" role="menu" aria-label="Options for Maya R." hidden>
-                          <button class="menu-item" role="menuitem" type="button" data-act="remove" data-who="Maya R.">Remove connection</button>
-                          <button class="menu-item" role="menuitem" type="button" data-act="block" data-who="Maya R.">Block</button>
-                          <button class="menu-item menu-item--danger" role="menuitem" type="button" data-act="report" data-who="Maya R.">Report</button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="conn-card" data-search="leo c. algebra ii graphing lines">
-                    <div class="conn-cover" data-cover="notebook"></div>
-                    <span class="conn-avatar av-navy" aria-hidden="true">LC</span>
-                    <p class="conn-name">Leo C.</p>
-                    <p class="conn-meta">Grade 10</p>
-                    <p class="conn-why">You helped with <strong>Graphing lines</strong></p>
-                    <div class="chips conn-chips"><span class="chip">Algebra II</span></div>
-                    <p class="mutual"><span class="mini-avs" aria-hidden="true"><span class="mini-av av-blue"></span></span>1 mutual connection</p>
-                    <div class="conn-actions">
-                      <a class="btn btn--secondary btn--sm" href="chat.html">Message</a>
-                      <div class="menu-wrap">
-                        <button class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More options for Leo C." data-menu><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-                        <div class="menu" role="menu" aria-label="Options for Leo C." hidden>
-                          <button class="menu-item" role="menuitem" type="button" data-act="remove" data-who="Leo C.">Remove connection</button>
-                          <button class="menu-item" role="menuitem" type="button" data-act="block" data-who="Leo C.">Block</button>
-                          <button class="menu-item menu-item--danger" role="menuitem" type="button" data-act="report" data-who="Leo C.">Report</button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                  <li class="conn-card" data-search="priya s. biology algebra ii cell division">
-                    <div class="conn-cover" data-cover="plain"></div>
-                    <span class="conn-avatar av-green" aria-hidden="true">PS</span>
-                    <p class="conn-name">Priya S.</p>
-                    <p class="conn-meta">Grade 10</p>
-                    <p class="conn-why">Helped you with <strong>Cell division</strong></p>
-                    <div class="chips conn-chips"><span class="chip">Biology</span><span class="chip">Algebra II</span></div>
-                    <p class="mutual"><span class="mini-avs" aria-hidden="true"><span class="mini-av av-blue"></span></span>1 mutual connection</p>
-                    <div class="conn-actions">
-                      <a class="btn btn--secondary btn--sm" href="chat.html">Message</a>
-                      <div class="menu-wrap">
-                        <button class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More options for Priya S." data-menu><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-                        <div class="menu" role="menu" aria-label="Options for Priya S." hidden>
-                          <button class="menu-item" role="menuitem" type="button" data-act="remove" data-who="Priya S.">Remove connection</button>
-                          <button class="menu-item" role="menuitem" type="button" data-act="block" data-who="Priya S.">Block</button>
-                          <button class="menu-item menu-item--danger" role="menuitem" type="button" data-act="report" data-who="Priya S.">Report</button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                </ul>
+                <ul class="conn-grid" id="conn-connected" aria-live="polite"></ul>
                 <p class="field-hint conn-note">Removing someone ends your chat with them. They aren’t told, and you can connect again later.</p>
               </div>
 
               <div class="conn-view" data-view="requests" hidden>
-                <ul class="req-list">
-                  <li class="req-row" data-search="sam k. biology cell transport">
-                    <span class="ring-av"><span class="conn-avatar conn-avatar--sm av-coral" aria-hidden="true">SK</span></span>
-                    <div class="req-row-text">
-                      <p><strong>Sam K.</strong> wants to study together</p>
-                      <p class="person-sub">Wants help with Cell transport. You both take Biology.</p>
-                      <p class="req-time">2 days ago</p>
-                    </div>
-                    <div class="row row--tight">
-                      <button class="btn btn--primary btn--sm" type="button" data-toast="This isn’t connected yet, so nothing was accepted.">Accept</button>
-                      <button class="btn btn--ghost" type="button" data-toast="This isn’t connected yet, so nothing was declined.">Decline</button>
-                    </div>
-                  </li>
-                </ul>
+                <ul class="req-list" id="conn-requests" aria-live="polite"></ul>
               </div>
 
               <div class="conn-view" data-view="sent" hidden>
-                <ul class="req-list">
-                  <li class="req-row" data-search="jordan t. factoring algebra ii">
-                    <span class="conn-avatar conn-avatar--sm av-sky" aria-hidden="true">JT</span>
-                    <div class="req-row-text">
-                      <p>You asked <strong>Jordan T.</strong> to study together</p>
-                      <p class="person-sub">About Factoring, in Algebra II.</p>
-                      <p class="req-time">Sent Nov 4</p>
-                    </div>
-                    <button class="btn btn--ghost" type="button" data-toast="This isn’t connected yet, so nothing was canceled.">Cancel request</button>
-                  </li>
-                </ul>
+                <ul class="req-list" id="conn-sent" aria-live="polite"></ul>
               </div>
 
               <p class="empty-note conn-empty" id="conn-empty" role="status" hidden></p>
@@ -775,7 +691,7 @@
           </div>
         </div>
 
-        <p class="draft-note draft-note--page">Your account, profile, and settings are real. Requests, matches, and chat still show sample classmates for now.</p>
+        <p class="draft-note draft-note--page">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
       </div>
     </main>
   </div>
@@ -833,5 +749,6 @@
   <script src="js/ui.js"></script>
   <script src="js/settings.js"></script>
   <script type="module" src="js/settings-account.js"></script>
+  <script type="module" src="js/settings-social.js"></script>
 </body>
 </html>

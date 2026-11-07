@@ -1505,3 +1505,17 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .stat--blue .tag--sample { color: #fff; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .4); }
 .req-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .req-match { font-size: var(--text-sm); color: var(--green-ink); font-weight: 600; }
+
+/* Report pop-up + small connect buttons */
+.dialog form > * + * { margin-top: var(--s-4); }
+.dialog form > h2 + p { margin-top: 0; }
+.report-reasons { display: grid; gap: var(--s-2); border: 0; margin: var(--s-4) 0 0; padding: 0; min-width: 0; }
+.report-reasons legend { margin-bottom: var(--s-2); padding: 0; }
+.helper .grow { flex: 1; min-width: 0; }
+.helper .btn { align-self: center; flex-shrink: 0; }
+.set-desc { margin-top: var(--s-2); color: var(--ink-2); }
+.convo-list { display: flex; flex-direction: column; gap: var(--s-1); }
+.chat-empty { margin: auto; max-width: 42ch; text-align: center; }
+.msg { white-space: pre-wrap; }
+.textarea:disabled, .btn:disabled { cursor: not-allowed; }
+@media (max-width: 767px) { .convo-list { flex-direction: row; } }

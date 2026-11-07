@@ -172,6 +172,7 @@
   // opts.action + opts.onAction add a button, like "Undo"
   var showToast = function (message, kind, opts) {
     kind = toastIcons[kind] ? kind : 'info';
+    message = String(message).replace(/\.\.(\s|$)/g, '.$1'); // "Maya R.." -> "Maya R."
     opts = opts || {};
     toastText.textContent = '';
     clearTimeout(toastTimer);

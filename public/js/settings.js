@@ -480,7 +480,8 @@
       });
     });
     connEmpty.hidden = shown > 0;
-    connEmpty.textContent = q ? 'No one matches “' + connQ.value.trim() + '”. Try a name or a course like Biology.' : 'Nothing here yet.';
+    connEmpty.textContent = q ? 'No one matches “' + connQ.value.trim() + '”. Try a name or a topic.'
+      : { connected: 'No connections yet. Offer to help on a request, or ask a suggested helper, to connect.', requests: 'No requests waiting for you.', sent: 'You haven’t sent any requests.' }[connView];
   };
   document.querySelectorAll('.seg[data-seg="conn"] .seg-btn').forEach(function (b) {
     b.addEventListener('click', function () { connView = b.getAttribute('data-value'); closeMenus(); filterConn(); });
@@ -611,7 +612,9 @@
       return out;
     },
     isDirty: function (k) { return current === k && isDirty(); },
-    toast: toast
+    toast: toast,
+    ask: ask,                 // confirm pop-up, returns a Promise<boolean>
+    filterConn: filterConn    // re-apply the Connections tab + search after new cards arrive
   };
 
   /* ---------- Search settings ---------- */
