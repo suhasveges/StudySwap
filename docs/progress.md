@@ -159,6 +159,17 @@ Update this at the end of every work session, then commit it.
   - "Who might help" is unchanged (one way: people who listed the topic you asked about)
   - Removed every other made-up name: the "Alex M." / "AM" placeholders (now "You" until your real name loads), "Sam K." example in Settings > Account (now "First L."), and "Maya R." in the message-preview hint (now explains it without a name)
 
+- 2026-11-07: Home redesign + real study time (branch feat/simple-home)
+  - Home is easier to read: "Where do you want to go?" box (Get help / Help a classmate / My chats), no sample data anywhere
+  - "Classmates who need help" shows every open request at your school: Swap (you help each other) first, then "You can tutor", then the rest
+  - "My questions" lists classmates who could help right under each open question; plain buttons ("It's solved", "Close", "Ask again")
+  - 3D Skills roadmap is back and real. I'm learning: your wanted topics + requests (solved / asked, waiting / not asked yet). I can teach: your topics and who is asking now
+  - Study timer: Start studying (topic + getting help / helping), live clock, keeps running across refreshes and devices, stops on its own at 3 hours, Undo after saving
+  - Learning hours (Week/Month bars) and Time by subject (donut) use your real sessions. Only you can see them
+  - New Firestore data: timers/{uid} and sessions/{id}, owner-only. Rules check a session matches your timer and isn't longer than the real time (max 180 min). Deleting your account deletes them. Privacy Policy mentions study time
+  - Tested with a stand-in Firebase (all features, offline, 3-hour stop, empty states, phone/tablet/laptop, light/dark). Rules compile in Firebase's checker but weren't run in the real rules engine (needs Java)
+  - Live site deployed from this branch for review before merge. If someone deploys from main before it's merged, Home goes back to the old version
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
