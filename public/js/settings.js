@@ -212,11 +212,16 @@
     if (/(equation|graph|factor|quadratic|linear|system|exponent|algebra|geometr|slope|function|math|polynom|trig|angle)/.test(s)) return '<span class="glyph-txt">x²</span>';
     return '<span class="glyph-txt">' + esc(t.charAt(0).toUpperCase()) + '</span>';
   };
-  var bubbles = function (arr) {
-    return arr.length ? arr.map(function (t) {
-      return '<li class="bubble"><span class="bubble-ring"><span class="bubble-in">' + glyph(t) + '</span></span><span class="bubble-label">' + esc(t) + '</span></li>';
+  // Topic levels (same names as TOPIC_LEVELS in js/requests.js)
+  var LEVEL_NAMES = { ms: 'Middle school', hs: 'High school', ap: 'AP / Honors', college: 'College', pro: 'Professional' };
+  var bubbles = function (arr, levels) {
+    return arr.length ? arr.map(function (t, i) {
+      var lv = LEVEL_NAMES[(levels || [])[i]];
+      return '<li class="bubble"><span class="bubble-ring"><span class="bubble-in">' + glyph(t) + '</span></span><span class="bubble-label">' + esc(t) +
+        (lv ? '<span class="bubble-lv">' + esc(lv) + '</span>' : '') + '</span></li>';
     }).join('') : '<li class="empty-note">None yet</li>';
   };
+  var split = function (v) { return v ? v.split('|') : []; };
 
   var updatePreview = function () {
     var first = acc.firstName.value.trim();
@@ -235,8 +240,8 @@
     $('pv-bio').textContent = bio;
     $('pr-bio-count').textContent = pro.bio.value.length + ' of 160';
 
-    $('pv-skills').innerHTML = bubbles(pro.skills.value ? pro.skills.value.split('|') : []);
-    $('pv-wants').innerHTML = bubbles(pro.wants.value ? pro.wants.value.split('|') : []);
+    $('pv-skills').innerHTML = bubbles(split(pro.skills.value), split(pro.skillLevels.value));
+    $('pv-wants').innerHTML = bubbles(split(pro.wants.value), split(pro.wantLevels.value));
 
     // What this viewer is allowed to see, based on the Privacy choices
     var limited = viewAs === 'classmate' && priv.profileVis.value === 'connections';
@@ -544,7 +549,7 @@
   });
 
   /* ---------- Hooks for js/settings-account.js (the part that talks to Firebase) ---------- */
-  var arrayFields = { skills: 1, wants: 1 };
+  var arrayFields = { skills: 1, wants: 1, skillLevels: 1, wantLevels: 1 };
   var API = window.StudySwapSettings = {
     savers: {},     // panel -> function(values) returning a Promise
     hooks: {},      // changePassword, resetLink, deleteAccount, usesPassword

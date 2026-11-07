@@ -3,7 +3,8 @@
 import { loadMine } from './profile-data.js';
 import {
   MAX_OPEN, MAX_OFFERS, postRequest, loadSchoolRequests, loadSchoolProfiles, loadSchoolWants,
-  findSwaps, swapReason, uniqueTopics, initialsOf, shortName, LEVELS
+  findSwaps, swapReason, uniqueTopics, initialsOf, shortName, LEVELS,
+  TOPIC_LEVELS, paired, defaultLevel, levelOk, levelLabel, levelTag
 } from './requests.js';
 import { requestConnection, loadBlocks } from './social.js';
 
@@ -13,9 +14,19 @@ const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
 const form = $('ask-form');
 const topic = $('ask-topic'), course = $('ask-course'), deadline = $('ask-deadline'), details = $('details');
 const offerInput = $('offer-add');
+const askLevel = $('ask-level'), offerLevel = $('offer-lv');
+// Level dropdowns (a chip's dropdown also offers "Pick a level" for old topics without one)
+const levelOptions = (sel) => (levelOk(sel) ? '' : '<option value="any" selected>Pick a level</option>')
+  + TOPIC_LEVELS.map(([k, label]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${label}</option>`).join('');
+function setLevelDefaults(levelKey) {
+  const lv = defaultLevel(levelKey);
+  askLevel.innerHTML = levelOptions(lv);
+  offerLevel.innerHTML = levelOptions(lv);
+}
+setLevelDefaults('high');
 const xIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 let me = null, profile = null, busy = false, lastMatches = [];
-let offers = [];                                   // "I can help with" topics for this post
+let offers = [];                                   // "I can help with" topics for this post: [{ t, lv }]
 let others = null;                                 // { posts, profiles, wants } from my school
 
 // Start with whatever was typed in the Home banner
@@ -31,21 +42,22 @@ function setErr(id, msg) {
 function preview() {
   const t = topic.value.trim();
   $('pv-topic').textContent = t || 'Your topic';
+  $('pv-level').textContent = levelLabel(askLevel.value);
   const chips = [];
   if (course.value.trim()) chips.push(`<span class="chip">${esc(course.value.trim())}</span>`);
   if (deadline.value.trim()) chips.push(`<span class="chip chip--due">Before ${esc(deadline.value.trim())}</span>`);
   $('pv-chips').innerHTML = chips.join('');
   $('pv-details').textContent = details.value.trim();
   $('pv-details').hidden = !details.value.trim();
-  $('pv-offers').innerHTML = offers.length ? offers.map((o) => `<span class="chip chip--ok">${esc(o)}</span>`).join('')
+  $('pv-offers').innerHTML = offers.length ? offers.map((o) => `<span class="chip chip--ok">${esc(o.t)}${levelTag(o.lv, esc)}</span>`).join('')
     : '<span class="empty-note">Add at least one topic</span>';
   $('details-count').textContent = details.value.length + ' of 300';
 }
 
 // ---------- "I can help with" chips ----------
 function renderOffers() {
-  $('offers-list').innerHTML = offers.map((o, i) => `<li><span class="chip chip--edit">${esc(o)}<button class="chip-x" type="button" data-silent data-i="${i}" aria-label="Remove ${esc(o)}">${xIcon}</button></span></li>`).join('');
-  offerInput.disabled = offers.length >= MAX_OFFERS;
+  $('offers-list').innerHTML = offers.map((o, i) => `<li><span class="chip chip--edit">${esc(o.t)}<select class="chip-lvsel" data-i="${i}" aria-label="Level for ${esc(o.t)}">${levelOptions(o.lv)}</select><button class="chip-x" type="button" data-silent data-i="${i}" aria-label="Remove ${esc(o.t)}">${xIcon}</button></span></li>`).join('');
+  offerInput.disabled = offerLevel.disabled = offers.length >= MAX_OFFERS;
   $('offer-add-btn').disabled = offers.length >= MAX_OFFERS;
   offerInput.placeholder = offers.length >= MAX_OFFERS ? `That’s the most (${MAX_OFFERS})` : 'Add a topic, like Factoring';
   preview();
@@ -55,9 +67,9 @@ function renderOffers() {
 function addOffer() {
   const t = offerInput.value.trim().replace(/\s+/g, ' ');
   if (!t) { offerInput.focus(); return; }
-  if (offers.some((o) => o.toLowerCase() === t.toLowerCase())) { setErr('offers-err', `“${t}” is already on your list.`); return; }
+  if (offers.some((o) => o.t.toLowerCase() === t.toLowerCase())) { setErr('offers-err', `“${t}” is already on your list.`); return; }
   if (offers.length >= MAX_OFFERS) { setErr('offers-err', `You can list up to ${MAX_OFFERS} topics.`); return; }
-  offers.push(t.slice(0, 40));
+  offers.push({ t: t.slice(0, 40), lv: offerLevel.value });
   offerInput.value = '';
   setErr('offers-err', '');
   renderOffers();
@@ -66,6 +78,15 @@ function addOffer() {
 $('offer-add-btn').addEventListener('click', addOffer);
 offerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addOffer(); } });
 offerInput.addEventListener('input', () => setErr('offers-err', ''));
+$('offers-list').addEventListener('change', (e) => {
+  const sel = e.target.closest('.chip-lvsel');
+  if (!sel) return;
+  offers[Number(sel.dataset.i)].lv = sel.value;
+  preview();
+  showMatches();
+});
+let levelTouched = false;   // don't reset a level the person already picked
+askLevel.addEventListener('change', () => { levelTouched = true; preview(); showMatches(); });
 $('offers-list').addEventListener('click', (e) => {
   const x = e.target.closest('.chip-x');
   if (!x) return;
@@ -85,7 +106,7 @@ function showMatches() {
     if (!others) { box.innerHTML = '<p class="empty-note">Loading classmates…</p>'; return; }
     if (t.length < 2) { box.innerHTML = '<p class="empty-note">Type what you need help with to see mutual swaps.</p>'; return; }
     if (!offers.length) { box.innerHTML = '<p class="empty-note">Add a topic you can help with to see mutual swaps.</p>'; return; }
-    const list = findSwaps({ offers, needs: [t] }, others.posts, others.profiles, others.wants).slice(0, 5);
+    const list = findSwaps({ offers, needs: [{ t, lv: askLevel.value }] }, others.posts, others.profiles, others.wants).slice(0, 5);
     lastMatches = list;
     box.innerHTML = list.length ? list.map((m) => `
       <div class="helper">
@@ -124,7 +145,7 @@ form.addEventListener('submit', async (e) => {
       setErr('ask-form-err', `You already have ${MAX_OPEN} open swap posts. Mark one as done or close it on Home first.`);
       return;
     }
-    await postRequest(me, profile || {}, { topic: t, offers, course: course.value.trim(), deadline: deadline.value.trim(), details: details.value.trim() });
+    await postRequest(me, profile || {}, { topic: t, topicLevel: askLevel.value, offers, course: course.value.trim(), deadline: deadline.value.trim(), details: details.value.trim() });
     try { sessionStorage.setItem('studyswap-toast', `Posted. Classmates who fit both ways will see your swap for “${t}”.`); } catch (e2) { /* toast just won't show */ }
     location.href = 'index.html#mine-title';
   } catch (err) {
@@ -141,7 +162,12 @@ async function start(detail) {
   me = detail;
   try {
     profile = await loadMine(me.uid);
-    if (!offers.length) { offers = uniqueTopics(profile.skills || []).slice(0, MAX_OFFERS); renderOffers(); }
+    // Start the levels at my level of study, and the topic's level from my wanted topics if it's there
+    if (!levelTouched) setLevelDefaults(me.levelKey);
+    const want = paired(profile.wants, profile.wantLevels).find((w) => w.t.toLowerCase() === topic.value.trim().toLowerCase());
+    if (!levelTouched && want && levelOk(want.lv)) askLevel.value = want.lv;
+    if (!offers.length) { offers = uniqueTopics(paired(profile.skills, profile.skillLevels)).slice(0, MAX_OFFERS); renderOffers(); }
+    preview();
     document.querySelectorAll('.req .avatar--me').forEach((a) => { a.classList.add('av-' + (profile.avatarColor || 'blue')); });
   } catch (err) { console.error('Could not load your profile', err); }
   try {

@@ -2,13 +2,17 @@
 // Saves to your profile (profiles/{uid} + profileWants/{uid}) using the same
 // saveProfile as Settings, so everything else on your profile stays as it is.
 import { saveProfile } from './profile-data.js';
+import { TOPIC_LEVELS, paired, topicsOf, levelsOf, defaultLevel, levelOk } from './requests.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
 const MAX = 8;
+// <option>s for a level dropdown. 'any' is only offered for old topics that don't have one yet.
+const levelOptions = (sel) => (levelOk(sel) ? '' : '<option value="any" selected>Pick a level</option>')
+  + TOPIC_LEVELS.map(([k, label]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${label}</option>`).join('');
 const xIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
-function editor(key, title, hint, placeholder, want) {
+function editor(key, title, hint, placeholder, want, lvl) {
   return `
     <section class="topics-sec chip-editor${want ? ' chip-editor--want' : ''}" data-key="${key}">
       <h3 class="field-label" id="tp-${key}-title">${title}</h3>
@@ -16,16 +20,20 @@ function editor(key, title, hint, placeholder, want) {
       <ul class="chips" aria-labelledby="tp-${key}-title"></ul>
       <div class="chip-add">
         <label class="sr-only" for="tp-${key}-add">Add a topic: ${title}</label>
-        <input class="input" id="tp-${key}-add" maxlength="40" placeholder="${placeholder}" autocomplete="off" aria-describedby="tp-${key}-err">
+        <input class="input" id="tp-${key}-add" maxlength="40" placeholder="${placeholder}" autocomplete="off" aria-describedby="tp-${key}-lv-hint tp-${key}-err">
+        <label class="sr-only" for="tp-${key}-lv">Level</label>
+        <select class="select select--lv" id="tp-${key}-lv" data-lv>${levelOptions(lvl)}</select>
         <button class="btn btn--secondary btn--sm" type="button" data-silent data-add>Add</button>
       </div>
+      <p class="field-hint" id="tp-${key}-lv-hint">${want ? 'Level: the level you’re at, so helpers teach at your level.' : 'Level: the highest level you can teach it at.'}</p>
       <p class="field-error" id="tp-${key}-err" role="alert"></p>
     </section>`;
 }
 
 // me = auth-guard info, profile = loadMine() result. onSaved(newProfile) runs after saving.
 export function openTopics(me, profile, onSaved, returnFocus) {
-  const lists = { skills: [...(profile.skills || [])], wants: [...(profile.wants || [])] };
+  const lists = { skills: paired(profile.skills, profile.skillLevels), wants: paired(profile.wants, profile.wantLevels) };
+  const lvl = defaultLevel(me.levelKey);
   const dlg = document.createElement('dialog');
   dlg.className = 'dialog dialog--topics';
   dlg.setAttribute('aria-labelledby', 'tp-title');
@@ -33,8 +41,8 @@ export function openTopics(me, profile, onSaved, returnFocus) {
     <form novalidate>
       <h2 id="tp-title">Your topics</h2>
       <p>We use these to find mutual swaps: classmates who need what you know and know what you need.</p>
-      ${editor('skills', 'I can help with', 'Your class can always see these. That’s how classmates find you.', 'Add a topic, like Factoring', false)}
-      ${editor('wants', 'I need help with', 'Who sees these is up to you in <a class="text-link" href="settings.html#privacy">Settings &gt; Privacy</a>.', 'Add a topic, like Genetics', true)}
+      ${editor('skills', 'I can help with', 'Your class can always see these. That’s how classmates find you.', 'Add a topic, like Factoring', false, lvl)}
+      ${editor('wants', 'I need help with', 'Who sees these is up to you in <a class="text-link" href="settings.html#privacy">Settings &gt; Privacy</a>.', 'Add a topic, like Genetics', true, lvl)}
       <p class="field-error" id="tp-err" role="alert"></p>
       <div class="dialog-actions">
         <button class="btn btn--ghost" type="button" data-silent data-cancel>Cancel</button>
@@ -47,18 +55,19 @@ export function openTopics(me, profile, onSaved, returnFocus) {
     const key = sec.dataset.key;
     const list = sec.querySelector('.chips');
     const input = sec.querySelector('input');
+    const lvSel = sec.querySelector('[data-lv]');
     const err = sec.querySelector('.field-error');
     const cls = key === 'wants' ? 'chip chip--want' : 'chip';
     const render = () => {
-      list.innerHTML = lists[key].length ? lists[key].map((t, i) => `<li><span class="${cls} chip--edit">${esc(t)}<button class="chip-x" type="button" data-silent data-i="${i}" aria-label="Remove ${esc(t)}">${xIcon}</button></span></li>`).join('')
+      list.innerHTML = lists[key].length ? lists[key].map(({ t, lv }, i) => `<li><span class="${cls} chip--edit">${esc(t)}<select class="chip-lvsel" data-i="${i}" aria-label="Level for ${esc(t)}">${levelOptions(lv)}</select><button class="chip-x" type="button" data-silent data-i="${i}" aria-label="Remove ${esc(t)}">${xIcon}</button></span></li>`).join('')
         : '<li class="empty-note">No topics yet.</li>';
     };
     const add = () => {
       const t = input.value.replace(/\s+/g, ' ').trim().replace(/\|/g, '');
       if (!t) { input.focus(); return; }
-      if (lists[key].some((x) => x.toLowerCase() === t.toLowerCase())) { err.textContent = `“${t}” is already on your list.`; return; }
+      if (lists[key].some((x) => x.t.toLowerCase() === t.toLowerCase())) { err.textContent = `“${t}” is already on your list.`; return; }
       if (lists[key].length >= MAX) { err.textContent = `You can list up to ${MAX} topics. Remove one first.`; return; }
-      lists[key].push(t.slice(0, 40));
+      lists[key].push({ t: t.slice(0, 40), lv: lvSel.value });
       input.value = '';
       err.textContent = '';
       render();
@@ -67,6 +76,10 @@ export function openTopics(me, profile, onSaved, returnFocus) {
     sec.querySelector('[data-add]').addEventListener('click', add);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
     input.addEventListener('input', () => { err.textContent = ''; });
+    list.addEventListener('change', (e) => {
+      const sel = e.target.closest('.chip-lvsel');
+      if (sel) lists[key][Number(sel.dataset.i)].lv = sel.value;
+    });
     list.addEventListener('click', (e) => {
       const x = e.target.closest('.chip-x');
       if (!x) return;
@@ -91,7 +104,8 @@ export function openTopics(me, profile, onSaved, returnFocus) {
     btn.disabled = true;
     btn.textContent = 'Saving…';
     try {
-      const next = { ...profile, skills: lists.skills, wants: lists.wants };
+      const next = { ...profile, skills: topicsOf(lists.skills), skillLevels: levelsOf(lists.skills),
+        wants: topicsOf(lists.wants), wantLevels: levelsOf(lists.wants) };
       await saveProfile(me, next);
       dlg.close();
       toast('Topics saved. Your mutual swaps are updated.', 'success');

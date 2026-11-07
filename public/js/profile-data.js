@@ -3,21 +3,23 @@
 //
 // Where things live (see firestore.rules for who can read each one):
 //   users/{uid}         private details from sign-up (name, birthdate, school...). Owner only.
-//   profiles/{uid}      name, level, school, avatar color, cover, topics you can help with.
+//   profiles/{uid}      name, level, school, avatar color, cover, topics you can help with
+//                       (+ skillLevels: the level of each topic, see TOPIC_LEVELS in requests.js).
 //                       Students at your school can see it, so they can find a mutual swap.
 //   profileMore/{uid}   bio + who can see it ("class" or "connections"). (headline and courses
 //                       are no longer used; they are always saved empty.)
-//   profileWants/{uid}  topics you want help with + who can see them.
+//   profileWants/{uid}  topics you want help with (+ wantLevels) + who can see them.
 //   settings/{uid}      notification choices. Owner only.
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { db } from './firebase.js';
+import { paired, levelsOf } from './requests.js';
 
 export const DEFAULTS = {
-  avatarColor: 'blue', cover: 'graph', skills: [], suggest: true,
+  avatarColor: 'blue', cover: 'graph', skills: [], skillLevels: [], suggest: true,
   headline: '', bio: '', courses: [], profileVis: 'class',
-  wants: [], wantsVis: 'class',
+  wants: [], wantLevels: [], wantsVis: 'class',
   notifyAll: true, notifyChat: true, connReq: true, connAcc: true, responses: true, notifyMatches: false, msgPreview: true
 };
 
@@ -32,7 +34,7 @@ export async function loadMine(uid) {
   const out = { ...DEFAULTS };
   if (p.exists()) {
     const d = p.data();
-    Object.assign(out, { avatarColor: d.avatarColor, cover: d.cover, skills: d.skills || [], suggest: d.suggest });
+    Object.assign(out, { avatarColor: d.avatarColor, cover: d.cover, skills: d.skills || [], skillLevels: levelsOf(paired(d.skills, d.skillLevels)), suggest: d.suggest });
   }
   if (m.exists()) {
     const d = m.data();
@@ -40,7 +42,7 @@ export async function loadMine(uid) {
   }
   if (w.exists()) {
     const d = w.data();
-    Object.assign(out, { wants: d.wants || [], wantsVis: d.vis });
+    Object.assign(out, { wants: d.wants || [], wantLevels: levelsOf(paired(d.wants, d.wantLevels)), wantsVis: d.vis });
   }
   if (s.exists()) {
     const { updatedAt, ...rest } = s.data();
@@ -63,6 +65,7 @@ export async function saveProfile(me, data) {
     avatarColor: data.avatarColor,
     cover: data.cover,
     skills: data.skills.slice(0, 8),
+    skillLevels: levelsOf(paired(data.skills, data.skillLevels)).slice(0, 8),
     suggest: !!data.suggest,
     updatedAt: now
   });
@@ -77,6 +80,7 @@ export async function saveProfile(me, data) {
   batch.set(doc(db, 'profileWants', me.uid), {
     school: me.school,
     wants: data.wants.slice(0, 8),
+    wantLevels: levelsOf(paired(data.wants, data.wantLevels)).slice(0, 8),
     vis: data.wantsVis === 'connections' ? 'connections' : 'class',
     updatedAt: now
   });
@@ -126,6 +130,7 @@ export async function loadPublicProfile(uid) {
   return {
     uid, ...p.data(),
     more: more.data, moreLocked: more.locked,
-    wants: wants.data ? (wants.data.wants || []) : null, wantsLocked: wants.locked
+    wants: wants.data ? (wants.data.wants || []) : null, wantsLocked: wants.locked,
+    wantLevels: wants.data ? levelsOf(paired(wants.data.wants, wants.data.wantLevels)) : []
   };
 }

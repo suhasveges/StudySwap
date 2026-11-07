@@ -11,7 +11,7 @@ import {
 } from './social.js';
 import { loadMine } from './profile-data.js';
 import {
-  loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, findSwaps, swapReason, uniqueTopics, isSwap, LEVELS
+  loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, findSwaps, swapReason, sidesOf, isSwap, LEVELS
 } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 
@@ -432,11 +432,7 @@ async function loadRecommended() {
   classmates = new Map(profiles.map((p) => [p.uid, p]));
   const open = posts.filter((r) => r.status === 'open' && isSwap(r));
   const myPosts = open.filter((r) => r.uid === me.uid);
-  const sides = {
-    offers: uniqueTopics([...(d.skills || []), ...myPosts.flatMap((r) => r.offers || [])]),
-    needs: uniqueTopics([...(d.wants || []), ...myPosts.map((r) => r.topic)])
-  };
-  recs = findSwaps(sides, open.filter((r) => r.uid !== me.uid && !hidden.has(r.uid)), profiles.filter((p) => !hidden.has(p.uid)), wants);
+  recs = findSwaps(sidesOf(d, myPosts), open.filter((r) => r.uid !== me.uid && !hidden.has(r.uid)), profiles.filter((p) => !hidden.has(p.uid)), wants);
 }
 
 async function start(detail) {
