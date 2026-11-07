@@ -14,6 +14,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
+import { TERMS_VERSION } from './terms.js';
 
 const $ = (id) => document.getElementById(id);
 const TOTAL_STEPS = 4;
@@ -222,6 +223,7 @@ document.querySelectorAll('.auth-input').forEach((input) => {
   input.addEventListener('input', clear);
   input.addEventListener('change', clear);
 });
+$('terms').addEventListener('change', () => { if ($('terms').checked) setError('terms', ''); });
 
 /* ---------- Age (13+, no maximum) ---------- */
 function todayLocal() {
@@ -421,13 +423,16 @@ function validateStep(n) {
     return setError('level', $('level').value ? '' : 'Choose your level of study.');
   }
   if (n === 4) {
-    if (schoolValue()) return setError('school', '');
-    if (isCollege()) {
-      return setError('school', schoolOptions.length
-        ? 'Pick your college from the list. Start typing and choose one of the options.'
-        : 'There are no colleges listed for your country yet.');
+    let schoolMsg = '';
+    if (!schoolValue()) {
+      schoolMsg = !isCollege() ? 'Enter your school’s name.'
+        : schoolOptions.length ? 'Pick your college from the list. Start typing and choose one of the options.'
+        : 'There are no colleges listed for your country yet.';
     }
-    return setError('school', 'Enter your school’s name.');
+    const schoolOk = setError('school', schoolMsg);
+    // You can't make an account without agreeing to the Terms of Service.
+    const termsOk = setError('terms', $('terms').checked ? '' : 'You need to agree to the Terms of Service to create an account.');
+    return schoolOk && termsOk;
   }
   return true;
 }
@@ -552,6 +557,8 @@ async function createAccount() {
       level: $('level').value,
       school,
       schoolFromList: schoolOptions.includes(school),
+      termsVersion: TERMS_VERSION,
+      termsAcceptedAt: serverTimestamp(),
       createdAt: serverTimestamp()
     });
     await updateProfile(user, { displayName: firstName + ' ' + lastName });

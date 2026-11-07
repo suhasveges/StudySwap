@@ -6,9 +6,12 @@
 // Your display settings (theme, text size...) are saved in your account at
 // prefs/{your user id}, so they follow you to any device.
 // Any button with data-sign-out signs you out (and resets this device's settings).
+// If you haven't accepted the current Terms of Service yet (e.g. your account is
+// older than the terms), a popup asks you to accept them before you can continue.
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
-import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
+import { TERMS_VERSION } from './terms.js';
 
 const Prefs = window.StudySwapPrefs;   // from js/prefs.js
 
@@ -76,6 +79,57 @@ function showMe(profile, user) {
   document.dispatchEvent(new CustomEvent('studyswap:me', { detail: me }));
 }
 
+// Popup: "Please accept the Terms of Service". It can't be closed with Escape;
+// the only ways out are Accept (saved to your profile) or Sign out.
+function askForTerms(uid) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dialog terms-dialog';
+  dlg.setAttribute('aria-labelledby', 'terms-title');
+  dlg.setAttribute('aria-describedby', 'terms-body');
+  dlg.innerHTML = `
+    <form id="terms-form" novalidate>
+      <h2 id="terms-title">We have Terms of Service</h2>
+      <p id="terms-body">To keep using StudySwap, please read and accept our Terms of Service.</p>
+      <label class="check-row" for="terms-ok">
+        <input type="checkbox" id="terms-ok" aria-describedby="terms-err">
+        <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> <span class="sr-only">(opens in a new tab)</span></span>
+      </label>
+      <p class="auth-error" id="terms-err" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn--ghost" data-sign-out>Sign out</button>
+        <button type="submit" class="btn btn--primary btn--sm" id="terms-accept">Accept and continue</button>
+      </div>
+    </form>`;
+  document.body.appendChild(dlg);
+  const box = dlg.querySelector('#terms-ok');
+  const err = dlg.querySelector('#terms-err');
+  const btn = dlg.querySelector('#terms-accept');
+  dlg.addEventListener('cancel', (e) => e.preventDefault());   // no closing with Escape
+  box.addEventListener('change', () => { if (box.checked) { err.textContent = ''; box.removeAttribute('aria-invalid'); } });
+  dlg.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!box.checked) {
+      err.textContent = 'Tick the box to agree to the Terms of Service.';
+      box.setAttribute('aria-invalid', 'true');
+      box.focus();
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    try {
+      await updateDoc(doc(db, 'users', uid), { termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp() });
+      dlg.close();
+      dlg.remove();
+    } catch (e2) {
+      console.error('Could not save that you accepted the terms', e2);
+      err.textContent = 'We couldn’t save that. Check your internet connection and try again.';
+      btn.disabled = false;
+      btn.textContent = 'Accept and continue';
+    }
+  });
+  dlg.showModal();
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (!user || !user.emailVerified) {
     location.replace('welcome.html');
@@ -98,6 +152,7 @@ onAuthStateChanged(auth, async (user) => {
   showMe(snap.data(), user);
   await syncPrefs(user.uid);
   document.documentElement.classList.remove('auth-pending');
+  if (snap.data().termsVersion !== TERMS_VERSION) askForTerms(user.uid);
 });
 
 document.addEventListener('click', async (e) => {

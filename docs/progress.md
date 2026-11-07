@@ -85,6 +85,14 @@ Update this at the end of every work session, then commit it.
   - No follower counts, likes or scores (spec cuts gamification)
   - Tested in Chrome and Firefox engines: every feature, every button gives feedback, 6 screen sizes x light/dark x normal/larger text with no sideways scroll, no text under 12px, no errors
 
+- 2026-11-07: Terms of Service (branch feat/terms), deployed to the live site
+  - Page: public/terms.html (https://studyswap-d0cd1.web.app/terms.html). Not in any menu, only linked from sign-up and the popup; marked noindex
+  - Only people with push access to the repo can change it. To make everyone agree again, bump TERMS_VERSION in public/js/terms.js and the "Version" line in terms.html
+  - Sign-up: a required "I agree to the Terms of Service" checkbox on the last step. Profile saves termsVersion + termsAcceptedAt
+  - Existing accounts: a popup on every signed-in page asks them to accept (Accept and continue, or Sign out; Escape doesn't close it)
+  - Security rules: new accounts must include the terms; the accepted time must be the server's clock
+  - Starter text written by Claude, not reviewed by a lawyer. Get it checked before a real launch (users may be minors)
+
 - Review + real names (2026-11-07, branch fix/review-2)
   - The signed-in person's details now show everywhere: sidebar, headers, Home profile card, Profile page, Ask for help preview, and Settings (name box, email marked Verified, school, level, join date, profile preview initials). auth-guard.js fills anything marked data-me="..." and sends a "studyswap:me" event
   - Settings: sample bio/headline removed (placeholders instead); no false "unsaved changes" bar when your name loads
@@ -94,7 +102,7 @@ Update this at the end of every work session, then commit it.
   - Live site is behind main until someone runs: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
 
 ## In progress
-- 2026-11-07: live site was overwritten by a deploy from main (no sign-up). Until the PRs are merged, don't deploy from main. Deploy from the newest branch (feat/account-prefs)
+- 2026-11-07: live site is deployed from feat/terms (main + Terms of Service). Until that PR is merged, deploy from feat/terms, not main, or the terms checkbox and popup disappear
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
@@ -120,6 +128,7 @@ Update this at the end of every work session, then commit it.
 - Firebase web config lives in public/js/firebase.js. It is not a secret (every browser needs it); the security rules protect the data. A .env file doesn't work without a build step
 
 ## Open questions / blockers
+- Terms of Service needs a contact email and a legal review before launch
 - Spec still describes Supabase/Postgres/RLS; we use Firebase. Needs updating
 - Keep or remove Firebase Analytics (spec says no individual tracking)?
 - Which school and first course? Who reviews reports?
