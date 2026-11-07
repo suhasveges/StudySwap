@@ -233,6 +233,8 @@ Update this at the end of every work session, then commit it.
   - Where: Your topics pop-up (Home), Post a swap ("My level in this topic" + level per offer, shown in the preview), profile chips and flip cards, Home roadmap and My swap posts, Settings preview
   - Stored as lists next to the topics: profiles.skillLevels, profileWants.wantLevels, requests.topicLevel + offerLevels. Old topics without a level count as "any level" and still match. Rules check every level is one of the allowed values, one per topic (optional fields, so older data still saves)
   - Tested: matching rules (9 cases, all pass), plus pages with a stand-in Firebase: save levels, change a level and watch matches update, post a swap with levels, profile, Settings (saving the bio keeps levels), phone width. Rules compile (dry run)
+- 2026-11-07: Home shortcut swap (branch feat/home-profile-shortcut)
+  - "Where do you want to go?" no longer has "Mutual swaps" (it only scrolled down the same page). It's now "Your profile" (How classmates see you), which opens profile.html
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
