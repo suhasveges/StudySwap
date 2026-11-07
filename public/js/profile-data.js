@@ -5,7 +5,8 @@
 //   users/{uid}         private details from sign-up (name, birthdate, school...). Owner only.
 //   profiles/{uid}      name, level, school, avatar color, cover, topics you can help with.
 //                       Students at your school can see it, so they can find a mutual swap.
-//   profileMore/{uid}   headline, bio, courses + who can see them ("class" or "connections").
+//   profileMore/{uid}   bio + who can see it ("class" or "connections"). (headline and courses
+//                       are no longer used; they are always saved empty.)
 //   profileWants/{uid}  topics you want help with + who can see them.
 //   settings/{uid}      notification choices. Owner only.
 import {
@@ -67,9 +68,9 @@ export async function saveProfile(me, data) {
   });
   batch.set(doc(db, 'profileMore', me.uid), {
     school: me.school,
-    headline: data.headline.slice(0, 60),
+    headline: '',
     bio: data.bio.slice(0, 160),
-    courses: data.courses.slice(0, 8),
+    courses: [],
     vis: data.profileVis === 'connections' ? 'connections' : 'class',
     updatedAt: now
   });

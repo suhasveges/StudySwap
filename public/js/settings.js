@@ -215,9 +215,6 @@
       return '<li class="bubble"><span class="bubble-ring"><span class="bubble-in">' + glyph(t) + '</span></span><span class="bubble-label">' + esc(t) + '</span></li>';
     }).join('') : '<li class="empty-note">None yet</li>';
   };
-  var chipsHtml = function (arr) {
-    return arr.length ? arr.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') : '<span class="empty-note">None yet</span>';
-  };
 
   var updatePreview = function () {
     var first = acc.firstName.value.trim();
@@ -232,30 +229,24 @@
     document.querySelectorAll('.swatch-dot').forEach(function (d) { d.textContent = initials; });
     $('pv-card').setAttribute('data-cover', pro.cover.value || 'graph');
 
-    var headline = pro.headline.value.trim();
     var bio = pro.bio.value.trim();
-    $('pv-headline').textContent = headline;
     $('pv-bio').textContent = bio;
     $('pr-bio-count').textContent = pro.bio.value.length + ' of 160';
 
-    var courses = pro.courses.value ? pro.courses.value.split('|') : [];
-    $('pv-courses').innerHTML = chipsHtml(courses);
     $('pv-skills').innerHTML = bubbles(pro.skills.value ? pro.skills.value.split('|') : []);
     $('pv-wants').innerHTML = bubbles(pro.wants.value ? pro.wants.value.split('|') : []);
 
     // What this viewer is allowed to see, based on the Privacy choices
     var limited = viewAs === 'classmate' && priv.profileVis.value === 'connections';
     var hideWants = limited || (viewAs === 'classmate' && priv.wantsVis.value === 'connections');
-    $('pv-headline').hidden = limited || !headline;
     $('pv-meta').hidden = limited;
     $('pv-bio').hidden = limited || !bio;
-    $('pv-courses-wrap').hidden = limited;
     $('pv-wants-wrap').hidden = hideWants;
     $('pv-locked').hidden = !limited && !hideWants;
     $('pv-locked').querySelector('span').textContent = limited ? 'The rest of this profile is only for connections.' : 'Topics you want help with are only for connections.';
     $('pv-cta').textContent = viewAs === 'classmate' ? 'Connect' : 'Message';
     $('pv-explain').textContent = viewAs === 'classmate'
-      ? 'What a classmate in your courses sees, based on your Privacy settings.'
+      ? 'What a student at your school sees, based on your Privacy settings.'
       : 'What someone you’ve connected with sees.';
     var vis = $('vis-now');
     if (vis) vis.textContent = priv.profileVis.value === 'connections' ? 'Only people you’ve connected with' : 'My class';
@@ -576,7 +567,7 @@
   });
 
   /* ---------- Hooks for js/settings-account.js (the part that talks to Firebase) ---------- */
-  var arrayFields = { skills: 1, wants: 1, courses: 1 };
+  var arrayFields = { skills: 1, wants: 1 };
   var API = window.StudySwapSettings = {
     savers: {},     // panel -> function(values) returning a Promise
     hooks: {},      // changePassword, resetLink, deleteAccount, usesPassword

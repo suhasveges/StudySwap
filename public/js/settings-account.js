@@ -112,7 +112,7 @@ S.hooks.deleteAccount = async (password) => {
 
 // "Reset section" puts these back (and saves)
 // (Topics aren't reset here: they're edited on Home now.)
-S.defaults.profile = { avatarColor: DEFAULTS.avatarColor, cover: DEFAULTS.cover, headline: '', bio: '', courses: [] };
+S.defaults.profile = { avatarColor: DEFAULTS.avatarColor, cover: DEFAULTS.cover, bio: '' };
 S.defaults.privacy = { profileVis: 'class', wantsVis: 'class', suggest: true, msgPreview: true };
 S.defaults.notifications = { notifyAll: true, notifyChat: true, connReq: true, connAcc: true, responses: true, notifyMatches: false };
 
