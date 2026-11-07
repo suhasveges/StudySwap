@@ -68,13 +68,14 @@ function openConvo(id) {
     $('thread-avatar').hidden = true;
     $('thread-actions').hidden = true;
     input.disabled = true; sendBtn.disabled = true;
-    msgBox.innerHTML = `<p class="empty-note chat-empty">${convos.length ? 'Pick a conversation on the left.' : 'When a classmate accepts your request (or you accept theirs), your chat appears here. Find study partners by offering to help on Home.'}</p>`;
+    msgBox.innerHTML = `<p class="empty-note chat-empty">${convos.length ? 'Pick a conversation on the left.' : 'When a classmate accepts your request (or you accept theirs), your chat appears here. Find study partners in Connections > Recommended.'}</p>`;
     return;
   }
   currentId = id;
   const p = cardFor(c);
   history.replaceState(null, '', 'chat.html?c=' + encodeURIComponent(id));
-  $('thread-title').textContent = name(p);
+  $('thread-title').innerHTML = `<a class="person-link" href="profile.html?u=${encodeURIComponent(p.uid)}">${esc(name(p))}</a>`;
+  $('thread-profile').href = 'profile.html?u=' + encodeURIComponent(p.uid);
   $('thread-sub').textContent = c.topic ? 'Studying ' + c.topic : 'Study partner';
   $('thread-avatar').hidden = false;
   $('thread-avatar').className = 'avatar av-' + (p.avatarColor || 'blue');

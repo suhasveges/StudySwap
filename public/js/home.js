@@ -51,7 +51,7 @@ function swapCard(m) {
       <div class="person">
         <span class="avatar av-${esc(m.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(m))}</span>
         <div>
-          <p class="person-name">${esc(shortName(m))}</p>
+          <a class="person-name person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a>
           <p class="person-sub">${esc(sub)}</p>
         </div>
       </div>
@@ -97,7 +97,7 @@ function matchesForPost(r) {
     <div class="helper">
       <span class="avatar avatar--sm av-${esc(m.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(m))}</span>
       <div class="grow">
-        <p class="person-name">${esc(shortName(m))}</p>
+        <a class="person-name person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a>
         <p class="helper-why">${esc(swapReason(m))}</p>
       </div>
       <button class="btn btn--secondary btn--sm" type="button" data-silent data-swap="${esc(m.uid)}" data-post="${esc(r.id)}" aria-label="Swap with ${esc(shortName(m))}">Swap</button>
@@ -394,7 +394,7 @@ async function connect(btn, them, topic) {
     const name = shortName(them);
     if (res.sent) { toast(`Swap request sent to ${name}. When they accept, you can chat.`, 'success'); btn.textContent = 'Sent'; return; }
     toast(res.already === 'accepted' ? `You’re already connected with ${name}. Find them in My chats.`
-      : res.already === 'pending' ? `There’s already a request between you and ${name}. Check Settings > Connections.`
+      : res.already === 'pending' ? `There’s already a request between you and ${name}. Check Connections.`
         : `${name} isn’t available to connect right now.`, 'info');
     btn.disabled = false;
   } catch (err) {

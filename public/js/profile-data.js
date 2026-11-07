@@ -109,3 +109,23 @@ export async function deleteMyData(uid) {
     await deleteDoc(doc(db, c, uid));
   }
 }
+
+// Someone else's profile, as much as the Security Rules let me see.
+//   null                    = not available (other school, deleted, or no profile yet)
+//   { ...profile, more, wants, moreLocked, wantsLocked }
+//   more/wants are null when locked (they chose "Only people I've connected with")
+export async function loadPublicProfile(uid) {
+  let p;
+  try { p = await getDoc(doc(db, 'profiles', uid)); } catch (err) { return null; }
+  if (!p.exists()) return null;
+  const part = async (c) => {
+    try { const d = await getDoc(doc(db, c, uid)); return { data: d.exists() ? d.data() : {}, locked: false }; }
+    catch (err) { return { data: null, locked: true }; }   // permission denied = hidden from me
+  };
+  const [more, wants] = await Promise.all([part('profileMore'), part('profileWants')]);
+  return {
+    uid, ...p.data(),
+    more: more.data, moreLocked: more.locked,
+    wants: wants.data ? (wants.data.wants || []) : null, wantsLocked: wants.locked
+  };
+}
