@@ -178,7 +178,7 @@ Update this at the end of every work session, then commit it.
   - Rules: swap posts must include offers (1 to 8 topics, each 1 to 40 characters). Old help requests without offers are ignored by the app. Rules compile (dry run)
   - Wording updated in Settings, Privacy Policy and Terms (matching sentence only; terms version not bumped)
   - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 41/41 checks (matches both ways, one-way and old requests hidden, opted-out and hidden-wants classmates not suggested, post requires offers, accept/report/done work, no errors, no sideways scroll)
-  - Needs deploy after merge: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
+  - Owner deployed this branch (hosting + rules) to the live site for review before merge. Do not deploy from main until PR #30 is merged, or Home goes back to the old version
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
