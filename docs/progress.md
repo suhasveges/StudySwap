@@ -51,9 +51,21 @@ Update this at the end of every work session, then commit it.
 ## In progress
 - Before sign-up works for real, in the Firebase console (free): turn on Authentication > Sign-in method > Email/Password, and create the Firestore database. Then deploy the rules: `npx firebase-tools login` and `npx firebase-tools deploy --only firestore:rules`
 - Settings PR open for review. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
+- Full review (2026-11-07, branch fix/full-review): tested every link and button on all 5 pages (39 buttons, all give feedback, all links work), every Settings switch/radio, save/cancel, dialogs, keyboard
+  - Fixed: Settings form fields named like built-in browser features (matches, focus, text, links) were breaking form code; renamed
+  - Fixed: on short or zoomed-in windows the bottom of the sidebar got cut off; the draft note now moves into the page and the sidebar scrolls if needed
+  - "Settings disappeared on Ask for help" was the browser's old 1-hour saved copy (fixed by PR #9); the live page has the link
+
+- Smoother clicks (2026-11-07, branch fix/smooth-nav): removed the page-to-page cross-fade. In Chrome it held the old page and snapshotted the whole screen on every click, which felt laggy on big displays (Zen/Firefox never ran it, so it felt fine there). Card entrance animation shortened (380ms, smaller stagger)
+  - Tested in Firefox's engine (what Zen uses) on local and live: Settings link always visible at 6 sizes, through clicks and Back/Forward; every Settings tab shows; dark mode saves
+  - If a browser ever shows an old page: Cmd + Shift + R once (copies saved before PR #9 could last up to an hour)
+
+## In progress
+- Settings merged (PR #8) and deployed. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
 - Full reference: docs/project-overview.md
 
 ## Known draft limits
+- Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)
 - Chat opens at the oldest message, not the newest (needs JavaScript)
 - The Firebase config script was removed from index.html. Recover it from commit 92b254b or the Firebase console when we wire things up

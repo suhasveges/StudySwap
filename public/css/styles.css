@@ -170,7 +170,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .app { display: flex; min-height: 100vh; min-height: 100dvh; }
 
 .sidebar {
-  view-transition-name: sidebar;   /* stays put while pages cross-fade */
   position: sticky; top: 0;
   width: var(--sidebar-w); height: 100vh; height: 100dvh;
   flex-shrink: 0;
@@ -218,7 +217,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 /* The white pill that slides between nav items (positioned by js/ui.js).
    Without JS, the active link gets its own white background instead. */
 .nav-pill {
-  view-transition-name: nav-pill;  /* morphs to the new spot when you change page */
   position: absolute; left: 0; top: 0; z-index: 0;
   border-radius: var(--r-pill);
   background: #fff;
@@ -1145,18 +1143,13 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .flip-corner { position: absolute; top: 10px; right: 10px; color: var(--blue-ink); opacity: .55; }
 
 /* ---------- 8. Motion ---------- */
-/* Cross-fade between pages (Chrome/Edge/Safari 18+; others just load normally) */
-@view-transition { navigation: auto; }
-::view-transition-old(root) { animation: vt-out 160ms var(--ease-in-out) both; }
-::view-transition-new(root) { animation: vt-in 320ms var(--ease-out) both; }
-::view-transition-group(nav-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
-@keyframes vt-out { to { opacity: 0; transform: translateY(-4px); } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+/* No page-to-page cross-fade: in Chrome it held the old page and snapshotted
+   the whole screen on every click, which felt laggy on big displays. */
 
 /* Staggered entrance for dashboard cards. Content is visible by default;
    the animation only runs forwards from slightly transparent. */
-.reveal { animation: rise 560ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+.reveal { animation: rise 380ms var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 5) * 35ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
 /* ---------- 9. Responsive ---------- */
 /* Wide screens */
@@ -1251,6 +1244,14 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .countdown { gap: var(--s-4); }
 }
 
+/* Short windows (or zoomed-in browsers): keep every sidebar item reachable.
+   The draft note moves into the page, and the sidebar can scroll if still too tall. */
+@media (min-width: 768px) and (max-height: 640px) {
+  .sidebar { overflow-x: hidden; overflow-y: auto; gap: var(--s-5); }
+  .sidebar .draft-note { display: none; }
+  .draft-note--page { display: block; margin-top: var(--s-8); color: var(--ink-2); background: var(--surface); border-color: var(--line); }
+}
+
 /* ---------- 10. Reduced motion ---------- */
 /* Fewer, gentler animations: no movement, keep color/opacity feedback.
    js/prefs.js adds .rm to <html> when the device asks for less motion
@@ -1266,7 +1267,6 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .rm .flip:hover .flip-back, .rm .flip:focus .flip-back { opacity: 1; }
 .rm .doodle, .rm .wordmark-mark, .rm .nav-pill { transition: none; }
 .rm .wordmark:hover .wordmark-mark { transform: none; }
-.rm::view-transition-old(root), .rm::view-transition-new(root) { animation: none; }
 .rm .avatar .online::after, .rm .typing span, .rm .status--waiting .status-dot { animation: none; }
 .rm .is-current .cube { animation: none; }
 .rm .board, .rm .cube, .rm .bar, .rm .seg-thumb, .rm .road-detail-body, .rm .road-pips span { transition: none; }
