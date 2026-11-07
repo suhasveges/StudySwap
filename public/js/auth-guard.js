@@ -35,7 +35,8 @@ async function syncPrefs(uid) {
   }
   // From now on, every Save in Settings also goes to the account.
   document.addEventListener('studyswap:prefs-saved', (e) => {
-    setDoc(ref, { ...e.detail, updatedAt: serverTimestamp() })
+    // merge: true keeps other things saved here (like tourDone from the welcome tour)
+    setDoc(ref, { ...e.detail, updatedAt: serverTimestamp() }, { merge: true })
       .catch((err) => console.error('Could not save your settings to your account', err));
   });
 }

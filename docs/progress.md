@@ -194,6 +194,17 @@ Update this at the end of every work session, then commit it.
   - The Swap page no longer suggests courses from the profile; the course blank is still free text
   - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 24/24 (fields gone, bio saves, topics kept, no errors, no sideways scroll); swap tests 41/41
 
+- 2026-11-07: Welcome tour (branch feat/welcome-tour)
+  - The first time someone opens Home, a short tour offers itself: a welcome, then 5 steps (topics, Swap, mutual swaps, Chat, safety + Settings). Each step dims the page and highlights one part
+  - Skippable: "No thanks", "Skip tour", the X, or Esc. Skipping or finishing counts as seen. Back/Next to move around
+  - Settings > Help & Support > "Take the tour" starts it again any time (opens index.html?tour=1)
+  - "Seen" is saved on the device and in the account (prefs/{uid}.tourDone), so it won't pop up again on another device. Older accounts see the offer once too
+  - Rules: prefs/{uid} may now also hold tourDone (true/false). Settings saves now merge into prefs instead of replacing it, so tourDone isn't wiped
+  - If the Terms pop-up is showing, the tour waits until it's accepted
+  - New file public/js/tour.js (loaded on Home only), styles at the end of styles.css
+  - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 59/59
+  - Needs `firebase deploy --only firestore:rules` after merging (the rules changed)
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
