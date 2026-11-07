@@ -58,8 +58,16 @@ Update this at the end of every work session, then commit it.
   - Settings > Account > Sign out really signs you out (owner approved). The rest of Settings is still preview-only
   - Tested (headless browser, real Firebase, no server): wrong password message, forgot-password check, Google popup opens accounts.google.com, closing it shows a friendly message, no sideways scroll at 390px, no page errors. A full real Google sign-in needs a person, so the owner should try it
 
+- Settings per account (2026-11-07, branch feat/account-prefs, on top of feat/signin)
+  - Appearance + Accessibility settings now save to the account in Firestore at prefs/{uid} (owner-only rule, every value checked), and load on any device after sign-in
+  - The device keeps a copy (localStorage) so pages draw in the right theme with no flash
+  - First sign-in after this change: settings already on the device are copied into the account
+  - Sign out resets the device to default settings, so the next person doesn't get yours
+  - Needs the new rules deployed: `npx firebase-tools deploy --only firestore:rules`
+
 ## In progress
-- Settings preferences (theme, text size...) are still saved per browser (localStorage), not per account. Move them into the account to match the scope rule (separate task)
+- 2026-11-07: live site was overwritten by a deploy from main (no sign-up). Until the PRs are merged, don't deploy from main. Deploy from the newest branch (feat/account-prefs)
+- Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
 

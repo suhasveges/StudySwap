@@ -1,8 +1,9 @@
 /* =========================================================
    StudySwap display preferences (Appearance + Accessibility).
    These are the only settings that really work right now.
-   They are saved in this browser only (localStorage), never
-   sent anywhere. Loaded in <head> on every page so the theme
+   They are saved to the signed-in person's account (Firestore,
+   see js/auth-guard.js) and kept on this device (localStorage)
+   so pages draw in the right theme straight away. Loaded in <head> on every page so the theme
    and text size are applied before the page draws (no flash).
    ========================================================= */
 (function () {
@@ -32,9 +33,26 @@
     catch (e) { return copy(null); } // private window or storage blocked
   }
 
-  function save(prefs) {
-    try { localStorage.setItem(KEY, JSON.stringify(copy(prefs))); return true; }
-    catch (e) { return false; }
+  // fromAccount = true when we're just copying what the account already has
+  // (so we don't send it straight back).
+  function save(prefs, fromAccount) {
+    var ok = true;
+    try { localStorage.setItem(KEY, JSON.stringify(copy(prefs))); }
+    catch (e) { ok = false; }
+    if (!fromAccount) {
+      document.dispatchEvent(new CustomEvent('studyswap:prefs-saved', { detail: copy(prefs) }));
+    }
+    return ok;
+  }
+
+  // On sign out: forget this person's settings on this device.
+  function clear() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    apply(copy(null));
+  }
+
+  function hasLocal() {
+    try { return localStorage.getItem(KEY) !== null; } catch (e) { return false; }
   }
 
   function apply(prefs) {
@@ -63,5 +81,5 @@
   root.classList.add('js');
   apply(read());
 
-  window.StudySwapPrefs = { defaults: copy(null), read: read, save: save, apply: apply };
+  window.StudySwapPrefs = { defaults: copy(null), read: read, save: save, apply: apply, clear: clear, hasLocal: hasLocal };
 })();

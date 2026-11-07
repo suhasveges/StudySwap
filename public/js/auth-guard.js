@@ -3,10 +3,38 @@
 // the sign-up steps (your profile exists). Otherwise you go to the welcome page.
 // The page stays hidden (html.auth-pending) until we know.
 // Once in, the sample "Alex M." in the header and sidebar becomes your real name.
-// Any button with data-sign-out signs you out.
+// Your display settings (theme, text size...) are saved in your account at
+// prefs/{your user id}, so they follow you to any device.
+// Any button with data-sign-out signs you out (and resets this device's settings).
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
-import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
+import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
+
+const Prefs = window.StudySwapPrefs;   // from js/prefs.js
+
+// Load this account's settings onto this device. If the account has none yet,
+// keep what's on this device and save it to the account (first time only).
+async function syncPrefs(uid) {
+  if (!Prefs) return;
+  const ref = doc(db, 'prefs', uid);
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const { updatedAt, ...saved } = snap.data();
+      Prefs.save(saved, true);
+      Prefs.apply(saved);
+    } else if (Prefs.hasLocal()) {
+      await setDoc(ref, { ...Prefs.read(), updatedAt: serverTimestamp() });
+    }
+  } catch (e) {
+    console.error('Could not load your settings', e);
+  }
+  // From now on, every Save in Settings also goes to the account.
+  document.addEventListener('studyswap:prefs-saved', (e) => {
+    setDoc(ref, { ...e.detail, updatedAt: serverTimestamp() })
+      .catch((err) => console.error('Could not save your settings to your account', err));
+  });
+}
 
 const LEVELS = { middle: 'Middle school', high: 'High school', college: 'College' };
 
@@ -47,6 +75,7 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   showMe(snap.data());
+  await syncPrefs(user.uid);
   document.documentElement.classList.remove('auth-pending');
 });
 
@@ -55,5 +84,6 @@ document.addEventListener('click', async (e) => {
   if (!btn) return;
   btn.disabled = true;
   await signOut(auth);
+  if (Prefs) Prefs.clear();
   location.replace('welcome.html');
 });
