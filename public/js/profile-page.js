@@ -31,19 +31,16 @@ function renderHero(p, self) {
   $('pf-avatar').className = 'avatar avatar--lg av-' + (p.avatarColor || 'blue');
   $('pf-cover').setAttribute('data-cover', p.cover || 'graph');
   $('pf-sub').textContent = [LEVELS[p.level], p.school].filter(Boolean).join(', ');
-  const headline = p.more && p.more.headline;
-  $('pf-headline').hidden = !headline;
-  $('pf-headline').textContent = headline || '';
 }
 
 function renderBody(p, self) {
-  // About: bio + courses (hidden from non-connections if they chose "Only people I've connected with")
-  if (p.moreLocked) $('pf-about').innerHTML = locked('Their bio and courses are');
+  // About: the bio (hidden from non-connections if they chose "Only people I've connected with").
+  // Headline and courses were removed from Edit profile (PR #32), so they aren't shown.
+  if (p.moreLocked) $('pf-about').innerHTML = locked('Their bio is');
   else {
     const bio = (p.more && p.more.bio) || '';
-    const courses = (p.more && p.more.courses) || [];
-    $('pf-about').innerHTML = (bio ? `<p class="profile-bio">${esc(bio)}</p>` : '')
-      + `<p class="pv-sub">Courses</p><div class="chips">${chips(courses, 'chip', self ? 'No courses yet. <a class="text-link" href="settings.html#profile">Add some</a>' : 'None listed')}</div>`;
+    $('pf-about').innerHTML = bio ? `<p class="profile-bio">${esc(bio)}</p>`
+      : `<span class="empty-note">${self ? 'No bio yet. <a class="text-link" href="settings.html#profile">Write one</a>' : 'No bio yet.'}</span>`;
   }
   // Wants help with
   $('want-title').textContent = self ? 'Topics I want help with' : 'Wants help with';
@@ -179,7 +176,7 @@ async function showSelf() {
   const p = {
     uid: me.uid, firstName: me.first, lastInitial: (me.last || '').charAt(0), level: me.levelKey, school: me.school,
     avatarColor: d.avatarColor, cover: d.cover, skills: d.skills, suggest: d.suggest,
-    more: { headline: d.headline, bio: d.bio, courses: d.courses }, wants: d.wants
+    more: { bio: d.bio }, wants: d.wants
   };
   renderHero(p, true);
   renderBody(p, true);

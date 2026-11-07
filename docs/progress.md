@@ -206,7 +206,7 @@ Update this at the end of every work session, then commit it.
   - Needs `firebase deploy --only firestore:rules` after merging (the rules changed)
 
 - 2026-11-07: Real profiles + Connections page (branch feat/real-profiles)
-  - Every student has a real profile page: profile.html?u=<their id> (profile.html = you). Cover, avatar, name, school, headline, bio, courses, topics, all following their privacy choices (locked parts say "only for connections")
+  - Every student has a real profile page: profile.html?u=<their id> (profile.html = you). Cover, avatar, name, school, bio and topics, all following their privacy choices (locked parts say "only for connections")
   - Main button depends on how you know each other: Message (connected), Connect (not connected), Accept / Decline (they asked), Request sent + Cancel (you asked). Report and Block on every profile. Shows "You can help each other" when it's a mutual swap
   - Names and avatars link to profiles on Home, the Swap page, Chat (header + Profile link) and Connections
   - Connections moved out of Settings into its own menu item (phones: "People"), with tabs Connected / Requests / Sent / Recommended and search. Recommended = mutual swaps only (same matching as Home), minus people you already connected with or asked. Red number on the menu item = requests waiting
