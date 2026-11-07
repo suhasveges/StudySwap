@@ -50,7 +50,7 @@
       </nav>
 
       <div class="sidebar-foot">
-        <p class="draft-note">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
+        <p class="draft-note">Be kind, and report anything that feels wrong.</p>
         <div class="me">
           <span class="avatar avatar--me" aria-hidden="true"></span>
           <div class="me-text">
@@ -66,7 +66,7 @@
         <header class="topbar reveal" style="--i:0">
           <div>
             <h1>Hey there</h1>
-            <p class="topbar-sub">What’s one thing you’d like to understand better today?</p>
+            <p class="topbar-sub">What do you want to do today?</p>
           </div>
           <div class="user-chip">
             <span class="avatar avatar--sm avatar--me" aria-hidden="true"></span>
@@ -75,7 +75,7 @@
         </header>
 
         <div class="home-grid">
-          <!-- Row 1: ask banner + profile -->
+          <!-- Row 1: ask banner + where to go -->
           <section class="banner col-8 reveal" style="--i:1" data-parallax aria-labelledby="banner-title">
             <div class="doodles" aria-hidden="true">
               <span class="doodle doodle--1" data-depth="28">x²</span>
@@ -85,7 +85,7 @@
               <span class="doodle doodle--5" data-depth="34">√</span>
             </div>
             <h2 class="banner-title" id="banner-title">Stuck on something?</h2>
-            <p class="banner-sub">Say it in one line. Classmates who know it will see your request.</p>
+            <p class="banner-sub">Type what you need help with. Classmates who know it will see it.</p>
             <form class="ask-row" id="home-ask" action="help.html" method="get">
               <div class="ask-field">
                 <span class="ask-lead">I need help with</span>
@@ -99,211 +99,52 @@
             <p class="ask-note">Only students at your school can see it.</p>
           </section>
 
-          <section class="card profile-card col-4 reveal" style="--i:2" data-tilt aria-labelledby="pc-name">
-            <span class="avatar avatar--lg avatar--me lift-z" aria-hidden="true"></span>
-            <h2 id="pc-name">You</h2>
-            <p class="person-sub" data-me="level">Grade 10</p>
-            <div class="chips" id="pc-courses"></div>
-            <div class="facts">
-              <p class="fact"><strong id="pc-skills-count">0</strong>topics you can help with</p>
-              <p class="fact"><strong id="pc-courses-count">0</strong>courses</p>
-            </div>
+          <section class="card col-4 home-go reveal" style="--i:2" aria-labelledby="go-title">
+            <h2 class="card-title" id="go-title">Where do you want to go?</h2>
+            <nav class="go-list" aria-labelledby="go-title">
+              <a class="go" href="help.html">
+                <span class="go-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+                <span class="go-text"><strong>Get help</strong><span>Ask a question about schoolwork</span></span>
+                <span class="go-arrow" aria-hidden="true">›</span>
+              </a>
+              <a class="go" href="#need-title">
+                <span class="go-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg></span>
+                <span class="go-text"><strong>Help a classmate</strong><span id="go-need">See who needs help</span></span>
+                <span class="go-arrow" aria-hidden="true">›</span>
+              </a>
+              <a class="go" href="chat.html">
+                <span class="go-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></span>
+                <span class="go-text"><strong>My chats</strong><span id="go-chat">Talk with classmates</span></span>
+                <span class="go-arrow" aria-hidden="true">›</span>
+              </a>
+            </nav>
           </section>
 
-          <!-- Row 2: stat tiles -->
-          <section class="stats col-12 reveal" style="--i:3" aria-label="This week at a glance">
-            <div class="stat stat--blue">
-              <span class="stat-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-              <div>
-                <p class="stat-num"><span data-count="6.5">6.5</span><small>hrs</small></p>
-                <p class="stat-label">studied this week <span class="tag tag--sample">Sample</span></p>
-              </div>
-            </div>
-            <div class="stat">
-              <span class="stat-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></span>
-              <div>
-                <p class="stat-num"><span data-count="4">4</span></p>
-                <p class="stat-label">study sessions <span class="tag tag--sample">Sample</span></p>
-              </div>
-            </div>
-            <div class="stat">
-              <span class="stat-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.1.6 3.5 2.6 3.5 6"/></svg></span>
-              <div>
-                <p class="stat-num"><span data-count="3">3</span></p>
-                <p class="stat-label">classmates you helped <span class="tag tag--sample">Sample</span></p>
-              </div>
-            </div>
-            <div class="stat">
-              <span class="stat-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
-              <div>
-                <p class="stat-num"><span id="stat-open">0</span></p>
-                <p class="stat-label" id="stat-open-label">open requests</p>
-              </div>
-            </div>
-          </section>
-
-          <!-- Row 3: learning hours chart + coming up -->
-          <section class="card chart-card col-8 reveal" style="--i:4" aria-labelledby="hours-title">
+          <!-- Row 2: classmates who need help + my questions -->
+          <section class="card col-8 home-need reveal" style="--i:3" aria-labelledby="need-title">
             <div class="card-head">
-              <h2 class="card-title" id="hours-title">Learning hours <span class="tag tag--sample">Sample</span></h2>
-              <div class="seg" role="group" aria-label="Time range" data-seg="hours">
-                <button class="seg-btn" type="button" aria-pressed="true" data-value="week">Week</button>
-                <button class="seg-btn" type="button" aria-pressed="false" data-value="month">Month</button>
-              </div>
+              <h2 class="card-title" id="need-title">Classmates who need help</h2>
+              <p class="card-note">Topics you know come first.</p>
             </div>
-            <div class="chart-summary">
-              <div>
-                <p class="chart-total"><span id="hours-total">6.5</span><small>hrs</small></p>
-                <p class="chart-caption" id="hours-caption">This week, Monday to Sunday</p>
-              </div>
-              <div class="legend">
-                <span class="legend-item"><span class="swatch" aria-hidden="true"></span>Helping others</span>
-                <span class="legend-item"><span class="swatch swatch--light" aria-hidden="true"></span>Getting help</span>
-              </div>
-            </div>
-            <div class="chart" id="hours-chart">
-              <div class="chart-y" aria-hidden="true"><div class="chart-y-in"></div></div>
-              <div class="chart-plot">
-                <div class="chart-grid" aria-hidden="true"></div>
-                <div class="bars" role="list" aria-label="Hours per day"></div>
-                <div class="chart-tip" aria-hidden="true"></div>
-              </div>
-            </div>
+            <p class="home-hint" id="need-hint" hidden></p>
+            <div class="req-grid" id="home-requests" aria-live="polite"><p class="empty-note">Loading…</p></div>
+            <button class="btn btn--ghost show-more" type="button" id="need-more" data-silent hidden>Show all</button>
           </section>
 
-          <section class="card col-4 reveal" style="--i:5" aria-labelledby="due-heading">
+          <section class="card col-4 home-mine reveal" style="--i:4" aria-labelledby="mine-title">
             <div class="card-head">
-              <h2 class="card-title" id="due-heading">Coming up <span class="tag tag--sample">Sample</span></h2>
-            </div>
-            <div class="stack">
-              <div class="countdown">
-                <div class="ring">
-                  <svg viewBox="0 0 100 100" aria-hidden="true">
-                    <circle class="ring-track" cx="50" cy="50" r="40" fill="none" stroke-width="10"/>
-                    <circle class="ring-fill" cx="50" cy="50" r="40" fill="none" stroke-width="10" style="--ring-offset:107.7"/>
-                  </svg>
-                  <p class="ring-label"><strong>3</strong><span>days</span></p>
-                </div>
-                <div>
-                  <p class="due-title">Algebra II test</p>
-                  <p class="due-sub">Friday. Your quadratics request is still open.</p>
-                </div>
-              </div>
-              <ul class="due-list">
-                <li class="due">
-                  <span class="due-mark due-mark--later" aria-hidden="true"></span>
-                  <div class="due-body">
-                    <p class="due-title">Cell transport quiz</p>
-                    <p class="due-sub">Next Tuesday</p>
-                  </div>
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          <!-- Row 4: 3D skills roadmap -->
-          <section class="card col-12 reveal" style="--i:6" aria-labelledby="road-title">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title" id="road-title">Skills roadmap <span class="tag tag--sample">Sample</span></h2>
-                <p class="card-note">Topics in the order your class covers them. Pick one to see details.</p>
-              </div>
-              <div class="seg" role="group" aria-label="Course" data-seg="road">
-                <button class="seg-btn" type="button" aria-pressed="true" data-value="alg">Algebra II</button>
-                <button class="seg-btn" type="button" aria-pressed="false" data-value="bio">Biology</button>
-              </div>
-            </div>
-            <div class="roadmap">
-              <div>
-                <div class="road-progress">
-                  <span class="road-pips" aria-hidden="true"></span>
-                  <span id="road-count">3 of 6 topics done</span>
-                </div>
-                <div class="board-wrap">
-                  <div class="board" id="road-board">
-                    <svg class="board-path" aria-hidden="true"></svg>
-                    <div class="nodes" role="group" aria-label="Topics"></div>
-                  </div>
-                </div>
-              </div>
-              <div class="road-detail" aria-live="polite">
-                <div class="road-detail-body">
-                  <span class="chip" id="rd-state">In progress</span>
-                  <h3 id="rd-name">Quadratics</h3>
-                  <p class="road-detail-text" id="rd-text">Factoring, the quadratic formula, and reading parabolas.</p>
-                  <div class="road-facts">
-                    <p class="fact"><strong id="rd-hours">2.5</strong>hours studied</p>
-                    <p class="fact"><strong id="rd-sessions">2</strong>sessions</p>
-                  </div>
-                  <p class="road-helpers" id="rd-helpers">Finding classmates who know this…</p>
-                </div>
-                <button class="btn btn--secondary btn--sm" type="button">Ask about this topic</button>
-              </div>
-            </div>
-          </section>
-
-          <!-- Row 5: requests + who might help -->
-          <section class="card col-8 reveal" style="--i:7" aria-labelledby="req-title">
-            <div class="card-head">
-              <h2 class="card-title" id="req-title">Classmates who could use you</h2>
-              <p class="card-note">A fair swap: they need help with a topic you know, and they know a topic you want help with.</p>
-            </div>
-            <div class="req-grid" id="home-requests" aria-live="polite"><p class="empty-note">Loading requests…</p></div>
-          </section>
-
-          <section class="card col-4 reveal" style="--i:8" aria-labelledby="helpers-title">
-            <div class="card-head">
-              <h2 class="card-title" id="helpers-title">Who might help</h2>
-            </div>
-            <div class="stack-sm" id="home-helpers" aria-live="polite"><p class="empty-note">Loading…</p></div>
-            <p class="how" style="margin-top: var(--s-4)">We suggest students at your school who listed the topic you asked about. Each suggestion says why. No scores, no guesswork.</p>
-          </section>
-
-          <!-- Row 6: your requests, time by subject, topics you could teach -->
-          <section class="card col-4 reveal" style="--i:9" aria-labelledby="mine-title">
-            <div class="card-head">
-              <h2 class="card-title" id="mine-title">Your requests</h2>
+              <h2 class="card-title" id="mine-title">My questions</h2>
             </div>
             <ul class="mine" id="mine-list" aria-live="polite"><li class="empty-note">Loading…</li></ul>
           </section>
-
-          <section class="card col-4 reveal" style="--i:10" aria-labelledby="donut-title">
-            <div class="card-head">
-              <h2 class="card-title" id="donut-title">Time by subject <span class="tag tag--sample">Sample</span></h2>
-              <p class="card-note">This week</p>
-            </div>
-            <div class="donut-wrap">
-              <div class="donut" id="donut">
-                <svg viewBox="0 0 120 120" aria-hidden="true">
-                  <circle cx="60" cy="60" r="46" fill="none" stroke="var(--bg)" stroke-width="16"/>
-                  <circle class="donut-seg donut-seg--a" data-key="alg" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="68.2 31.8" stroke-dashoffset="0"/>
-                  <circle class="donut-seg donut-seg--b" data-key="bio" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="29.8 70.2" stroke-dashoffset="-69.2"/>
-                </svg>
-                <p class="donut-center"><strong id="donut-num">6.5</strong><span id="donut-label">hours total</span></p>
-              </div>
-              <ul class="donut-legend">
-                <li data-key="alg" data-hours="4.5" data-name="Algebra II"><span class="swatch" aria-hidden="true"></span><span class="grow">Algebra II</span><span class="val">4.5 hrs</span></li>
-                <li data-key="bio" data-hours="2" data-name="Biology"><span class="swatch swatch--light" aria-hidden="true"></span><span class="grow">Biology</span><span class="val">2 hrs</span></li>
-              </ul>
-            </div>
-          </section>
-
-          <section class="card col-4 reveal" style="--i:11" aria-labelledby="flip-title">
-            <div class="card-head">
-              <h2 class="card-title" id="flip-title">Topics you could teach</h2>
-            </div>
-            <div class="flip-grid" id="teach-grid"><p class="empty-note">Loading…</p></div>
-            <p class="flip-hint" id="teach-hint" hidden>Hover or tab to a card to see how many classmates are asking.</p>
-          </section>
         </div>
 
-        <p class="draft-note draft-note--page">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
+        <p class="draft-note draft-note--page">Be kind, and report anything that feels wrong.</p>
       </div>
     </main>
   </div>
 
   <script src="js/ui.js"></script>
-  <script type="module" src="js/my-profile.js"></script>
   <script type="module" src="js/home.js"></script>
 </body>
 </html>
