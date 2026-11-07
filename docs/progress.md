@@ -50,10 +50,11 @@ Update this at the end of every work session, then commit it.
 
 ## In progress
 - Before sign-up works for real, in the Firebase console (free): turn on Authentication > Sign-in method > Email/Password, and create the Firestore database. Then deploy the rules: `npx firebase-tools login` and `npx firebase-tools deploy --only firestore:rules`
-- Settings PR open for review. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
+- Settings merged (PR #8) and deployed. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
 - Full reference: docs/project-overview.md
 
 ## Known draft limits
+- Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)
 - Chat opens at the oldest message, not the newest (needs JavaScript)
 - The Firebase config script was removed from index.html. Recover it from commit 92b254b or the Firebase console when we wire things up
