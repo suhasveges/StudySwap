@@ -20,11 +20,40 @@ function bestMatch(topic) {
   return '';
 }
 
+// What I want help with: "Topics I want help with" from Settings, plus my open requests.
+function myNeeds() {
+  const mine = requests.filter((r) => r.uid === me.uid && r.status === 'open').map((r) => r.topic);
+  const seen = new Set();
+  return [...(profile.wants || []), ...mine].filter((t) => {
+    const k = String(t).toLowerCase().trim();
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+// Can this classmate help me back? Returns { skill, need } or null.
+function theyCanHelpMe(uid, needs) {
+  const p = classmates.find((x) => x.uid === uid);
+  if (!p) return null;   // no profile = not a real, set-up account at my school
+  for (const need of needs) {
+    for (const skill of p.skills || []) if (matchReason(skill, need)) return { skill, need };
+  }
+  return null;
+}
+
+// "Classmates who could use you" is a two-way swap: they need help with a topic I
+// know, AND they listed a topic I want help with. Only then do they show up.
 function renderRequests() {
-  const others = requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid))
-    .map((r) => ({ ...r, match: bestMatch(r.topic) }))
-    .sort((a, b) => Number(!!b.match) - Number(!!a.match));
   const box = $('home-requests');
+  const needs = myNeeds();
+  if (!profile.skills.length || !needs.length) {
+    box.innerHTML = `<p class="empty-note">To find a fair swap, add ${!profile.skills.length ? 'topics you’re good at' : 'topics you want help with'} in <a class="text-link" href="settings.html#profile">Settings</a>${profile.skills.length ? ', or <a class="text-link" href="help.html">ask for help</a>' : ''}.</p>`;
+    return;
+  }
+  const others = requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid))
+    .map((r) => ({ ...r, match: bestMatch(r.topic), back: theyCanHelpMe(r.uid, needs) }))
+    .filter((r) => r.match && r.back);
   box.innerHTML = others.length ? others.slice(0, 6).map((r) => `
     <article class="req card--action">
       <div class="person">
@@ -37,13 +66,25 @@ function renderRequests() {
       ${(r.course || r.deadline) ? `<div class="chips">${r.course ? `<span class="chip">${esc(r.course)}</span>` : ''}${r.deadline ? `<span class="chip chip--due">Before ${esc(r.deadline)}</span>` : ''}</div>` : ''}
       <h3 class="req-topic">${esc(r.topic)}</h3>
       ${r.details ? `<p class="req-text">${esc(r.details)}</p>` : ''}
-      ${r.match ? `<p class="req-match">Matches “${esc(r.match)}”, a topic you can help with</p>` : ''}
+      <p class="req-match">You can help: matches “${esc(r.match)}”, a topic you know</p>
+      <p class="req-match">They can help you: listed “${esc(r.back.skill)}”, for “${esc(r.back.need)}”</p>
       <div class="req-foot">
         <button class="btn btn--secondary btn--sm" type="button" data-silent data-offer="${esc(r.id)}">Offer to help</button>
         <button class="report" type="button" data-silent data-report="${esc(r.id)}">Report</button>
       </div>
     </article>`).join('')
-    : '<p class="empty-note">No open requests at your school right now. When classmates ask for help, they’ll show up here.</p>';
+    : '<p class="empty-note">No swaps right now. A classmate shows up here when they need help with a topic you know and can help with something you want. Your topics are in <a class="text-link" href="settings.html#profile">Settings</a>.</p>';
+}
+
+// Skills roadmap: real classmates who listed a topic (ui.js calls this).
+function shareRoadHelpers() {
+  window.StudySwapRoadHelpers = (topic) => {
+    const list = findHelpers(classmates.filter((p) => visible(p.uid)), topic, 3);
+    return list.length
+      ? 'Classmates strong at this: <strong>' + list.map((p) => esc(shortName(p))).join(', ') + '</strong>'
+      : 'No one at your school has listed this topic yet.';
+  };
+  document.dispatchEvent(new CustomEvent('studyswap:classmates'));
 }
 
 const STATUS = {
@@ -116,7 +157,7 @@ function renderTeach() {
   $('teach-hint').hidden = !profile.skills.length;
 }
 
-function renderAll() { renderRequests(); renderMine(); renderHelpers(); renderTeach(); }
+function renderAll() { renderRequests(); renderMine(); renderHelpers(); renderTeach(); shareRoadHelpers(); }
 
 async function refreshRequests() {
   requests = await loadSchoolRequests(me.school);
@@ -193,6 +234,8 @@ async function start(detail) {
     ['home-requests', 'home-helpers'].forEach((id) => { $(id).innerHTML = '<p class="empty-note">Couldn’t load this. Check your connection and reload.</p>'; });
     $('mine-list').innerHTML = '<li class="empty-note">Couldn’t load your requests. Check your connection and reload.</li>';
     $('teach-grid').innerHTML = '';
+    window.StudySwapRoadHelpers = () => 'Couldn’t load classmates. Check your connection and reload.';
+    document.dispatchEvent(new CustomEvent('studyswap:classmates'));
   }
 }
 

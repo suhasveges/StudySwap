@@ -340,20 +340,20 @@
   if (board) {
     var roads = {
       alg: [
-        { n: 'Linear equations', s: 'done', t: 'Solving for x in one and two steps, including fractions.', h: 3, ss: 3, who: 'Leo C., Priya S.' },
-        { n: 'Graphing lines', s: 'done', t: 'Slope, intercepts, and slope-intercept form.', h: 2, ss: 2, who: 'Maya R.' },
-        { n: 'Systems of equations', s: 'done', t: 'Substitution and elimination with two equations.', h: 1.5, ss: 1, who: 'Leo C.' },
-        { n: 'Factoring', s: 'done', t: 'Common factors, trinomials, and difference of squares.', h: 2, ss: 2, who: 'Maya R., Priya S.' },
-        { n: 'Quadratics', s: 'current', t: 'Factoring, the quadratic formula, and reading parabolas.', h: 2.5, ss: 2, who: 'Maya R., Leo C.' },
-        { n: 'Exponentials', s: 'next', t: 'Growth, decay, and exponent rules. Your class starts this after quadratics.', h: 0, ss: 0, who: 'Priya S.' }
+        { n: 'Linear equations', s: 'done', t: 'Solving for x in one and two steps, including fractions.', h: 3, ss: 3 },
+        { n: 'Graphing lines', s: 'done', t: 'Slope, intercepts, and slope-intercept form.', h: 2, ss: 2 },
+        { n: 'Systems of equations', s: 'done', t: 'Substitution and elimination with two equations.', h: 1.5, ss: 1 },
+        { n: 'Factoring', s: 'done', t: 'Common factors, trinomials, and difference of squares.', h: 2, ss: 2 },
+        { n: 'Quadratics', s: 'current', t: 'Factoring, the quadratic formula, and reading parabolas.', h: 2.5, ss: 2 },
+        { n: 'Exponentials', s: 'next', t: 'Growth, decay, and exponent rules. Your class starts this after quadratics.', h: 0, ss: 0 }
       ],
       bio: [
-        { n: 'Cell structure', s: 'done', t: 'Organelles and what each one does.', h: 1.5, ss: 1, who: 'Sam K.' },
-        { n: 'Cell division', s: 'done', t: 'Mitosis, meiosis, and the cell cycle.', h: 2, ss: 2, who: 'Priya S.' },
-        { n: 'Cell transport', s: 'current', t: 'Diffusion, osmosis, and active transport.', h: 1, ss: 1, who: 'Maya R.' },
-        { n: 'Genetics', s: 'next', t: 'Punnett squares, dominant and recessive traits.', h: 0, ss: 0, who: 'Leo C.' },
-        { n: 'DNA and proteins', s: 'next', t: 'How DNA is copied and turned into proteins.', h: 0, ss: 0, who: 'Priya S.' },
-        { n: 'Evolution', s: 'next', t: 'Natural selection and evidence for evolution.', h: 0, ss: 0, who: 'Sam K.' }
+        { n: 'Cell structure', s: 'done', t: 'Organelles and what each one does.', h: 1.5, ss: 1 },
+        { n: 'Cell division', s: 'done', t: 'Mitosis, meiosis, and the cell cycle.', h: 2, ss: 2 },
+        { n: 'Cell transport', s: 'current', t: 'Diffusion, osmosis, and active transport.', h: 1, ss: 1 },
+        { n: 'Genetics', s: 'next', t: 'Punnett squares, dominant and recessive traits.', h: 0, ss: 0 },
+        { n: 'DNA and proteins', s: 'next', t: 'How DNA is copied and turned into proteins.', h: 0, ss: 0 },
+        { n: 'Evolution', s: 'next', t: 'Natural selection and evidence for evolution.', h: 0, ss: 0 }
       ]
     };
     var stateText = { done: 'Done', current: 'In progress', next: 'Up next' };
@@ -390,8 +390,18 @@
       pathSvg.innerHTML = '<path class="path-todo" d="' + todo + '"/><path class="path-done" d="' + done + '"/>';
     };
 
+    // "Classmates strong at this" lists real students at your school (home.js fills
+    // window.StudySwapRoadHelpers once classmates load). No made-up names.
+    var shown = null;
+    var showHelpers = function (topic) {
+      var f = window.StudySwapRoadHelpers;
+      rd.helpers.innerHTML = f ? f(topic) : 'Finding classmates who know this…';
+    };
+    document.addEventListener('studyswap:classmates', function () { if (shown) showHelpers(shown); });
+
     var select = function (i, animate) {
       var t = road[i];
+      shown = t.n;
       nodesEl.querySelectorAll('.node').forEach(function (n, j) { n.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
       var fill = function () {
         rd.state.className = stateChip[t.s];
@@ -400,7 +410,7 @@
         rd.text.textContent = t.t;
         rd.hours.textContent = fmt(t.h);
         rd.sessions.textContent = t.ss;
-        rd.helpers.innerHTML = 'Classmates strong at this: <strong>' + t.who + '</strong>';
+        showHelpers(t.n);
         detailBody.classList.remove('is-swapping');
       };
       if (animate && !reduceMotion.matches) {
