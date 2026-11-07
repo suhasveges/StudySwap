@@ -220,8 +220,10 @@
 
     var place = function (instant) {
       if (instant) thumb.style.transition = 'none';
+      // Size and move the thumb onto the pressed button (works for one row or a 2x2 grid)
       thumb.style.width = current.offsetWidth + 'px';
-      thumb.style.transform = 'translateX(' + current.offsetLeft + 'px)';
+      thumb.style.height = current.offsetHeight + 'px';
+      thumb.style.transform = 'translate(' + current.offsetLeft + 'px, ' + current.offsetTop + 'px)';
       if (instant) { void thumb.offsetWidth; thumb.style.transition = ''; }
     };
     place(true);

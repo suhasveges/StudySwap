@@ -237,6 +237,14 @@ Update this at the end of every work session, then commit it.
   - "Where do you want to go?" no longer has "Mutual swaps" (it only scrolled down the same page). It's now "Your profile" (How classmates see you), which opens profile.html
 - 2026-11-07: Home "Chats" shortcut (branch feat/home-chat-shortcut)
   - "Connections & chats" is now "Chats" and opens your most recent chat directly (connections.html?c=...). With no chats yet it still opens Connections so you can find people
+- 2026-11-07: Layout polish pass (branch fix/layout-polish)
+  - Connections: all four tabs always visible (2x2 grid on phones and when a chat is open; "Recommended" used to be cut off). Gap added between the tabs/search row and the list
+  - Sliding tab highlight can now move to a second row (js/ui.js)
+  - Home: "Where do you want to go?" is one list at every size (on tablets it was squeezed into 3 columns, one word per line). The "Not posted yet" tag no longer stretches across the whole roadmap card
+  - Profile: cover band is edge to edge on phones too (a phone rule was adding card padding around it; same fix for the chat panel). Name no longer touches the cover band. Both topic cards have a note under the title so they line up. Flip hint has space above it and mentions tap
+  - Welcome: card bottom spacing now matches the top (empty message line no longer takes room)
+  - Level dropdowns on topic chips (from topic levels) are 28 px tall so they are easy to tap (were 22 px)
+  - Tested with a stand-in Firebase: 13 pages x 7 sizes (360 to 1920 px) x light/dark+larger text: no errors, no sideways scroll, nothing off screen or cut off; tab clicks, chat open at 390/768/1024/1280/1440/1920 px
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
