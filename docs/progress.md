@@ -25,8 +25,19 @@ Update this at the end of every work session, then commit it.
   - Fixed: duplicate "Algebra II test" in Coming up; doodles no longer sit behind the Ask button; squeezed cards between 1024 and 1199px
   - Checked at 390, 800, 1024, 1100, 1470, 1920 px, no sideways scrolling, no console errors, reduced motion respected
 
+- UI final draft merged (PR #7) and deployed to Firebase Hosting
+
+- Settings page (2026-11-06, branch feat/settings-ui): public/settings.html with 8 categories (Account, Profile, Privacy, Notifications, Appearance, Accessibility, Connections, Help & Support)
+  - Really works now, saved in this browser only (localStorage, js/prefs.js): theme (match device / light / dark), playful effects on/off, text size (default / large / larger), reduce motion, higher contrast, stronger focus outlines, always underline links. Applies on every page
+  - Dark mode added for the whole site (new color tokens in styles.css)
+  - Preview only, waits for sign-in: everything in Account, Profile, Privacy, Notifications, Connections. Marked "Coming with sign-in"; buttons say nothing was saved/sent
+  - Save/Cancel bar, "Discard changes?" when leaving, confirm dialogs, delete account needs typing DELETE, inline errors, keyboard friendly, phone layout (list then panel)
+  - Privacy options limited to what Security Rules can enforce (class or connections only; "can help with" topics stay visible to class because matching needs them)
+  - Settings link added to the sidebar on every page (5 tabs on phones); Profile header links to Settings
+  - Checked at 390, 800, 1024, 1470, 1920 px in light and dark, default and larger text: no sideways scrolling, no text under 12px, no console errors
+
 ## In progress
-- UI final draft on branch feat/ui-draft, not committed yet. Deploy to Firebase Hosting needs `npx firebase-tools login` first
+- Settings PR open for review. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
 - Full reference: docs/project-overview.md
 
 ## Known draft limits
@@ -35,7 +46,8 @@ Update this at the end of every work session, then commit it.
 - The Firebase config script was removed from index.html. Recover it from commit 92b254b or the Firebase console when we wire things up
 
 ## Next
-- Approve UI draft, commit, open PR (then deploy only after approval)
+- Review + merge the Settings PR, then deploy
+- After sign-in exists: connect Account/Profile/Privacy/Notifications settings to Firebase (Security Rules must enforce Privacy)
 - Write Firestore Security Rules (first version)
 - First slice: sign up/log in -> post a help request -> see a list of requests
 
