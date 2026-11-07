@@ -47,10 +47,20 @@ Update this at the end of every work session, then commit it.
   - First Firestore Security Rules (firestore.rules): you can only read/write your own profile, every field is checked, the rules re-check 13+, birthdate can't be changed later, everything else is locked
   - Tested in a headless browser: redirect works, every step's errors show, under-13 is blocked, college must be picked from the list, high school accepts typed names, no sideways scroll at 390px, no console errors. The final "Create account" press was NOT tested against real Firebase yet (see below)
   - Spec and CLAUDE.md updated: open sign-up for middle/high/college, no invite code
+  - Merged Settings into it; sign-in guard on Settings too; the sample "Alex M." becomes the signed-in person's name and level. Deployed to studyswap-d0cd1.web.app (2026-11-07)
+
+- Sign in (2026-11-07, branch feat/signin, built on top of feat/signup)
+  - Scope rule from the owner: a person's work is saved in their own account (Firestore, keyed by their user id, locked by Security Rules). Same account on any device
+  - Sign in screen: "Continue with Google" (real Google account picker in a popup; falls back to a full-page redirect if popups are blocked) + email/password + "Forgot password?" (reset email)
+  - Sign up step 1 has "Sign up with Google"
+  - First-time Google users must still finish the sign-up steps (name prefilled from Google, then country, birthdate 13+, level, school). Under 13 or Cancel: the Google login is deleted, nothing kept
+  - Pages now also require a finished profile (auth-guard.js), so nobody skips the 13+ step
+  - Settings > Account > Sign out really signs you out (owner approved). The rest of Settings is still preview-only
+  - Tested (headless browser, real Firebase, no server): wrong password message, forgot-password check, Google popup opens accounts.google.com, closing it shows a friendly message, no sideways scroll at 390px, no page errors. A full real Google sign-in needs a person, so the owner should try it
 
 ## In progress
-- Before sign-up works for real, in the Firebase console (free): turn on Authentication > Sign-in method > Email/Password, and create the Firestore database. Then deploy the rules: `npx firebase-tools login` and `npx firebase-tools deploy --only firestore:rules`
-- Settings merged (PR #8) and deployed. Do NOT wire up the sign-in parts of Settings until sign-in/sign-up is finished (owner's call)
+- Settings preferences (theme, text size...) are still saved per browser (localStorage), not per account. Move them into the account to match the scope rule (separate task)
+- Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
 
 ## Known draft limits
@@ -60,10 +70,9 @@ Update this at the end of every work session, then commit it.
 - The Firebase config script was removed from index.html. Recover it from commit 92b254b or the Firebase console when we wire things up
 
 ## Next
-- Firebase console setup above, then test a real sign-up end to end
-- Build Sign in (and "forgot password")
-- Review + merge the Settings PR, then deploy
-- After sign-in exists: connect Account/Profile/Privacy/Notifications settings to Firebase (Security Rules must enforce Privacy)
+- Teammate reviews + merges the sign-up PR, then the sign-in PR
+- Owner tests a real Google sign-in and a real email sign-up on the live site
+- Connect Account/Profile/Privacy/Notifications settings to Firebase (Security Rules must enforce Privacy)
 - First slice: post a help request -> see a list of requests
 
 ## Decisions

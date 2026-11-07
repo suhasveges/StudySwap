@@ -1,27 +1,185 @@
-// Welcome page: choose Sign up / Sign in, the 4-step sign-up, and "check your email".
-// Sign in is not built yet (on purpose); that comes in a later task.
+// Welcome page: choose Sign up / Sign in, sign in (Google or email + password),
+// the 4-step sign-up, and "check your email".
+//
+// Two ways through the sign-up steps:
+//   - New account: type name, email, password, then the other steps. We create the
+//     login at the very end.
+//   - "Finishing": you already have a login (e.g. you used Google for the first time)
+//     but no StudySwap profile yet. Email/password are hidden; you still do country,
+//     birthdate (13+), level and school before you can get in.
 import {
-  createUserWithEmailAndPassword, sendEmailVerification, updateProfile,
-  signOut
+  createUserWithEmailAndPassword, sendEmailVerification, updateProfile, signOut, deleteUser,
+  signInWithEmailAndPassword, sendPasswordResetEmail,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
-import { doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
+import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
 
 const $ = (id) => document.getElementById(id);
 const TOTAL_STEPS = 4;
 let step = 1;
 let busy = false;
+let finishing = false;   // true = login already exists, we only need the profile
 
-/* ---------- Views (choose / signup / verify) ---------- */
+/* ---------- Views (choose / signin / signup / verify) ---------- */
 function showView(name) {
   document.querySelectorAll('.auth-view').forEach((v) => { v.hidden = v.dataset.view !== name; });
   const title = document.querySelector(`.auth-view[data-view="${name}"] .auth-title`);
   if (title) title.focus();
 }
+function say(id, text) { $(id).textContent = text || ''; }
 
-$('go-signup').addEventListener('click', () => { showView('signup'); showStep(1); });
+function startNewSignup() {
+  finishing = false;
+  document.querySelectorAll('[data-new-only]').forEach((el) => { el.hidden = false; });
+  $('google-signup').hidden = false;
+  $('step1-title').textContent = 'Create your account';
+  $('step1-sub').hidden = true;
+  say('google-signup-err');
+  showView('signup');
+  showStep(1);
+}
+
+// Signed in, but no StudySwap profile yet: do the remaining sign-up steps.
+function startFinishing(user) {
+  finishing = true;
+  document.querySelectorAll('[data-new-only]').forEach((el) => { el.hidden = true; });
+  $('google-signup').hidden = true;
+  $('step1-title').textContent = 'Finish setting up your account';
+  $('step1-sub').textContent = `Signed in as ${user.email}. A few more questions before you can start.`;
+  $('step1-sub').hidden = false;
+  const parts = (user.displayName || '').trim().split(/\s+/);
+  if (!$('first-name').value && parts[0]) $('first-name').value = parts[0];
+  if (!$('last-name').value && parts.length > 1) $('last-name').value = parts.slice(1).join(' ');
+  showView('signup');
+  showStep(1);
+}
+
+// Leave a half-finished account: remove the login so nothing about them is kept.
+async function abandonAccount() {
+  const user = auth.currentUser;
+  finishing = false;
+  if (!user) return;
+  try { await deleteUser(user); } catch (e) { await signOut(auth); }
+}
+
+function backToChoose(note) {
+  $('signup-form').reset();
+  say('choose-note', note);
+  showView('choose');
+}
+
+$('go-signup').addEventListener('click', startNewSignup);
+$('signin-to-signup').addEventListener('click', startNewSignup);
 $('go-signin').addEventListener('click', () => {
-  $('signin-note').textContent = 'Sign in isn’t ready yet. It’s coming soon.';
+  say('signin-err'); say('signin-note');
+  showView('signin');
+});
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => showView('choose')));
+
+/* ---------- After any sign-in: where do they go? ---------- */
+async function routeSignedIn(user) {
+  let snap;
+  try {
+    snap = await getDoc(doc(db, 'users', user.uid));
+  } catch (err) {
+    console.error(err);
+    await signOut(auth);
+    backToChoose('We couldn’t load your account. Check your internet connection and try again.');
+    return;
+  }
+  if (!snap.exists()) { startFinishing(user); return; }
+  if (!user.emailVerified) { showVerify(user); return; }
+  location.replace('index.html');
+}
+
+/* ---------- Google ---------- */
+async function continueWithGoogle(btn) {
+  if (busy) return;
+  const errId = btn.closest('[data-view="signin"]') ? 'signin-err' : 'google-signup-err';
+  say(errId);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });   // always show the account picker
+  busy = true;
+  btn.disabled = true;
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    await routeSignedIn(cred.user);
+  } catch (err) {
+    if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+      // Popups blocked (common on phones): go to Google's page instead and come back.
+      await signInWithRedirect(auth, provider);
+      return;
+    }
+    console.error(err);
+    say(errId, {
+      'auth/popup-closed-by-user': 'Google sign-in was closed before it finished. Try again when you’re ready.',
+      'auth/cancelled-popup-request': '',
+      'auth/network-request-failed': 'No internet connection. Check it and try again.',
+      'auth/operation-not-allowed': 'Google sign-in isn’t turned on in Firebase yet.',
+      'auth/unauthorized-domain': 'Google sign-in isn’t allowed on this web address yet.',
+      'auth/user-disabled': 'This account has been turned off. Contact the StudySwap team.'
+    }[err.code] ?? 'Google sign-in didn’t work. Please try again.');
+  } finally {
+    busy = false;
+    btn.disabled = false;
+  }
+}
+document.querySelectorAll('[data-google]').forEach((b) => b.addEventListener('click', () => continueWithGoogle(b)));
+
+/* ---------- Email + password sign in ---------- */
+$('signin-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  say('signin-err'); say('signin-note');
+  const email = $('si-email').value.trim();
+  const ok = [
+    setError('si-email', EMAIL_RE.test(email) ? '' : 'Enter a valid email address.'),
+    setError('si-password', $('si-password').value ? '' : 'Enter your password.')
+  ].every(Boolean);
+  if (!ok) { document.querySelector('#signin-form [aria-invalid="true"]').focus(); return; }
+
+  busy = true;
+  const btn = $('signin-btn');
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, $('si-password').value);
+    $('si-password').value = '';
+    await routeSignedIn(cred.user);
+  } catch (err) {
+    console.error(err);
+    say('signin-err', {
+      'auth/invalid-credential': 'That email and password don’t match. Check them and try again. (If you signed up with Google, use “Continue with Google”.)',
+      'auth/wrong-password': 'That email and password don’t match. Check them and try again.',
+      'auth/user-not-found': 'That email and password don’t match. Check them and try again.',
+      'auth/too-many-requests': 'Too many tries. Wait a few minutes, or reset your password.',
+      'auth/network-request-failed': 'No internet connection. Check it and try again.',
+      'auth/user-disabled': 'This account has been turned off. Contact the StudySwap team.'
+    }[err.code] || 'Sign-in didn’t work. Please try again.');
+  } finally {
+    busy = false;
+    btn.disabled = false;
+    btn.textContent = 'Sign in';
+  }
+});
+
+$('forgot-btn').addEventListener('click', async () => {
+  say('signin-err'); say('signin-note');
+  const email = $('si-email').value.trim();
+  if (!setError('si-email', EMAIL_RE.test(email) ? '' : 'Type your email above first, then press “Forgot password?”.')) {
+    $('si-email').focus();
+    return;
+  }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    say('signin-note', 'If there’s a StudySwap account for that email, we sent a link to reset your password. Check your inbox (and spam).');
+  } catch (err) {
+    console.error(err);
+    say('signin-err', err.code === 'auth/too-many-requests'
+      ? 'You’ve asked for a lot of emails. Wait a few minutes and try again.'
+      : 'We couldn’t send the reset email. Please try again.');
+  }
 });
 
 /* ---------- Country list ---------- */
@@ -59,7 +217,7 @@ function setError(inputId, message) {
   return !message;
 }
 // Clear a field's error as soon as the person changes it.
-document.querySelectorAll('#signup-form .auth-input').forEach((input) => {
+document.querySelectorAll('.auth-input').forEach((input) => {
   const clear = () => { if (input.getAttribute('aria-invalid')) setError(input.id, ''); };
   input.addEventListener('input', clear);
   input.addEventListener('change', clear);
@@ -247,8 +405,8 @@ function validateStep(n) {
     const ok = [
       setError('first-name', $('first-name').value.trim() ? '' : 'Enter your first name.'),
       setError('last-name', $('last-name').value.trim() ? '' : 'Enter your last name.'),
-      setError('email', EMAIL_RE.test($('email').value.trim()) ? '' : 'Enter a valid email address.'),
-      setError('password', $('password').value.length >= 8 ? '' : 'Use at least 8 characters.'),
+      finishing || setError('email', EMAIL_RE.test($('email').value.trim()) ? '' : 'Enter a valid email address.'),
+      finishing || setError('password', $('password').value.length >= 8 ? '' : 'Use at least 8 characters.'),
       setError('country', $('country').value ? '' : 'Choose your country or region.')
     ];
     return ok.every(Boolean);
@@ -292,10 +450,16 @@ async function showStep(n) {
   if (n === TOTAL_STEPS) await setUpSchoolStep();
 }
 
-$('back-btn').addEventListener('click', () => {
+$('back-btn').addEventListener('click', async () => {
   if (busy) return;
-  if (step === 1) showView('choose');
-  else showStep(step - 1);
+  if (step > 1) { showStep(step - 1); return; }
+  if (finishing) {
+    // Cancel while finishing a Google sign-up: don't keep a login with no profile.
+    busy = true;
+    await abandonAccount();
+    busy = false;
+  }
+  backToChoose();
 });
 
 $('pw-toggle').addEventListener('click', () => {
@@ -309,7 +473,18 @@ $('pw-toggle').addEventListener('click', () => {
 $('signup-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (busy) return;
-  if (!validateStep(step)) { focusFirstError(); return; }
+  if (!validateStep(step)) {
+    // Under 13 while finishing a Google sign-up: remove that login right away.
+    if (step === 2 && finishing && $('birthdate').value && !isAtLeast13($('birthdate').value)) {
+      busy = true;
+      await abandonAccount();
+      busy = false;
+      backToChoose('Your age is invalid. You must be at least 13 years old to use StudySwap. We didn’t keep any of your details.');
+      return;
+    }
+    focusFirstError();
+    return;
+  }
   if (step < TOTAL_STEPS) { showStep(step + 1); return; }
 
   // Last check: every step must still be valid before we make the account.
@@ -338,8 +513,14 @@ async function createAccount() {
   const lastName = $('last-name').value.trim();
   const school = schoolValue();
 
-  let user;
-  try {
+  let user = finishing ? auth.currentUser : null;
+  if (finishing && !user) {
+    busy = false;
+    next.disabled = false;
+    backToChoose('You were signed out. Please sign in again.');
+    return;
+  }
+  if (!user) try {
     const cred = await createUserWithEmailAndPassword(auth, $('email').value.trim(), $('password').value);
     user = cred.user;
   } catch (err) {
@@ -374,7 +555,8 @@ async function createAccount() {
       createdAt: serverTimestamp()
     });
     await updateProfile(user, { displayName: firstName + ' ' + lastName });
-    await sendEmailVerification(user);
+    // Google already checked the email, so only email/password accounts need this.
+    if (!user.emailVerified) await sendEmailVerification(user);
   } catch (err) {
     // The login was made but saving the profile failed. Tell them, don't hide it.
     console.error(err);
@@ -387,8 +569,10 @@ async function createAccount() {
 
   busy = false;
   next.disabled = false;
+  finishing = false;
   $('signup-form').reset();
-  showVerify(user);
+  if (user.emailVerified) location.replace('index.html');
+  else showVerify(user);
 }
 
 /* ---------- Check your email ---------- */
@@ -402,7 +586,7 @@ $('verify-continue').addEventListener('click', async () => {
   const user = auth.currentUser;
   if (!user) { showView('choose'); return; }
   await user.reload();
-  if (auth.currentUser.emailVerified) location.replace('index.html');
+  if (auth.currentUser.emailVerified) await routeSignedIn(auth.currentUser);
   else $('verify-note').textContent = 'Your email isn’t verified yet. Open the link we sent you, then press Continue again.';
 });
 $('verify-resend').addEventListener('click', async () => {
@@ -419,14 +603,21 @@ $('verify-resend').addEventListener('click', async () => {
 });
 $('verify-signout').addEventListener('click', async () => {
   await signOut(auth);
-  showView('choose');
+  backToChoose();
 });
 
 /* ---------- Already signed in? ---------- */
-// Runs once when the page loads. Not during sign-up (busy), so it doesn't jump around.
-auth.authStateReady().then(() => {
+// Runs once when the page loads (also when coming back from Google's page after a
+// redirect sign-in). Not during sign-up (busy), so it doesn't jump around.
+(async () => {
+  try {
+    await getRedirectResult(auth);
+  } catch (err) {
+    console.error(err);
+    say('choose-note', 'Google sign-in didn’t work. Please try again.');
+  }
+  await auth.authStateReady();
   const user = auth.currentUser;
   if (!user || busy) return;
-  if (user.emailVerified) location.replace('index.html');
-  else showVerify(user);
-});
+  await routeSignedIn(user);
+})();
