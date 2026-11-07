@@ -80,7 +80,9 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['theme', 'text', 'effects', 'motion',
-                                                 'contrast', 'focus', 'links', 'updatedAt'])
+                                                 'contrast', 'focus', 'links', 'tourDone', 'updatedAt'])
+        // tourDone: true once you've finished or skipped the welcome tour (js/tour.js)
+        && (!('tourDone' in request.resource.data) || request.resource.data.tourDone is bool)
         && request.resource.data.theme in ['system', 'light', 'dark']
         && request.resource.data.text in ['default', 'large', 'larger']
         && request.resource.data.effects is bool

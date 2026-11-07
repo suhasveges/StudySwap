@@ -1563,3 +1563,28 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 /* Autosave status next to each Settings title */
 .saved-at[data-kind="saving"] { color: var(--ink-2); }
 .saved-at[data-kind="error"] { color: var(--coral-ink); }
+
+/* Welcome tour (js/tour.js): a dimmed page with a "hole" around one part, and a small card next to it */
+.tour-spot {
+  position: fixed; z-index: 60; pointer-events: none; border-radius: var(--r-md);
+  box-shadow: 0 0 0 3px var(--blue-200), 0 0 0 9999px rgba(8, 16, 40, .55);
+  transition: left 260ms var(--ease-out), top 260ms var(--ease-out), width 260ms var(--ease-out), height 260ms var(--ease-out);
+}
+.tour-spot.is-empty { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; box-shadow: 0 0 0 9999px rgba(8, 16, 40, .55); }
+.tour { position: fixed; inset: auto; margin: 0; width: min(360px, calc(100vw - 32px)); padding: var(--s-5) var(--s-5) var(--s-4); }
+.tour.is-center { inset: 0; margin: auto; height: fit-content; }
+.tour::backdrop { background: transparent; }
+.tour h2 { font-size: var(--text-lg); margin: 0 var(--s-8) var(--s-2) 0; }
+.tour-count { font-size: var(--text-sm); font-weight: 600; color: var(--blue-ink) !important; margin-bottom: var(--s-1); }
+.tour-x {
+  position: absolute; top: var(--s-3); right: var(--s-3); width: 36px; height: 36px; display: grid; place-items: center;
+  border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.tour-x:hover { background: var(--blue-50); color: var(--ink); }
+.tour-dots { display: flex; gap: 6px; margin-top: var(--s-4); }
+.tour-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); transition: width 200ms var(--ease-out), background 200ms; }
+.tour-dots span.is-on { width: 18px; border-radius: var(--r-pill); background: var(--blue-600); }
+.tour-actions { margin-top: var(--s-4); justify-content: flex-start; flex-wrap: nowrap; }
+.tour-gap { flex: 1; }
+.rm .tour-spot, .rm .tour-dots span { transition: none; }
+.hc .tour-spot { box-shadow: 0 0 0 3px var(--blue-600), 0 0 0 9999px rgba(8, 16, 40, .7); }
