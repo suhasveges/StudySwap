@@ -71,7 +71,7 @@ function askForTerms(uid) {
       <p id="terms-body">To keep using StudySwap, please read and accept our Terms of Service.</p>
       <label class="check-row" for="terms-ok">
         <input type="checkbox" id="terms-ok" aria-describedby="terms-err">
-        <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> <span class="sr-only">(opens in a new tab)</span></span>
+        <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service<span class="sr-only"> (opens in a new tab)</span></a> and have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a></span>
       </label>
       <p class="auth-error" id="terms-err" role="alert"></p>
       <div class="dialog-actions">

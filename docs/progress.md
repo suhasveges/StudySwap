@@ -93,8 +93,14 @@ Update this at the end of every work session, then commit it.
   - Security rules: new accounts must include the terms; the accepted time must be the server's clock
   - Starter text written by Claude, not reviewed by a lawyer. Get it checked before a real launch (users may be minors)
 
+- 2026-11-07: Privacy Policy (branch feat/privacy), deployed to the live site
+  - Page: public/privacy.html (https://studyswap-d0cd1.web.app/privacy.html). Public (search engines may list it) so parents and schools can find it
+  - Linked from: the sign-up checkbox ("I agree to the Terms ... and have read the Privacy Policy"), the terms popup, the welcome page footer (wide screens), Terms section 7, and Settings > Help (Read policy, plus a new Read terms row)
+  - Describes what the app really does today; features not built yet (help requests, chat, notes, reports) are marked "as these features are added"
+  - Says account deletion is by contacting the team until the Delete account button works
+
 ## In progress
-- 2026-11-07: live site is deployed from feat/terms (main + Terms of Service). Until that PR is merged, deploy from feat/terms, not main, or the terms checkbox and popup disappear
+- 2026-11-07: live site is deployed from feat/privacy (main + Privacy Policy). Until that PR is merged, deploy from feat/privacy, not main
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
@@ -120,7 +126,7 @@ Update this at the end of every work session, then commit it.
 - Firebase web config lives in public/js/firebase.js. It is not a secret (every browser needs it); the security rules protect the data. A .env file doesn't work without a build step
 
 ## Open questions / blockers
-- Terms of Service needs a contact email and a legal review before launch
+- Terms of Service and Privacy Policy need a real contact email and a legal review before launch (they say "contact the StudySwap team" for now)
 - Spec still describes Supabase/Postgres/RLS; we use Firebase. Needs updating
 - Keep or remove Firebase Analytics (spec says no individual tracking)?
 - Which school and first course? Who reviews reports?

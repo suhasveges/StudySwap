@@ -19,6 +19,7 @@
 .auth-brand-title { font-size: var(--text-2xl); color: #fff; }
 .auth-brand-sub { margin-top: var(--s-4); color: var(--side-text); font-size: var(--text-lg); }
 .auth-brand-foot { position: relative; color: var(--side-text); font-size: var(--text-sm); }
+.auth-brand-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Right side and the white card */
 .auth-panel { display: flex; align-items: center; justify-content: center; padding: var(--s-10) var(--gutter); }
