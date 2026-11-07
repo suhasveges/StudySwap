@@ -662,10 +662,10 @@
 
                 <section class="set-sec" aria-labelledby="g-keys" data-keywords="keyboard shortcuts keys hotkeys">
                   <h3 id="g-keys">Keyboard shortcuts</h3>
+                  <p class="field-hint">Settings save automatically as you change them, so there’s no Save button.</p>
                   <dl class="keys-list">
                     <div><dt><kbd class="kbd">/</kbd></dt><dd>Search settings</dd></div>
-                    <div><dt><kbd class="kbd" data-key-save>⌘ S</kbd></dt><dd>Save changes</dd></div>
-                    <div><dt><kbd class="kbd">Esc</kbd></dt><dd>Cancel changes, or close a menu or dialog</dd></div>
+                    <div><dt><kbd class="kbd">Esc</kbd></dt><dd>Close a menu or dialog</dd></div>
                   </dl>
                 </section>
 
@@ -698,15 +698,6 @@
         <p class="draft-note draft-note--page">Everything here is real, except cards tagged “Sample”. Be kind, and report anything that feels wrong.</p>
       </div>
     </main>
-  </div>
-
-  <!-- Save bar: slides up when something changes -->
-  <div class="savebar" id="savebar" role="region" aria-label="Unsaved changes" inert>
-    <p class="savebar-text"><span class="savebar-dot" aria-hidden="true"></span><span>Unsaved changes<span class="savebar-where"> in <strong id="savebar-where">Account</strong></span></span></p>
-    <div class="row row--tight">
-      <button class="btn btn--ghost savebar-cancel" type="button" id="sb-cancel" data-silent>Cancel</button>
-      <button class="btn btn--primary btn--sm" type="button" id="sb-save" data-silent>Save changes <kbd class="kbd kbd--on-blue" id="sb-keys" aria-hidden="true">⌘S</kbd></button>
-    </div>
   </div>
 
   <!-- Confirm dialog (discard, remove, block, report, unblock) -->

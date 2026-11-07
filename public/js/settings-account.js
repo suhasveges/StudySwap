@@ -108,7 +108,7 @@ S.hooks.deleteAccount = async (password) => {
   location.replace('welcome.html');
 };
 
-// "Reset section" puts these back (you still press Save)
+// "Reset section" puts these back (and saves)
 S.defaults.profile = { avatarColor: DEFAULTS.avatarColor, cover: DEFAULTS.cover, headline: '', bio: '', courses: [], skills: [], wants: [] };
 S.defaults.privacy = { profileVis: 'class', wantsVis: 'class', suggest: true, msgPreview: true };
 S.defaults.notifications = { notifyAll: true, notifyChat: true, connReq: true, connAcc: true, responses: true, notifyMatches: false };
@@ -124,6 +124,7 @@ async function start(detail) {
   } catch (err) {
     console.error('Could not load your settings', err);
     S.toast('Couldn’t load your saved settings. Check your internet connection and reload.', 'error');
+    ['profile', 'privacy', 'notifications'].forEach((k) => S.loadFailed(k));   // nothing autosaves over your account
     return;
   }
   profileExists = data.exists;

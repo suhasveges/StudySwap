@@ -106,7 +106,15 @@ service cloud.firestore {
     function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
     // Your private record as it will be after this write (works when name + profile change together).
     function meAfter(uid) { return getAfter(/databases/$(database)/documents/users/$(uid)).data; }
-    function topicList(v) { return v is list && v.size() <= 8; }
+    // A list of up to 8 topics, each a non-empty string of up to 40 characters.
+    // (Rules have no loops, so each of the 8 possible spots is checked.)
+    // Idea from the teammate's autosave PR (#25).
+    function topicOk(l, i) { return l.size() <= i || (l[i] is string && l[i].size() > 0 && l[i].size() <= 40); }
+    function topicList(l) {
+      return l is list && l.size() <= 8
+        && topicOk(l, 0) && topicOk(l, 1) && topicOk(l, 2) && topicOk(l, 3)
+        && topicOk(l, 4) && topicOk(l, 5) && topicOk(l, 6) && topicOk(l, 7);
+    }
     function writeOk(uid, keys) {
       return isOwner(uid) && hasAccount()
         && request.resource.data.keys().hasOnly(keys) && request.resource.data.keys().hasAll(keys)

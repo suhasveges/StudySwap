@@ -144,6 +144,15 @@ Update this at the end of every work session, then commit it.
   - Tested with a stand-in Firebase as two students: offer, duplicate offer, decline, accept, chat both ways, empty message blocked, report (reason required), block (chat ends, hidden both ways), unblock, cancel. Full layout review incl. Chat with long text: clean
   - Still not tested in Firebase's real rules engine (needs Java). Open question: who at the school reviews reports, and how fast?
 
+- Autosave (2026-11-07, branch feat/autosave-v2; rebuilds the important parts of the teammate's PR #25, which was closed because it was branched before Parts 1-3 and its data layout clashed)
+  - No Save button: switches, choices and topic edits save right away; typing (name, headline, bio) saves about a second after you stop; switching sections, leaving or hiding the page sends anything waiting
+  - Next to each section title: "Saving…", "Saved just now", "Couldn't save" (with a message; retries on the next change), "Not saved: fix the name", or "Couldn't load. Reload to edit."
+  - A section only autosaves after its saved values have loaded, so an account is never overwritten with blanks (e.g. offline)
+  - Reset section saves; Cmd/Ctrl+S just says settings save automatically
+  - Removed: Save/Cancel bar, Discard changes?, unsaved dots, Undo
+  - Rules: each topic/course must be 1 to 40 characters (per-item check from #25). All rules compile in Firebase's checker (deploy --only firestore:rules --dry-run), the first real compile check of the Parts 1-3 rules
+  - Tested with stand-in Firebase: opening saves nothing, each kind of change saves at the right time, leaving mid-typing saves, bad name not saved, offline error then recovery, load failure overwrites nothing, Reset saves; Parts 1-3 journeys still pass; all pages clean at 4 sizes x light/dark
+
 ## In progress
 - 2026-11-07: live site is deployed from fix/real-account-info (PR #23). Until that PR is merged, deploy from fix/real-account-info, not main
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
