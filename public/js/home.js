@@ -67,7 +67,6 @@ function swapCard(m) {
 function renderSwaps() {
   const box = $('home-requests');
   const list = swaps;
-  $('go-need').textContent = list.length ? plural(list.length, 'classmate fits both ways', 'classmates fit both ways') : 'Classmates who fit both ways';
 
   const sides = mySides();
   const hint = $('need-hint');
