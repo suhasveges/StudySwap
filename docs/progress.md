@@ -7,17 +7,46 @@ Update this at the end of every work session, then commit it.
 - Product Spec v0.1 added as docs/spec.md
 - Git + pull request workflow tested end to end
 
+- Firebase project created (Spark plan), Hosting placeholder page deployed via PR
+- Project CLAUDE.md and progress log added
+
+- UI draft v1: calm light mode, teal accent (save point: commit 05212e9)
+- UI draft v2 "Energetic Blue" (2026-11-06): blue sidebar with a sliding yellow pill, blue banner on Home, Bricolage Grotesque headings + Hanken Grotesk body
+  - Lively touches: 3D tilt cards with glare, flip cards on Profile, math doodles that drift with the mouse, cycling example topics in the Home ask box, fill-in-the-blank request form, typing dots in Chat, smooth page transitions
+  - Works at phone, tablet, laptop and wide screens (checked at 390, 768, 1024, 1440, 1920 px). Phones get a bottom nav bar
+  - Keyboard focus rings on everything; all motion turns off for people with "reduce motion" set
+  - New favicon (the two-dot logo), shared JS in public/js/ui.js (visual only)
+  - Still a draft: buttons do nothing, all people shown are sample data
+
+- UI final draft (2026-11-06): yellow removed, blue + white only
+  - Home rebuilt on a clean 12-column grid: ask banner, profile, 4 stat tiles, learning-hours bar chart (Week/Month toggle, hover tooltips), coming up, 3D skills roadmap (cubes on a tilting board, Algebra II/Biology toggle, click a topic for details), requests, helpers, your requests, time-by-subject donut, topics you could teach
+  - Pages now fill wide screens; Profile no longer stops at 1100px
+  - Pressing any button shows a small "Design draft" message instead of doing nothing silently
+  - Fixed: duplicate "Algebra II test" in Coming up; doodles no longer sit behind the Ask button; squeezed cards between 1024 and 1199px
+  - Checked at 390, 800, 1024, 1100, 1470, 1920 px, no sideways scrolling, no console errors, reduced motion respected
+
 ## In progress
-- (who is doing what, on which branch)
+- UI final draft on branch feat/ui-draft, not committed yet. Deploy to Firebase Hosting needs `npx firebase-tools login` first
+- Full reference: docs/project-overview.md
+
+## Known draft limits
+- The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)
+- Chat opens at the oldest message, not the newest (needs JavaScript)
+- The Firebase config script was removed from index.html. Recover it from commit 92b254b or the Firebase console when we wire things up
 
 ## Next
-- Create the Firebase project (Spark plan), add both people as Editors
-- Create the project skeleton and open a pull request
+- Approve UI draft, commit, open PR (then deploy only after approval)
+- Write Firestore Security Rules (first version)
 - First slice: sign up/log in -> post a help request -> see a list of requests
 
 ## Decisions
 - Backend: Firebase Auth + Firestore, free plan only
-- (add stack decisions here once chosen)
+- Frontend for now: plain HTML, CSS and a little JS, no framework, no build step
+- Design: "Energetic Blue", blue #2554D6 + white only (no yellow), lively but clean; the spec's look is outdated, the draft is the reference now
+- Learning hours, stat tiles and the skills roadmap lean toward the gamification the spec cut. Kept as plain facts (no streaks, points or scores); revisit before real data
 
 ## Open questions / blockers
-- (anything stuck or undecided)
+- Spec still describes Supabase/Postgres/RLS; we use Firebase. Needs updating
+- Keep or remove Firebase Analytics (spec says no individual tracking)?
+- Which school and first course? Who reviews reports?
+- Self-host the fonts instead of loading them from Google Fonts?

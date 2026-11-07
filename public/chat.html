@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat | StudySwap</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="description" content="StudySwap helps classmates help each other. Post what you're stuck on and a classmate who knows it can help.">
+  <meta name="theme-color" content="#EDF2FA">
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a class="wordmark" href="index.html">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span class="wordmark-text">StudySwap</span>
+      </a>
+
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link" href="index.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg>
+          <span class="nav-label">Home</span>
+        </a>
+        <a class="nav-link" href="help.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          <span class="nav-label">Ask for help</span>
+        </a>
+        <a class="nav-link" href="chat.html" aria-current="page">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
+          <span class="nav-label">Chat</span>
+        </a>
+        <a class="nav-link" href="profile.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span class="nav-label">Profile</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <p class="draft-note">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+        <div class="me">
+          <span class="avatar avatar--me" aria-hidden="true">AM</span>
+          <div class="me-text">
+            <p class="me-name">Alex M.</p>
+            <p class="me-sub">Grade 10</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="page">
+        <header class="topbar reveal" style="--i:0">
+          <div>
+            <h1>Chat</h1>
+            <p class="topbar-sub">Your study conversations. Text and links only.</p>
+          </div>
+          <div class="user-chip">
+            <span class="avatar avatar--sm avatar--me" aria-hidden="true">AM</span>
+            <span class="user-name">Alex M.</span>
+          </div>
+        </header>
+
+        <div class="chat">
+          <section class="card convos reveal" style="--i:1" aria-labelledby="convos-title">
+            <h2 class="card-title" id="convos-title">Conversations</h2>
+            <a class="convo" href="chat.html" aria-current="true">
+              <span class="avatar avatar--c avatar--sm" aria-hidden="true">MR<span class="online"></span></span>
+              <span class="convo-body">
+                <span class="convo-top"><span class="convo-name">Maya R.</span><span class="convo-time">4:12 PM</span></span>
+                <span class="convo-last">Try the one with b = 7 next</span>
+              </span>
+            </a>
+            <a class="convo convo--unread" href="chat.html">
+              <span class="avatar avatar--b avatar--sm" aria-hidden="true">DO</span>
+              <span class="convo-body">
+                <span class="convo-top"><span class="convo-name">Daniel O.</span><span class="convo-time">Yesterday</span></span>
+                <span class="convo-last">Thanks, the mitosis diagram finally makes sense</span>
+              </span>
+              <span class="unread-dot"><span class="sr-only">Unread</span></span>
+            </a>
+            <a class="convo" href="chat.html">
+              <span class="avatar avatar--a avatar--sm" aria-hidden="true">PS</span>
+              <span class="convo-body">
+                <span class="convo-top"><span class="convo-name">Priya S.</span><span class="convo-time">Mon</span></span>
+                <span class="convo-last">You: Good luck on the quiz!</span>
+              </span>
+            </a>
+          </section>
+
+          <section class="card thread reveal" style="--i:2" aria-labelledby="thread-title">
+            <div class="thread-head">
+              <div class="person">
+                <span class="avatar avatar--c" aria-hidden="true">MR<span class="online"></span></span>
+                <div>
+                  <h2 class="person-name" id="thread-title">Maya R. <span class="sr-only">(online)</span></h2>
+                  <p class="person-sub">Helping you with quadratics in Algebra II</p>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="report" type="button">Report</button>
+                <button class="report" type="button">Block</button>
+              </div>
+            </div>
+
+            <div class="messages" role="log" aria-label="Messages with Maya R.">
+              <p class="day">Today</p>
+              <p class="msg msg--me">Hi! I’m stuck on when to factor vs. use the formula.</p>
+              <p class="msg msg--me">Like for x² + 5x + 6 = 0</p>
+              <p class="msg-time msg-time--me">4:02 PM</p>
+              <p class="msg msg--them">Factor first. Look for two numbers that multiply to 6 and add to 5.</p>
+              <p class="msg msg--them">If you can’t find them in about 30 seconds, switch to the formula. That’s what I do.</p>
+              <p class="msg-time">4:05 PM</p>
+              <p class="msg msg--me">Oh, 2 and 3! So (x + 2)(x + 3)</p>
+              <p class="msg-time msg-time--me">4:07 PM</p>
+              <div class="msg msg--them">
+                Yes! This page has good practice ones:
+                <a class="link-card" href="https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:quadratics-multiplying-factoring" target="_blank" rel="noopener noreferrer">Khan Academy: Factoring quadratics</a>
+              </div>
+              <p class="msg msg--them">Try the one with b = 7 next</p>
+              <p class="msg-time">4:12 PM</p>
+              <div class="typing" role="status"><span></span><span></span><span></span><span class="sr-only">Maya is typing</span></div>
+            </div>
+
+            <form class="composer" onsubmit="return false">
+              <label class="sr-only" for="message">Message Maya</label>
+              <textarea class="textarea" id="message" placeholder="Write a message…" readonly></textarea>
+              <button class="btn btn--primary" type="button">Send</button>
+            </form>
+            <p class="composer-note">Text and links only. No files.</p>
+          </section>
+        </div>
+
+        <p class="draft-note draft-note--page">Design draft. Buttons don’t do anything yet, and everyone shown is sample data.</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/ui.js"></script>
+</body>
+</html>
