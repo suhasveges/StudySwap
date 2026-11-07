@@ -1,7 +1,7 @@
 /* =========================================================
    StudySwap Settings page.
-   - Appearance + Accessibility really save (on this device only,
-     through js/prefs.js).
+   - Appearance + Accessibility really save, to your account
+     (js/prefs.js + js/auth-guard.js).
    - Everything else is a preview: you can edit it, but nothing is
      saved or sent anywhere until sign-in exists.
    ========================================================= */
@@ -226,7 +226,7 @@
     if (form.getAttribute('data-kind') === 'local') {
       var ok = Prefs.save(displayFromForms());
       if (!ok) { toast('Couldn’t save on this device. Your browser may be blocking storage, like in a private window.', 'error'); return; }
-      toast('Saved on this device.', 'success');
+      toast('Saved to your account.', 'success');
     } else {
       toast('Looks good. This is a preview, so changes aren’t kept until sign-in is ready.', 'info');
     }
