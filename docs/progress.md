@@ -205,6 +205,17 @@ Update this at the end of every work session, then commit it.
   - Tested with a stand-in Firebase in Chrome and Firefox engines at 1440 and 390 px: 59/59
   - Needs `firebase deploy --only firestore:rules` after merging (the rules changed)
 
+- 2026-11-07: Real profiles + Connections page (branch feat/real-profiles)
+  - Every student has a real profile page: profile.html?u=<their id> (profile.html = you). Cover, avatar, name, school, bio and topics, all following their privacy choices (locked parts say "only for connections")
+  - Main button depends on how you know each other: Message (connected), Connect (not connected), Accept / Decline (they asked), Request sent + Cancel (you asked). Report and Block on every profile. Shows "You can help each other" when it's a mutual swap
+  - Names and avatars link to profiles on Home, the Swap page, Chat (header + Profile link) and Connections
+  - Connections moved out of Settings into its own menu item (phones: "People"), with tabs Connected / Requests / Sent / Recommended and search. Recommended = mutual swaps only (same matching as Home), minus people you already connected with or asked. Red number on the menu item = requests waiting
+  - Settings > Profile preview: real topics, no fake "3 connections" (other people's counts stay private), shows what a classmate (Connect) or connection (Message) sees, plus "Open my real profile". Your real count is on your own Profile page
+  - Rules fix: "Only people I've connected with" now really lets accepted connections read those parts (before, nobody but you could)
+  - Old Settings > Connections links go to the new page. Sidebar note no longer mentions "Sample" cards
+  - Study groups were requested but are on the spec's cut list; owner chose to skip them
+  - Tested with a stand-in Firebase that enforces the privacy rules: all four tabs, connect/accept/decline/cancel/search, every profile state (connected, private + pending, stranger with swap, incoming then accept unlocks details, other school hidden, yourself), Settings preview, redirect, links on Home/Chat, phone layout. Rules compile (dry run), not run in the real rules engine
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding

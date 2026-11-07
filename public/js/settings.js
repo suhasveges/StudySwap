@@ -4,9 +4,11 @@
    switches and choices right away, typing about a second after you stop.
    - Appearance + Accessibility: js/prefs.js (+ js/auth-guard.js for the account copy)
    - Account, Profile, Privacy, Notifications: js/settings-account.js
-   - Connections and blocked people: js/settings-social.js
+   - Blocked people: js/settings-social.js  (Connections has its own page now: connections.html)
    ========================================================= */
 (function () {
+  // Old links to Settings > Connections go to the new Connections page
+  if (location.hash === '#connections') { location.replace('connections.html'); return; }
   var Prefs = window.StudySwapPrefs;
   var toast = window.StudySwapToast || function () {};
   var wrap = document.getElementById('settings');
@@ -245,9 +247,10 @@
     $('pv-locked').hidden = !limited && !hideWants;
     $('pv-locked').querySelector('span').textContent = limited ? 'The rest of this profile is only for connections.' : 'Topics you want help with are only for connections.';
     $('pv-cta').textContent = viewAs === 'classmate' ? 'Connect' : 'Message';
+    $('pv-status').textContent = viewAs === 'classmate' ? '' : 'You’re connected';
     $('pv-explain').textContent = viewAs === 'classmate'
-      ? 'What a student at your school sees, based on your Privacy settings.'
-      : 'What someone you’ve connected with sees.';
+      ? 'What a student at your school sees, based on your Privacy settings. Their button sends you a connection request.'
+      : 'What someone you’ve connected with sees. Their button opens your chat.';
     var vis = $('vis-now');
     if (vis) vis.textContent = priv.profileVis.value === 'connections' ? 'Only people you’ve connected with' : 'My class';
   };
@@ -450,32 +453,6 @@
   });
   document.addEventListener('click', function (e) { if (!e.target.closest('.menu-wrap')) closeMenus(); });
 
-  /* ---------- Connections: tabs + search ---------- */
-  var connView = 'connected';
-  var connQ = $('conn-q');
-  var connEmpty = $('conn-empty');
-  var filterConn = function () {
-    var q = connQ.value.trim().toLowerCase();
-    var shown = 0;
-    document.querySelectorAll('.conn-view').forEach(function (v) {
-      var active = v.getAttribute('data-view') === connView;
-      v.hidden = !active;
-      if (!active) return;
-      v.querySelectorAll('[data-search]').forEach(function (li) {
-        var match = !q || li.getAttribute('data-search').indexOf(q) > -1;
-        li.hidden = !match;
-        if (match) shown++;
-      });
-    });
-    connEmpty.hidden = shown > 0;
-    connEmpty.textContent = q ? 'No one matches “' + connQ.value.trim() + '”. Try a name or a topic.'
-      : { connected: 'No connections yet. Accept a mutual swap on Home, or post a swap, to connect.', requests: 'No requests waiting for you.', sent: 'You haven’t sent any requests.' }[connView];
-  };
-  document.querySelectorAll('.seg[data-seg="conn"] .seg-btn').forEach(function (b) {
-    b.addEventListener('click', function () { connView = b.getAttribute('data-value'); closeMenus(); filterConn(); });
-  });
-  connQ.addEventListener('input', filterConn);
-
   /* ---------- Change password (checks only, nothing is sent) ---------- */
   var pwToggle = $('pw-toggle');
   var pwForm = $('pw-form');
@@ -603,8 +580,7 @@
     },
     isDirty: function (k) { return changed(k); },
     toast: toast,
-    ask: ask,                 // confirm pop-up, returns a Promise<boolean>
-    filterConn: filterConn    // re-apply the Connections tab + search after new cards arrive
+    ask: ask                  // confirm pop-up, returns a Promise<boolean>
   };
 
   /* ---------- Search settings ---------- */
@@ -759,7 +735,6 @@
   // remember how every panel starts, so we can tell when something changed
   Object.keys(panels).forEach(function (k) { snapshot[k] = initial[k] = readState(panels[k]); });
 
-  filterConn();
   show(wanted(), false);
   window.addEventListener('hashchange', route);
   var onBreakpoint = function () { show(wanted(), false); };

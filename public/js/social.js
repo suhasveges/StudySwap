@@ -32,6 +32,14 @@ export async function requestConnection(me, myCard, them, topic) {
   return { sent: true, id };
 }
 
+// My connection with one person: { id, status, requester, addressee, ... } or null if there isn't one.
+// (Reading a connection that doesn't exist is refused by the rules, so that also means null.)
+export async function loadConnectionWith(myUid, uid) {
+  const id = pairId(myUid, uid);
+  try { const d = await getDoc(doc(db, 'connections', id)); return d.exists() ? { id, ...d.data() } : null; }
+  catch (err) { return null; }
+}
+
 export async function loadConnections(uid) {
   const snap = await getDocs(query(collection(db, 'connections'), where('members', 'array-contains', uid), limit(200)));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));

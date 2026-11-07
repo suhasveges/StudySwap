@@ -1,4 +1,4 @@
-// Report and Block pop-ups, shared by Home, Chat and Settings.
+// Report, Block and "Are you sure?" pop-ups, shared by Home, Chat, Profile, Connections and Settings.
 import { REASONS, fileReport, blockUser } from './social.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -97,6 +97,27 @@ export function confirmBlock(me, them, name, returnFocus) {
         btn.disabled = false;
       }
     });
+    dlg.showModal();
+  });
+}
+
+// A simple "Are you sure?" pop-up. Resolves true if they press the yes button.
+export function confirmAction({ title, body, yes, danger }, returnFocus) {
+  return new Promise((resolve) => {
+    const dlg = makeDialog(`
+      <form novalidate>
+        <h2 id="cf-title">${esc(title)}</h2>
+        <p>${esc(body)}</p>
+        <div class="dialog-actions">
+          <button class="btn btn--ghost" type="button" data-silent data-cancel>Cancel</button>
+          <button class="btn ${danger ? 'btn--danger' : 'btn--primary'} btn--sm" type="submit" data-silent>${esc(yes)}</button>
+        </div>
+      </form>`);
+    dlg.setAttribute('aria-labelledby', 'cf-title');
+    let ok = false;
+    dlg.querySelector('[data-cancel]').addEventListener('click', () => dlg.close());
+    dlg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); ok = true; dlg.close(); });
+    dlg.addEventListener('close', () => { if (returnFocus && document.contains(returnFocus)) returnFocus.focus(); resolve(ok); });
     dlg.showModal();
   });
 }

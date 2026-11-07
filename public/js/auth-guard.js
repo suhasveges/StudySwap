@@ -79,6 +79,23 @@ function showMe(profile, user) {
   // Let page scripts (like Settings) know who's signed in.
   window.StudySwapMe = me;
   document.dispatchEvent(new CustomEvent('studyswap:me', { detail: me }));
+  showRequestCount(me.uid);
+}
+
+// The number on the Connections menu item: requests waiting for you.
+async function showRequestCount(uid) {
+  const badges = document.querySelectorAll('[data-conn-badge]');
+  if (!badges.length) return;
+  try {
+    const { loadConnections, loadBlocks } = await import('./social.js');
+    const [list, blocks] = await Promise.all([loadConnections(uid), loadBlocks(uid).catch(() => ({ hidden: new Set() }))]);
+    const n = list.filter((c) => c.status === 'pending' && c.addressee === uid && !blocks.hidden.has(c.requester)).length;
+    badges.forEach((b) => {
+      b.hidden = !n;
+      b.textContent = n > 9 ? '9+' : n;
+      b.setAttribute('aria-label', n + (n === 1 ? ' new request' : ' new requests'));
+    });
+  } catch (err) { /* the badge is a nice-to-have; skip it if this fails */ }
 }
 
 // Popup: "Please accept the Terms of Service". It can't be closed with Escape;
