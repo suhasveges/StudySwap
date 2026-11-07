@@ -235,6 +235,8 @@ Update this at the end of every work session, then commit it.
   - Tested: matching rules (9 cases, all pass), plus pages with a stand-in Firebase: save levels, change a level and watch matches update, post a swap with levels, profile, Settings (saving the bio keeps levels), phone width. Rules compile (dry run)
 - 2026-11-07: Home shortcut swap (branch feat/home-profile-shortcut)
   - "Where do you want to go?" no longer has "Mutual swaps" (it only scrolled down the same page). It's now "Your profile" (How classmates see you), which opens profile.html
+- 2026-11-07: Home "Chats" shortcut (branch feat/home-chat-shortcut)
+  - "Connections & chats" is now "Chats" and opens your most recent chat directly (connections.html?c=...). With no chats yet it still opens Connections so you can find people
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on

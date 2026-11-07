@@ -428,7 +428,13 @@ document.addEventListener('studyswap:blocked', (e) => { hidden.add(e.detail.uid)
 
 async function showChatCount() {
   try {
-    const n = (await loadConnections(me.uid)).filter((c) => c.status === 'accepted' && visible(c.members.find((m) => m !== me.uid))).length;
+    const ms = (ts) => (ts && ts.toMillis ? ts.toMillis() : 0);
+    const chats = (await loadConnections(me.uid))
+      .filter((c) => c.status === 'accepted' && visible(c.members.find((m) => m !== me.uid)))
+      .sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
+    const n = chats.length;
+    // Open your most recent chat directly. With no chats yet, it still goes to Connections to find people.
+    if (n) $('go-chat-link').href = 'connections.html?c=' + encodeURIComponent(chats[0].id);
     $('go-chat').textContent = n ? `Talk with ${plural(n, 'classmate', 'classmates')}` : 'No chats yet';
   } catch { /* keep the default text */ }
 }
