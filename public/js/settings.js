@@ -271,6 +271,20 @@
   });
   updatePreview();
 
+  // When sign-in finishes, js/auth-guard.js fills in your real name, email, school...
+  // (anything marked data-me) and sends "studyswap:me". Treat those as the starting values.
+  var typedInAccount = false;
+  panels.account.addEventListener('input', function (e) { if (e.isTrusted) typedInAccount = true; });
+  var onMe = function () {
+    if (typedInAccount && isDirty()) return; // don't overwrite something the person is typing
+    var start = readState(panels.account);
+    if (snapshot.account !== undefined) snapshot.account = start;
+    if (initial.account !== undefined) initial.account = start;
+    updatePreview();
+    updateBar();
+  };
+  document.addEventListener('studyswap:me', onMe);
+
   /* ---------- Notifications: master switch mutes the rest ---------- */
   var master = $('n-all');
   var groups = $('notify-groups');

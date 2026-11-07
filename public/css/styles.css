@@ -1409,7 +1409,8 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   }
   .sidebar::before, .wordmark, .sidebar-foot { display: none; }
   .nav { flex-direction: row; justify-content: space-around; width: 100%; max-width: 480px; gap: 0; }
-  .nav-link { flex-direction: column; gap: 2px; width: auto; flex: 1; min-height: 56px; border-radius: var(--r-md); font-size: 11px; }
+  .nav-link { flex-direction: column; gap: 2px; width: auto; flex: 1; min-width: 0; min-height: 56px; padding: 0 2px; border-radius: var(--r-md); font-size: 12px; letter-spacing: -0.01em; }
+  .nav-label { white-space: nowrap; }
   .nav-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
   .nav-pill { border-radius: var(--r-md); }
   .page { padding: var(--s-4) var(--s-4) calc(96px + env(safe-area-inset-bottom)); }
@@ -1455,6 +1456,11 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .sidebar { overflow-x: hidden; overflow-y: auto; gap: var(--s-5); }
   .sidebar .draft-note { display: none; }
   .draft-note--page { display: block; margin-top: var(--s-8); color: var(--ink-2); background: var(--surface); border-color: var(--line); }
+}
+
+/* Tiny phones (iPhone SE size): "Ask for help" becomes "Ask" in the bottom bar */
+@media (max-width: 359px) {
+  .nav-label-more { display: none; }
 }
 
 /* ---------- 10. Reduced motion ---------- */

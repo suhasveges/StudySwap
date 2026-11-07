@@ -33,7 +33,7 @@
         </a>
         <a class="nav-link" href="help.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-          <span class="nav-label">Ask for help</span>
+          <span class="nav-label">Ask<span class="nav-label-more"> for help</span></span>
         </a>
         <a class="nav-link" href="chat.html">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>
@@ -55,7 +55,7 @@
           <span class="avatar avatar--me" aria-hidden="true">AM</span>
           <div class="me-text">
             <p class="me-name">Alex M.</p>
-            <p class="me-sub">Grade 10</p>
+            <p class="me-sub" data-me="level">Grade 10</p>
           </div>
         </div>
       </div>
@@ -138,8 +138,8 @@
                   <h3 id="g-name">Display name</h3>
                   <div class="field">
                     <label class="field-label" for="a-name">Name classmates see</label>
-                    <input class="input" id="a-name" name="displayName" value="Alex M." maxlength="30" autocomplete="nickname" aria-describedby="a-name-hint a-name-err" required>
-                    <p class="field-hint" id="a-name-hint">First name and last initial, like “Alex M.”</p>
+                    <input class="input" id="a-name" name="displayName" value="Alex M." data-me="short" maxlength="30" autocomplete="nickname" aria-describedby="a-name-hint a-name-err" required>
+                    <p class="field-hint" id="a-name-hint">Your first name and last initial.</p>
                     <p class="field-error" id="a-name-err" role="alert"></p>
                   </div>
                 </section>
@@ -148,12 +148,11 @@
                   <h3 id="g-email">Email</h3>
                   <div class="set-row">
                     <div class="set-row-text">
-                      <p class="set-label">alex.m@student.example.org</p>
-                      <p class="set-hint">Only you see this. Verify it to finish setting up your account.</p>
+                      <p class="set-label" data-me="email">alex.m@student.example.org</p>
+                      <p class="set-hint">Only you see this. Classmates never do.</p>
                     </div>
-                    <span class="chip chip--due">Not verified</span>
+                    <span class="chip chip--ok">Verified</span>
                   </div>
-                  <div><button class="btn btn--secondary btn--sm" type="button" data-toast="This isn’t connected yet, so no email was sent.">Resend verification email</button></div>
                 </section>
 
                 <section class="set-sec" aria-labelledby="g-pass" data-keywords="password security login change reset">
@@ -194,12 +193,12 @@
                 <section class="set-sec" aria-labelledby="g-info" data-keywords="school grade age joined details">
                   <h3 id="g-info">Account details</h3>
                   <dl class="info-list">
-                    <div><dt>School</dt><dd>Sample High School (pilot)</dd></div>
-                    <div><dt>Grade</dt><dd>10</dd></div>
+                    <div><dt>School</dt><dd data-me="school">Sample High School</dd></div>
+                    <div><dt>Level</dt><dd data-me="level">High school</dd></div>
                     <div><dt>Age check</dt><dd>Confirmed 13 or older</dd></div>
-                    <div><dt>Joined</dt><dd>October 2026</dd></div>
+                    <div><dt>Joined</dt><dd data-me="joined">October 2026</dd></div>
                   </dl>
-                  <p class="field-hint">To change your school or grade, ask your teacher. StudySwap never asks for your phone number, address, or location.</p>
+                  <p class="field-hint">To change your school or level, contact the StudySwap team. StudySwap never asks for your phone number, address, or location.</p>
                 </section>
 
                 <section class="set-sec" aria-labelledby="g-out" data-keywords="sign out log out logout">
@@ -266,12 +265,12 @@
                     <h3 id="g-about">About you</h3>
                     <div class="field">
                       <label class="field-label" for="pr-headline">Headline</label>
-                      <input class="input" id="pr-headline" name="headline" maxlength="60" value="Graphing fan, working on quadratics" aria-describedby="pr-headline-hint">
+                      <input class="input" id="pr-headline" name="headline" maxlength="60" value="" placeholder="Like: Good at graphing, working on quadratics" aria-describedby="pr-headline-hint">
                       <p class="field-hint" id="pr-headline-hint">One line under your name. Up to 60 characters.</p>
                     </div>
                     <div class="field">
                       <label class="field-label" for="pr-bio">Bio</label>
-                      <textarea class="textarea" id="pr-bio" name="bio" maxlength="160" rows="3" aria-describedby="pr-bio-hint pr-bio-count">Sophomore. Good at graphing, still figuring out quadratics. Free most days after 4.</textarea>
+                      <textarea class="textarea" id="pr-bio" name="bio" maxlength="160" rows="3" aria-describedby="pr-bio-hint pr-bio-count" placeholder="What are you good at? When are you free to study?"></textarea>
                       <div class="field-foot">
                         <p class="field-hint" id="pr-bio-hint">Keep it about school. No phone numbers or social handles.</p>
                         <p class="field-hint counter" id="pr-bio-count" aria-live="polite"></p>
@@ -332,7 +331,7 @@
                       <span class="pv-avatar av-blue" id="pv-initials" aria-hidden="true">AM</span>
                       <h3 class="pv-name" id="pv-name">Alex M.</h3>
                       <p class="pv-headline" id="pv-headline"></p>
-                      <p class="pv-meta" id="pv-meta">Grade 10, Sample High School</p>
+                      <p class="pv-meta" id="pv-meta" data-me="levelSchool">High school, Sample High School</p>
                       <p class="pv-bio" id="pv-bio"></p>
                       <div class="pv-section" id="pv-courses-wrap"><p class="pv-sub">Courses</p><div class="chips" id="pv-courses"></div></div>
                       <div class="pv-section"><p class="pv-sub">Can help with</p><ul class="bubbles" id="pv-skills"></ul></div>

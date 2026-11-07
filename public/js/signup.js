@@ -585,7 +585,15 @@ function showVerify(user) {
 $('verify-continue').addEventListener('click', async () => {
   const user = auth.currentUser;
   if (!user) { showView('choose'); return; }
-  await user.reload();
+  try {
+    await user.reload();
+  } catch (err) {
+    console.error(err);
+    $('verify-note').textContent = err.code === 'auth/network-request-failed'
+      ? 'No internet connection. Check it and press Continue again.'
+      : 'We couldn’t check your email just now. Please press Continue again.';
+    return;
+  }
   if (auth.currentUser.emailVerified) await routeSignedIn(auth.currentUser);
   else $('verify-note').textContent = 'Your email isn’t verified yet. Open the link we sent you, then press Continue again.';
 });
