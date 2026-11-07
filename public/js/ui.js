@@ -384,4 +384,132 @@
       });
     }
   }
+
+  /* ---------- 8. Learning hours chart + Time by subject donut ----------
+     Drawing only. js/home.js adds up your real study sessions and calls
+     window.StudySwapStudy.show({ week: view, month: view }), where a view is
+     { caption, max, ticks: [..], today: index or -1, items: [[label, helping hrs, learning hrs]],
+       subjects: [{ name, hours }] }. The Week/Month toggle switches both. */
+  var chart = document.getElementById('hours-chart');
+  if (chart) {
+    var studyData = null, studyKey = 'week';
+    var yIn = chart.querySelector('.chart-y-in');
+    var grid = chart.querySelector('.chart-grid');
+    var bars = chart.querySelector('.bars');
+    var tip = chart.querySelector('.chart-tip');
+    var plot = chart.querySelector('.chart-plot');
+    var totalEl = document.getElementById('hours-total');
+    var captionEl = document.getElementById('hours-caption');
+    var empty = document.createElement('p');
+    empty.className = 'chart-empty';
+    empty.hidden = true;
+    plot.appendChild(empty);
+    var hm = function (h) { var m = Math.round(h * 60); return m < 60 ? m + ' min' : hrs(h); };
+
+    var renderChart = function () {
+      var d = studyData[studyKey];
+      var total = 0;
+      yIn.innerHTML = d.ticks.map(function (t) { return '<span style="bottom:' + (t / d.max * 100) + '%">' + fmt(t) + '</span>'; }).join('');
+      grid.innerHTML = d.ticks.map(function (t) { return '<span style="bottom:' + (t / d.max * 100) + '%"></span>'; }).join('');
+      bars.innerHTML = d.items.map(function (it, i) {
+        var sum = it[1] + it[2];
+        total += sum;
+        var label = it[0] + ': ' + hm(sum) + ', ' + hm(it[1]) + ' helping, ' + hm(it[2]) + ' getting help';
+        return '<div class="bar-col' + (i === d.today ? ' is-today' : '') + '" role="listitem">' +
+          '<div class="bar' + (sum ? '' : ' is-zero') + '" tabindex="0" role="img" aria-label="' + label + '"' +
+          ' data-pct="' + (sum / d.max * 100) + '" data-i="' + i + '">' +
+          (it[1] ? '<span class="bar-seg" style="--v:' + it[1] + '"></span>' : '') +
+          (it[2] ? '<span class="bar-seg bar-seg--got" style="--v:' + it[2] + '"></span>' : '') +
+          '</div><span class="bar-x" aria-hidden="true">' + it[0] + '</span></div>';
+      }).join('');
+      totalEl.textContent = fmt(total);
+      captionEl.textContent = d.caption;
+      empty.hidden = total > 0;
+      empty.textContent = studyKey === 'week' ? 'No study time this week yet. Press Start studying to track a session.' : 'No study time in the last 4 weeks yet.';
+      var grow = function () {
+        bars.querySelectorAll('.bar').forEach(function (b) { b.style.setProperty('--h', b.getAttribute('data-pct') + '%'); });
+      };
+      if (reduceMotion.matches) grow();
+      else requestAnimationFrame(function () { requestAnimationFrame(grow); });
+    };
+
+    var showTip = function (bar) {
+      var it = studyData[studyKey].items[+bar.getAttribute('data-i')];
+      tip.innerHTML = '<strong>' + it[0] + ': ' + hm(it[1] + it[2]) + '</strong><span>' + hm(it[1]) + ' helping, ' + hm(it[2]) + ' getting help</span>';
+      var col = bar.parentNode;
+      var pct = parseFloat(bar.getAttribute('data-pct')) / 100;
+      var x = bars.offsetLeft + col.offsetLeft + col.offsetWidth / 2;
+      var y = bars.offsetTop + bars.offsetHeight * (1 - pct);
+      var half = tip.offsetWidth / 2;
+      var maxX = plot.offsetWidth - half;
+      tip.style.left = Math.max(half, Math.min(x, maxX)) + 'px';
+      tip.style.top = y + 'px';
+      tip.classList.add('is-on');
+    };
+    var hideTip = function () { tip.classList.remove('is-on'); };
+    bars.addEventListener('pointerover', function (e) {
+      var col = e.target.closest('.bar-col');
+      if (col) showTip(col.querySelector('.bar'));
+    });
+    bars.addEventListener('pointerleave', hideTip);
+    bars.addEventListener('focusin', function (e) { if (e.target.classList.contains('bar')) showTip(e.target); });
+    bars.addEventListener('focusout', hideTip);
+
+    // Donut
+    var segsEl = document.getElementById('donut-segs');
+    var donut = document.getElementById('donut');
+    var legend = document.getElementById('donut-legend');
+    var num = document.getElementById('donut-num');
+    var lab = document.getElementById('donut-label');
+    var note = document.getElementById('donut-note');
+    var donutTotal = 0;
+    var resetDonut = function () {
+      donut.classList.remove('is-hovering');
+      segsEl.querySelectorAll('.donut-seg').forEach(function (x) { x.classList.remove('is-active'); });
+      legend.querySelectorAll('li').forEach(function (li) { li.classList.remove('is-active'); });
+      num.textContent = fmt(donutTotal);
+      lab.textContent = donutTotal === 1 ? 'hour total' : 'hours total';
+    };
+    var activate = function (i) {
+      var li = legend.querySelector('li[data-i="' + i + '"]');
+      if (!li) return;
+      donut.classList.add('is-hovering');
+      segsEl.querySelectorAll('.donut-seg').forEach(function (x) { x.classList.toggle('is-active', x.getAttribute('data-i') === String(i)); });
+      legend.querySelectorAll('li').forEach(function (x) { x.classList.toggle('is-active', x === li); });
+      num.textContent = li.getAttribute('data-hours');
+      lab.textContent = li.getAttribute('data-name');
+    };
+    var renderDonut = function () {
+      var list = studyData[studyKey].subjects;
+      donutTotal = list.reduce(function (a, x) { return a + x.hours; }, 0);
+      note.textContent = studyKey === 'week' ? 'This week' : 'Last 4 weeks';
+      var at = 0;
+      segsEl.innerHTML = donutTotal ? list.map(function (x, i) {
+        var len = x.hours / donutTotal * 100;
+        var gap = list.length > 1 ? 1 : 0;
+        var seg = '<circle class="donut-seg" data-i="' + i + '" data-c="' + x.c + '" cx="60" cy="60" r="46" pathLength="100"' +
+          ' stroke-dasharray="' + Math.max(len - gap, 0.5) + ' ' + (100 - Math.max(len - gap, 0.5)) + '" stroke-dashoffset="' + (-at) + '"/>';
+        at += len;
+        return seg;
+      }).join('') : '';
+      legend.innerHTML = donutTotal ? list.map(function (x, i) {
+        return '<li data-i="' + i + '" data-hours="' + fmt(x.hours) + '" data-name="' + esc2(x.name) + '" tabindex="0">' +
+          '<span class="swatch" data-c="' + x.c + '" aria-hidden="true"></span><span class="grow">' + esc2(x.name) + '</span>' +
+          '<span class="val">' + hm(x.hours) + '</span></li>';
+      }).join('') : '<li class="donut-empty">Your subjects show up here after your first study session.</li>';
+      resetDonut();
+    };
+    var esc2 = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    segsEl.addEventListener('pointerover', function (e) { var x = e.target.closest('.donut-seg'); if (x) activate(x.getAttribute('data-i')); });
+    segsEl.addEventListener('pointerleave', resetDonut);
+    legend.addEventListener('pointerover', function (e) { var li = e.target.closest('li[data-i]'); if (li) activate(li.getAttribute('data-i')); });
+    legend.addEventListener('pointerleave', resetDonut);
+    legend.addEventListener('focusin', function (e) { var li = e.target.closest('li[data-i]'); if (li) activate(li.getAttribute('data-i')); });
+    legend.addEventListener('focusout', resetDonut);
+
+    window.StudySwapStudy = {
+      show: function (data) { studyData = data; hideTip(); renderChart(); renderDonut(); }
+    };
+    segHandlers.hours = function (key) { studyKey = key; if (studyData) { hideTip(); renderChart(); renderDonut(); } };
+  }
 })();

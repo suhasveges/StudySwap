@@ -8,6 +8,7 @@ import { auth } from './firebase.js';
 import { DEFAULTS, loadMine, saveProfile, saveSettings, saveName, deleteMyData } from './profile-data.js';
 import { deleteMyRequests } from './requests.js';
 import { deleteMySocial } from './social.js';
+import { deleteMySessions } from './sessions.js';
 
 const S = window.StudySwapSettings;
 let me = null;
@@ -98,6 +99,7 @@ S.hooks.deleteAccount = async (password) => {
   try {
     await deleteMySocial(me.uid);
     await deleteMyRequests(me.uid, me.school);
+    await deleteMySessions(me.uid);
     await deleteMyData(me.uid);
     await deleteUser(auth.currentUser);
   } catch (err) {

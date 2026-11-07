@@ -177,6 +177,85 @@
             </div>
             <ul class="mine" id="mine-list" aria-live="polite"><li class="empty-note">Loading…</li></ul>
           </section>
+
+          <!-- Row 4: study time (real, from your study timer) -->
+          <section class="card chart-card col-8 home-study reveal" style="--i:6" aria-labelledby="hours-title">
+            <div class="card-head">
+              <h2 class="card-title" id="hours-title">Learning hours</h2>
+              <div class="seg" role="group" aria-label="Time range" data-seg="hours">
+                <button class="seg-btn" type="button" data-silent aria-pressed="true" data-value="week">Week</button>
+                <button class="seg-btn" type="button" data-silent aria-pressed="false" data-value="month">Month</button>
+              </div>
+            </div>
+
+            <div class="timer" id="timer">
+              <div class="timer-idle" id="timer-idle">
+                <button class="btn btn--primary btn--sm" type="button" id="timer-open" data-silent>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+                  Start studying
+                </button>
+                <p class="timer-note">Press start when you study. Only you can see your study time.</p>
+              </div>
+              <form class="timer-form" id="timer-form" hidden>
+                <label class="timer-field">
+                  <span class="field-label">What are you studying?</span>
+                  <input class="timer-input" id="timer-topic" list="timer-topics" maxlength="60" autocomplete="off" required placeholder="e.g. Algebra">
+                </label>
+                <datalist id="timer-topics"></datalist>
+                <fieldset class="timer-kind">
+                  <legend class="field-label">How?</legend>
+                  <label><input type="radio" name="kind" value="learning" checked><span>Getting help</span></label>
+                  <label><input type="radio" name="kind" value="helping"><span>Helping someone</span></label>
+                </fieldset>
+                <div class="timer-actions">
+                  <button class="btn btn--primary btn--sm" type="submit" data-silent>Start</button>
+                  <button class="btn btn--ghost" type="button" id="timer-cancel" data-silent>Cancel</button>
+                </div>
+              </form>
+              <div class="timer-run" id="timer-run" hidden>
+                <span class="timer-dot" aria-hidden="true"></span>
+                <span class="timer-text"><strong id="timer-now"></strong><span id="timer-kind"></span></span>
+                <span class="timer-clock" id="timer-clock" role="timer" aria-label="Time studied">0:00</span>
+                <button class="btn btn--primary btn--sm" type="button" id="timer-stop" data-silent>Stop</button>
+              </div>
+            </div>
+
+            <div class="chart-summary">
+              <div>
+                <p class="chart-total"><span id="hours-total">0</span><small>hrs</small></p>
+                <p class="chart-caption" id="hours-caption">This week, Monday to Sunday</p>
+              </div>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch" aria-hidden="true"></span>Helping others</span>
+                <span class="legend-item"><span class="swatch swatch--light" aria-hidden="true"></span>Getting help</span>
+              </div>
+            </div>
+            <div class="chart" id="hours-chart">
+              <div class="chart-y" aria-hidden="true"><div class="chart-y-in"></div></div>
+              <div class="chart-plot">
+                <div class="chart-grid" aria-hidden="true"></div>
+                <div class="bars" role="list" aria-label="Hours per day"></div>
+                <div class="chart-tip" aria-hidden="true"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card col-4 home-study reveal" style="--i:7" aria-labelledby="donut-title">
+            <div class="card-head">
+              <h2 class="card-title" id="donut-title">Time by subject</h2>
+              <p class="card-note" id="donut-note">This week</p>
+            </div>
+            <div class="donut-wrap">
+              <div class="donut" id="donut">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="46" fill="none" stroke="var(--bg)" stroke-width="16"/>
+                  <g id="donut-segs"></g>
+                </svg>
+                <p class="donut-center"><strong id="donut-num">0</strong><span id="donut-label">hours total</span></p>
+              </div>
+              <ul class="donut-legend" id="donut-legend"></ul>
+            </div>
+          </section>
         </div>
 
         <p class="draft-note draft-note--page">Be kind, and report anything that feels wrong.</p>

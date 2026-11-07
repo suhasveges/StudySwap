@@ -296,6 +296,39 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // ---------- Study timer + study sessions (Home: Learning hours, Time by subject) ----------
+    // Private: only you can see or change your own. A session can only be saved from your
+    // running timer (same topic, type and start time), it ends "now" (server clock), and it
+    // can't claim more minutes than really passed (max 180). Sessions can't be edited.
+    function validTimer(d) {
+      return d.keys().hasOnly(['topic', 'kind', 'startedAt']) && d.keys().hasAll(['topic', 'kind', 'startedAt'])
+        && d.topic is string && d.topic.size() >= 1 && d.topic.size() <= 60
+        && d.kind in ['learning', 'helping']
+        && d.startedAt == request.time;
+    }
+    function timerOf(uid) { return get(/databases/$(database)/documents/timers/$(uid)).data; }
+    function sessionFromTimer(d, t) {
+      return d.topic == t.topic && d.kind == t.kind && d.startedAt == t.startedAt
+        && d.minutes * 60 <= (request.time - t.startedAt).seconds() + 60;
+    }
+    match /timers/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && hasAccount() && validTimer(request.resource.data);
+    }
+    match /sessions/{id} {
+      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if hasAccount()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'topic', 'kind', 'startedAt', 'endedAt', 'minutes'])
+        && request.resource.data.keys().hasAll(['uid', 'topic', 'kind', 'startedAt', 'endedAt', 'minutes'])
+        && request.resource.data.endedAt == request.time
+        && request.resource.data.minutes is int
+        && request.resource.data.minutes >= 1 && request.resource.data.minutes <= 180
+        && exists(/databases/$(database)/documents/timers/$(request.auth.uid))
+        && sessionFromTimer(request.resource.data, timerOf(request.auth.uid));
+      allow update: if false;
+    }
+
     // Default: deny everything not listed above.
     match /{document=**} {
       allow read, write: if false;

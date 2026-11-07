@@ -7,6 +7,8 @@
 //      I'm learning: topics you want help with + topics you asked about.
 //         Solved = done, asked and waiting = in progress, not asked yet = up next.
 //      I can teach: your "can help with" topics, and who's asking about each right now.
+//   "Learning hours" + "Time by subject": your real study time from the study timer
+//      (js/sessions.js). Charts are drawn by js/ui.js.
 import { loadMine } from './profile-data.js';
 import {
   loadSchoolRequests, loadSchoolProfiles, setRequestStatus, findHelpers, matchReason,
@@ -14,10 +16,11 @@ import {
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections } from './social.js';
 import { openReport } from './safety-ui.js';
+import { watchTimer, startTimer, stopTimer, deleteSession, loadSessions, MAX_MINUTES, KINDS } from './sessions.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
+const toast = (m, k, opts) => (window.StudySwapToast || (() => {}))(m, k, opts);
 const SHOW = 6;   // requests shown before "Show all"
 let me = null, profile = null, requests = [], classmates = [], hidden = new Set(), showAll = false;
 const visible = (uid) => !hidden.has(uid);
@@ -216,6 +219,159 @@ function renderRoadmap() {
 
 function renderAll() { renderRequests(); renderMine(); renderRoadmap(); }
 
+// ---------- Study time: timer, Learning hours, Time by subject ----------
+let sessions = [], timer = null, tick = 0;
+const DAY = 86400000;
+const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const mondayOf = (t) => { const d = new Date(startOfDay(t)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+const shortDate = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const round1 = (h) => Math.round(h * 10) / 10;
+
+// A tidy y-axis: about 2 to 4 gridlines, at least 1 hour tall.
+function axis(maxHours) {
+  const m = Math.max(maxHours, 1);
+  const step = [0.5, 1, 2, 5, 10, 20, 50].find((x) => Math.ceil(m / x) <= 4) || 100;
+  const max = Math.ceil(m / step) * step;
+  const ticks = [];
+  for (let t = 0; t <= max + 1e-9; t += step) ticks.push(Math.round(t * 10) / 10);
+  return { max, ticks };
+}
+
+function subjectsIn(list) {
+  const by = new Map();
+  for (const x of list) {
+    const k = key(x.topic);
+    const had = by.get(k) || { name: x.topic, hours: 0 };
+    had.hours += x.minutes / 60;
+    by.set(k, had);
+  }
+  const all = [...by.values()].sort((a, b) => b.hours - a.hours);
+  const top = all.slice(0, 4).map((x, i) => ({ ...x, c: i }));
+  const rest = all.slice(4).reduce((a, x) => a + x.hours, 0);
+  if (rest) top.push({ name: 'Other', hours: rest, c: 4 });
+  return top.map((x) => ({ ...x, hours: round1(x.hours) }));
+}
+
+function view(from, buckets, labelOf, size, caption, today) {
+  const items = [];
+  const inRange = sessions.filter((x) => x.startMs >= from && x.startMs < from + buckets * size);
+  for (let i = 0; i < buckets; i++) {
+    const a = from + i * size, b = a + size;
+    const these = inRange.filter((x) => x.startMs >= a && x.startMs < b);
+    const sum = (kind) => round1(these.filter((x) => x.kind === kind).reduce((n, x) => n + x.minutes, 0) / 60);
+    items.push([labelOf(a, i), sum('helping'), sum('learning')]);
+  }
+  return { caption, today, items, subjects: subjectsIn(inRange), ...axis(Math.max(...items.map((it) => it[1] + it[2]))) };
+}
+
+function renderStudy() {
+  if (!window.StudySwapStudy) return;
+  const now = Date.now();
+  const week = mondayOf(now);
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  window.StudySwapStudy.show({
+    week: view(week, 7, (a, i) => days[i], DAY, 'This week, Monday to Sunday', (new Date(now).getDay() + 6) % 7),
+    month: view(week - 21 * DAY, 4, (a) => shortDate(a), 7 * DAY, 'Last 4 weeks, by week', 3)
+  });
+}
+
+const clock = (ms) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+};
+
+function renderTimer() {
+  const running = !!timer;
+  $('timer-run').hidden = !running;
+  $('timer-idle').hidden = running || !$('timer-form').hidden;
+  if (running) $('timer-form').hidden = true;
+  clearInterval(tick);
+  if (!running) return;
+  $('timer-now').textContent = timer.topic;
+  $('timer-kind').textContent = KINDS[timer.kind] || '';
+  const draw = () => {
+    const ms = Date.now() - timer.startMs;
+    $('timer-clock').textContent = clock(Math.min(ms, MAX_MINUTES * 60000));
+    if (ms >= MAX_MINUTES * 60000) stop(true);
+  };
+  draw();
+  tick = setInterval(draw, 1000);
+}
+
+function fillTopics() {
+  const seen = new Set();
+  const list = [...(profile.wants || []), ...requests.filter((r) => r.uid === me.uid && r.status === 'open').map((r) => r.topic), ...profile.skills,
+    ...sessions.slice(0, 20).map((x) => x.topic)]
+    .filter((t) => { const k = key(t); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+  $('timer-topics').innerHTML = list.map((t) => `<option value="${esc(t)}"></option>`).join('');
+}
+
+let stopping = false;
+async function stop(auto) {
+  if (!timer || stopping) return;
+  stopping = true;
+  const was = timer;
+  try {
+    const saved = await stopTimer(me.uid, was);
+    if (!saved) { toast('That was under a minute, so it wasn’t saved.', 'info'); return; }
+    sessions.unshift(saved);
+    renderStudy();
+    const msg = auto ? `Your timer hit ${MAX_MINUTES / 60} hours, so we stopped it and saved ${MAX_MINUTES / 60} hours of ${saved.topic}.`
+      : `Saved ${saved.minutes < 60 ? saved.minutes + ' min' : round1(saved.minutes / 60) + ' hrs'} of ${saved.topic}.`;
+    toast(msg, 'success', {
+      action: 'Undo',
+      onAction: async () => {
+        try { await deleteSession(saved.id); sessions = sessions.filter((x) => x.id !== saved.id); renderStudy(); toast('Removed that session.', 'info'); }
+        catch (err) { console.error(err); toast('Couldn’t remove it. Check your connection and try again.', 'error'); }
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    toast('Couldn’t save your study time. Check your connection and press Stop again.', 'error');
+  } finally { stopping = false; }
+}
+
+$('timer-open').addEventListener('click', () => {
+  fillTopics();
+  $('timer-idle').hidden = true;
+  $('timer-form').hidden = false;
+  $('timer-topic').focus();
+});
+$('timer-cancel').addEventListener('click', () => {
+  $('timer-form').hidden = true;
+  $('timer-idle').hidden = false;
+  $('timer-open').focus();
+});
+$('timer-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const topic = $('timer-topic').value.trim();
+  const kind = e.target.elements.kind.value;
+  if (!topic) { $('timer-topic').focus(); return; }
+  const btn = e.target.querySelector('[type="submit"]');
+  btn.disabled = true;
+  try {
+    await startTimer(me.uid, topic, kind);
+    $('timer-topic').value = '';
+    $('timer-form').hidden = true;
+    toast(`Timer started for ${topic}. Press Stop when you’re done.`, 'success');
+  } catch (err) {
+    console.error(err);
+    toast('Couldn’t start the timer. Check your connection and try again.', 'error');
+  } finally { btn.disabled = false; }
+});
+$('timer-stop').addEventListener('click', () => stop(false));
+
+async function startStudy() {
+  watchTimer(me.uid, (t) => { timer = t; renderTimer(); }, (err) => {
+    console.error('Timer unavailable', err);
+    $('timer').innerHTML = '<p class="timer-note">The study timer isn’t available right now. Reload to try again.</p>';
+  });
+  try { sessions = await loadSessions(me.uid); }
+  catch (err) { console.error('Could not load study sessions', err); sessions = []; }
+  renderStudy();
+}
+
 async function refreshRequests() {
   requests = await loadSchoolRequests(me.school);
   renderAll();
@@ -292,6 +448,7 @@ async function start(detail) {
     hidden = blocks.hidden;
     renderAll();
     showChatCount();
+    startStudy();
   } catch (err) {
     console.error('Could not load Home', err);
     $('home-requests').innerHTML = '<p class="empty-note">Couldn’t load this. Check your connection and reload.</p>';
