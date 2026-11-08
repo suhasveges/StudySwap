@@ -1,10 +1,10 @@
 // Post a swap page: what you need help with + what you can help with in return,
 // a live preview, mutual swaps (classmates who fit both ways), and posting the swap.
-import { loadMine } from './profile-data.js';
+import { loadMine, saveProfile } from './profile-data.js';
 import {
   MAX_OPEN, MAX_OFFERS, postRequest, loadSchoolRequests, loadSchoolProfiles, loadSchoolWants,
   findSwaps, swapReason, uniqueTopics, initialsOf, shortName, LEVELS,
-  TOPIC_LEVELS, paired, defaultLevel, levelOk, levelLabel, levelTag
+  TOPIC_LEVELS, paired, defaultLevel, levelOk, levelLabel, levelTag, levelsOf
 } from './requests.js';
 import { requestConnection, loadBlocks } from './social.js';
 
@@ -73,6 +73,7 @@ function addOffer() {
   offerInput.value = '';
   setErr('offers-err', '');
   renderOffers();
+  saveLevelsToProfile();
   if (!offerInput.disabled) offerInput.focus();
 }
 $('offer-add-btn').addEventListener('click', addOffer);
@@ -84,9 +85,36 @@ $('offers-list').addEventListener('change', (e) => {
   offers[Number(sel.dataset.i)].lv = sel.value;
   preview();
   showMatches();
+  saveLevelsToProfile();
 });
 let levelTouched = false;   // don't reset a level the person already picked
-askLevel.addEventListener('change', () => { levelTouched = true; preview(); showMatches(); });
+askLevel.addEventListener('change', () => { levelTouched = true; preview(); showMatches(); saveLevelsToProfile(); });
+
+// ---------- Keep my profile's topic levels in step with this page ----------
+// If a topic here is also on my profile ("I can help with" or "I need help with")
+// and I pick a different level for it, save that level to my profile too.
+// Topics that aren't on my profile are only used for this post.
+let saving = Promise.resolve();
+function saveLevelsToProfile() {
+  if (!me || !profile) return saving;
+  const skills = paired(profile.skills, profile.skillLevels);
+  const wants = paired(profile.wants, profile.wantLevels);
+  let changed = false;
+  const update = (list, t, lv) => {
+    const hit = list.find((x) => x.t.toLowerCase() === t.toLowerCase());
+    if (hit && levelOk(lv) && hit.lv !== lv) { hit.lv = lv; changed = true; }
+  };
+  offers.forEach((o) => update(skills, o.t, o.lv));
+  const need = topic.value.trim().replace(/\s+/g, ' ');
+  if (need) update(wants, need, askLevel.value);
+  if (!changed) return saving;
+  const next = { ...profile, skillLevels: levelsOf(skills), wantLevels: levelsOf(wants) };
+  profile = next;
+  saving = saving.then(() => saveProfile(me, next))
+    .then(() => toast('Level saved to your profile.', 'success'))
+    .catch((err) => { console.error(err); toast('Couldn’t save the level to your profile. Check your internet connection.', 'error'); });
+  return saving;
+}
 $('offers-list').addEventListener('click', (e) => {
   const x = e.target.closest('.chip-x');
   if (!x) return;
@@ -140,6 +168,7 @@ form.addEventListener('submit', async (e) => {
   btn.disabled = true;
   btn.textContent = 'Posting…';
   try {
+    await saveLevelsToProfile();   // e.g. levels picked before the topic matched one on my profile
     const mine = (await loadSchoolRequests(me.school)).filter((r) => r.uid === me.uid && r.status === 'open');
     if (mine.length >= MAX_OPEN) {
       setErr('ask-form-err', `You already have ${MAX_OPEN} open swap posts. Mark one as done or close it on Home first.`);
