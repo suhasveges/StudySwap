@@ -327,6 +327,13 @@ Update this at the end of every work session, then commit it.
   - Connections > Upcoming calls: folds away with the arrow (remembered), the count turns blue when an invite needs your answer, and new Free times + Calendar buttons (the calendar opens the full week view). With a chat open they become icons, so the header doesn't wrap
   - Tested in a browser with a fake database (desktop, maximized, phone width, light + dark). Still needs a test with two real accounts
 
+- Simple scheduler (2026-11-07, branch feat/simple-scheduler). Replaces most of the one above: owner found it too cluttered
+  - "Schedule a call" is now: a small month calendar (next 2 weeks) + an alarm-style time picker (type the time, or ▲ ▼ / arrow keys, hold to repeat, AM/PM) + length + topic. Send, and the other person accepts or declines
+  - Checks the time before you can send: 7:00 AM to 10:30 PM, at least 10 minutes away, within 2 weeks, and not overlapping another call. The reason shows next to the Send button
+  - Removed: suggested times, "Who's free" bars, the both-free filter, the "ask them to add free times" button, and the free-times comparison (also the "usually free/busy" line in the Home calendar's classmate picker)
+  - Kept: maximize / minimize. "My free times" is now its own small window (still in the spec, still shades the calendar)
+  - Not browser-tested (Playwright turned off). Needs a click-through by hand
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
