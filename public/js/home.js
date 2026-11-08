@@ -14,7 +14,7 @@ import {
   loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, setRequestStatus, findSwaps, swapReason, fits,
   initialsOf, shortName, timeAgo, LEVELS, sidesOf, paired, levelOk, levelGap, levelLabel, levelTag
 } from './requests.js';
-import { requestConnection, loadBlocks, loadConnections } from './social.js';
+import { requestConnection, loadBlocks } from './social.js';
 import { openReport } from './safety-ui.js';
 import { openTopics } from './topics-ui.js';
 import { watchTimer, startTimer, stopTimer, deleteSession, loadSessions, MAX_MINUTES, KINDS } from './sessions.js';
@@ -429,19 +429,6 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('studyswap:blocked', (e) => { hidden.add(e.detail.uid); if (me && profile) renderAll(); });
 
-async function showChatCount() {
-  try {
-    const ms = (ts) => (ts && ts.toMillis ? ts.toMillis() : 0);
-    const chats = (await loadConnections(me.uid))
-      .filter((c) => c.status === 'accepted' && visible(c.members.find((m) => m !== me.uid)))
-      .sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
-    const n = chats.length;
-    // Open your most recent chat directly. With no chats yet, it still goes to Connections to find people.
-    if (n) $('go-chat-link').href = 'connections.html?c=' + encodeURIComponent(chats[0].id);
-    $('go-chat').textContent = n ? `Talk with ${plural(n, 'classmate', 'classmates')}` : 'No chats yet';
-  } catch { /* keep the default text */ }
-}
-
 async function start(detail) {
   me = detail;
   try {
@@ -456,7 +443,6 @@ async function start(detail) {
     hidden = blocks.hidden;
     renderAll();
     if (location.hash === '#topics') { history.replaceState(null, '', location.pathname); showTopics(); }
-    showChatCount();
     startStudy();
   } catch (err) {
     console.error('Could not load Home', err);
@@ -469,5 +455,5 @@ async function start(detail) {
 if (window.StudySwapMe) start(window.StudySwapMe);
 else document.addEventListener('studyswap:me', (e) => start(e.detail), { once: true });
 
-// "Calendar" in Where do you want to go?: this week + your next call (js/calendar-ui.js)
+// The "Calendar" card: this week + your next call (js/calendar-ui.js)
 mountCalendarPreview($('go-cal'));

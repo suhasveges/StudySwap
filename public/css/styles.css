@@ -729,7 +729,7 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
 .fact { padding: var(--s-3); border-radius: var(--r-md); background: var(--bg); font-size: var(--text-sm); color: var(--ink-2); }
 .fact strong { display: block; font-family: var(--font-display); font-size: var(--text-lg); color: var(--ink); }
 
-/* "Where do you want to go?": three big, plain links */
+/* Home "Calendar" card: the calendar preview button */
 .go-list { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-4); }
 .go {
   display: flex; align-items: center; gap: var(--s-4);
@@ -774,7 +774,7 @@ button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: l
   .home-study { order: 2; }
   .home-grid > .home-study { grid-column: span 12; }
 }
-/* "Where do you want to go?" stays one tidy list at every size
+/* The Home "Calendar" card stays one tidy list at every size
    (three side-by-side columns squeezed the text to one word per line on tablets) */
 
 /* Helpers */
@@ -1937,6 +1937,13 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
 .sc-day.is-today::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--blue-600); }
 .sc-day[aria-pressed="true"] { background: var(--blue-600); color: #fff; }
 .sc-day[aria-pressed="true"].is-today::after { background: #fff; }
+/* a day that already has a call: ring around it (white inner ring when it's the picked day) */
+.sc-day.has-call { box-shadow: inset 0 0 0 2px var(--blue-600); }
+.sc-day.has-call[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--blue-600); }
+.sc-taken { margin-top: var(--s-3); }
+.sc-taken .sc-label { margin-bottom: var(--s-2); }
+.sc-taken-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); color: var(--ink-2); }
+.sc-taken-list strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* The time, like setting an alarm */
 .alarm { display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-lg); background: var(--bg); }
