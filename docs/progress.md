@@ -267,6 +267,11 @@ Update this at the end of every work session, then commit it.
   - Privacy Policy, Terms (one new line, version NOT bumped), Settings FAQ, welcome tour, spec, CLAUDE.md and project overview updated
   - Tested in headless Chromium as two students in two tabs, with real WebRTC (fake microphone, fake screen) and a stand-in Firebase: 75/75 (ring on Home, accept, both hear audio, mute, share + viewer + one-sharer rule, report, hang up, chat note, rating, decline, cancel, missed after 30 s, block during a call, phone 390 px and 1024 px, light and dark, no sideways scroll, no errors)
   - Still needs a real test: two people on two devices on the live site (after deploying hosting + rules)
+- 2026-11-07: Simpler chat header (branch feat/chat-menu, built on feat/calls)
+  - Removed "Hide list" (the chat always sits next to the list on bigger screens; phones still go full screen) and the "Profile" link (their photo or name opens the profile)
+  - The X is now a "⋯" button. Its menu holds Block, Report and Close chat (Close chat hidden on phones, which use Back). Esc closes the menu; arrow keys move through it
+  - Header is now: photo, name, call button, ⋯ (one row on phones too)
+  - Tested with the call test suite + new menu checks: 89/89
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on

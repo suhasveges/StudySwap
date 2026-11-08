@@ -1584,11 +1584,10 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .cx.is-chatting { grid-template-columns: minmax(0, 1fr); }
   .cx-chat { height: calc(100dvh - 128px - env(safe-area-inset-bottom)); min-height: 360px; top: 0; }
   body.cx-chatting .topbar, body.cx-chatting .draft-note--page { display: none; }
-  .cx-chat #cx-close { display: none; }
+  .cx-chat .cx-close-item { display: none; }   /* phones use the Back arrow */
   .thread-head .cx-back { display: inline-grid; }
-  .cx-toggle { display: none; }
-  .cx-chat .thread-head { padding: var(--s-3) var(--s-4); }
-  .cx-chat .cx-tools .report { padding: 6px 2px; }
+  .cx-chat .thread-head { padding: var(--s-3) var(--s-4); flex-wrap: nowrap; }
+  .cx-chat .thread-head .person { min-width: 0; }
   .cx-jump { bottom: 110px; }
   .nav-badge { position: absolute; top: 4px; left: calc(50% + 4px); margin: 0; min-width: 18px; height: 18px; padding: 0 5px; }
 }
@@ -1820,3 +1819,7 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
 }
 .rm .call[data-state="incoming"] .call-av { animation: none; }
 .rm .star svg, .rm .call-btn { transition: none; }
+
+/* Chat header "⋯" menu opens downward (the shared .menu opens upward) */
+.menu--down { top: calc(100% + 6px); bottom: auto; }
+.cx-tools { flex-wrap: nowrap; }

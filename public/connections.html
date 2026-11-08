@@ -76,7 +76,7 @@
         </header>
 
         <!-- Two panes: the list (tabs + people) and the chat. Without a chat open, the list fills the page.
-             With a chat open: list on the left, chat on the right ("Hide list" gives the chat the whole width).
+             With a chat open: list on the left, chat on the right (Report / Block / Close in its "⋯" menu).
              On phones the chat opens full screen with a Back button. Run by js/connections.js. -->
         <div class="cx" id="cx">
           <section class="card cx-list reveal" style="--i:1" aria-label="Your connections">
@@ -122,11 +122,15 @@
               </div>
               <div class="cx-tools">
                 <button class="icon-btn cx-call" type="button" data-silent id="thread-call" aria-label="Audio call" title="Audio call" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
-                <button class="btn btn--ghost cx-toggle" type="button" data-silent id="cx-toggle" aria-pressed="false" aria-controls="cx">Hide list</button>
-                <a class="report" id="thread-profile" href="profile.html">Profile</a>
-                <button class="report" type="button" data-silent id="thread-report">Report</button>
-                <button class="report" type="button" data-silent id="thread-block">Block</button>
-                <button class="icon-btn" type="button" data-silent id="cx-close" aria-label="Close chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                <!-- "⋯" menu: Report / Block (and Close chat on bigger screens; phones use Back) -->
+                <div class="menu-wrap">
+                  <button class="icon-btn" type="button" data-silent id="thread-more" aria-haspopup="menu" aria-expanded="false" aria-label="More options" data-cmenu><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+                  <div class="menu menu--down" role="menu" aria-label="Chat options" hidden>
+                    <button class="menu-item" role="menuitem" type="button" data-silent id="thread-block">Block</button>
+                    <button class="menu-item menu-item--danger" role="menuitem" type="button" data-silent id="thread-report">Report</button>
+                    <button class="menu-item cx-close-item" role="menuitem" type="button" data-silent id="cx-close">Close chat</button>
+                  </div>
+                </div>
               </div>
             </div>
 
