@@ -13,7 +13,7 @@ import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
 import { TERMS_VERSION } from './terms.js';
-import { paintAvatar } from './profile-data.js';
+import { paintAvatar, loadPhoto } from './profile-data.js';
 
 const Prefs = window.StudySwapPrefs;   // from js/prefs.js
 
@@ -82,6 +82,29 @@ function showMe(profile, user) {
   document.dispatchEvent(new CustomEvent('studyswap:me', { detail: me }));
   showRequestCount(me.uid);
   showMyPhoto(me.uid);
+  watchPhotos();
+}
+
+// Other people's photos: any avatar marked data-photo-uid="<their id>" shows their
+// photo (if they have one and you're allowed to see it), otherwise their initials.
+// Lists are redrawn often, so this watches the page and fills in new avatars as they appear.
+function watchPhotos() {
+  const fill = async (el) => {
+    const uid = el.dataset.photoUid;
+    if (!uid) { paintAvatar(el, ''); return; }
+    const photo = await loadPhoto(uid);
+    if (el.dataset.photoUid === uid) paintAvatar(el, photo);   // still the same person?
+  };
+  const scan = (root) => {
+    if (root.nodeType !== 1) return;
+    if (root.hasAttribute('data-photo-uid')) fill(root);
+    root.querySelectorAll('[data-photo-uid]').forEach(fill);
+  };
+  scan(document.body);
+  new MutationObserver((changes) => changes.forEach((c) => {
+    if (c.type === 'attributes') fill(c.target);
+    else c.addedNodes.forEach(scan);
+  })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-photo-uid'] });
 }
 
 // Your profile photo (if you uploaded one) in your avatar circles. Settings sends

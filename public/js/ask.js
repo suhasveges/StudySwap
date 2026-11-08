@@ -110,7 +110,7 @@ function showMatches() {
     lastMatches = list;
     box.innerHTML = list.length ? list.map((m) => `
       <div class="helper">
-        <span class="avatar av-${esc(m.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(m))}</span>
+        <span class="avatar av-${esc(m.avatarColor || 'blue')}" data-photo-uid="${esc(m.uid)}" aria-hidden="true">${esc(initialsOf(m))}</span>
         <div class="grow">
           <p class="person-name"><a class="person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a> <span class="person-sub">${esc(LEVELS[m.level] || '')}</span></p>
           <p class="helper-why"><span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span>${esc(swapReason(m))}</p>
