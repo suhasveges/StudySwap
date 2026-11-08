@@ -3,7 +3,7 @@
    Everything saves to your account automatically as you change it:
    switches and choices right away, typing about a second after you stop.
    - Appearance + Accessibility: js/prefs.js (+ js/auth-guard.js for the account copy)
-   - Account, Profile, Privacy, Notifications: js/settings-account.js
+   - Account, Profile, Privacy: js/settings-account.js
    - Blocked people: js/settings-social.js  (Connections has its own page now: connections.html)
    ========================================================= */
 (function () {
@@ -128,7 +128,7 @@
       if (document.documentElement.classList.contains('auth-pending')) return;
       authWatch.disconnect();
       // The page opened but your account didn't load (offline?): say so, and keep autosave off
-      if (!window.StudySwapMe) ['account', 'profile', 'privacy', 'notifications'].forEach(function (k) { API.loadFailed(k); });
+      if (!window.StudySwapMe) ['account', 'profile', 'privacy'].forEach(function (k) { API.loadFailed(k); });
       if (changed('appearance') || changed('accessibility')) return; // don't wipe something the person is editing
       fillDisplay(Prefs.read());
       snapshot.appearance = readState(appForm);
@@ -294,17 +294,6 @@
     updatePreview();
   };
   document.addEventListener('studyswap:me', onMe);
-
-  /* ---------- Notifications: master switch mutes the rest ---------- */
-  var master = $('n-all');
-  var groups = $('notify-groups');
-  var syncMaster = function () {
-    groups.inert = !master.checked;
-    groups.classList.toggle('is-muted', !master.checked);
-  };
-  master.addEventListener('change', syncMaster);
-  panels.notifications.addEventListener('restored', syncMaster);
-  syncMaster();
 
   /* ---------- Validation ---------- */
   var validate = function (key) {
