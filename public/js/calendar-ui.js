@@ -1,5 +1,5 @@
 // The calendar: your study calls and free times, laid out like a normal week calendar.
-//   - Home: a small preview in "Where do you want to go?" (the next 7 days, a dot on days
+//   - Home: a small preview in the "Calendar" card (the next 7 days, a dot on days
 //     with a call, and your next call). Clicking it opens the calendar.
 //   - The calendar window: Week or Day view, 7 AM to midnight. Calls are colored blocks
 //     (solid = confirmed, outlined = waiting for an answer), your usual free times are

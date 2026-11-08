@@ -444,6 +444,7 @@ function buildScheduler(conn, other, returnFocus, startMs) {
           </div>
           <div class="sc-wk" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
           <div class="sc-days" role="group" aria-label="Day"></div>
+          <div class="sc-taken" aria-live="polite"></div>
         </section>
 
         <section class="sc-side">
@@ -514,6 +515,16 @@ function buildScheduler(conn, other, returnFocus, startMs) {
     return '';
   }
 
+  // ----- calls already planned (pending or accepted, any classmate): those times are taken -----
+  const takenOn = (d) => invites.filter((i) => ['pending', 'accepted'].includes(i.status) && i.endMs > Date.now()
+    && live(i) && midnight(i.startMs) === d).sort((a, b) => a.startMs - b.startMs);
+  function paintTaken() {
+    const list = takenOn(day);
+    q('.sc-taken').innerHTML = list.length
+      ? `<p class="sc-label">Already taken that day</p><ul class="sc-taken-list">${list.map((i) => `<li><strong>${esc(range(i.startMs, i.endMs))}</strong> with ${esc(firstOf(cardOf(i)))}${i.status === 'pending' ? ' (waiting for an answer)' : ''}</li>`).join('')}</ul>`
+      : '<p class="sc-hint">Nothing planned that day yet.</p>';
+  }
+
   // ----- drawing -----
   function paintCal() {
     q('#sc-month').textContent = monthFmt.format(new Date(year, month, 1));
@@ -529,8 +540,10 @@ function buildScheduler(conn, other, returnFocus, startMs) {
     for (let i = 1; i <= count; i++) {
       const d = new Date(year, month, i).getTime();
       const ok = d >= today && d <= lastDay && (d !== today || todayOpen);
-      const label = (d === today ? 'Today, ' : d === addDays(today, 1) ? 'Tomorrow, ' : '') + longDateFmt.format(new Date(d));
-      html += `<button class="sc-day${d === today ? ' is-today' : ''}" type="button" data-silent data-day="${d}" aria-pressed="${d === day}"${ok ? '' : ' disabled'} aria-label="${esc(label)}">${i}</button>`;
+      const n = takenOn(d).length;
+      const label = (d === today ? 'Today, ' : d === addDays(today, 1) ? 'Tomorrow, ' : '') + longDateFmt.format(new Date(d))
+        + (n ? `, ${n} call${n > 1 ? 's' : ''} planned` : '');
+      html += `<button class="sc-day${d === today ? ' is-today' : ''}${n ? ' has-call' : ''}" type="button" data-silent data-day="${d}" aria-pressed="${d === day}"${ok ? '' : ' disabled'} aria-label="${esc(label)}">${i}</button>`;
     }
     q('.sc-days').innerHTML = html;
   }
@@ -548,7 +561,7 @@ function buildScheduler(conn, other, returnFocus, startMs) {
     q('#sched-send').disabled = !!bad;
     q('.alarm').classList.toggle('is-bad', !!bad);
   }
-  const paint = () => { paintCal(); paintTime(); paintSummary(); };
+  const paint = () => { paintCal(); paintTaken(); paintTime(); paintSummary(); };
 
   // ----- the alarm-style time picker -----
   const stepHour = (by) => {   // 11 AM -> 12 PM -> 1 PM, like a clock
@@ -676,7 +689,8 @@ function buildScheduler(conn, other, returnFocus, startMs) {
   });
 
   // Re-check when calls change (a new call elsewhere can make this time overlap) and as time passes
-  const onChange = () => { if (dlg.open) paintSummary(); };
+  // (and redraw the taken days + times, so a call scheduled anywhere shows up here right away)
+  const onChange = () => { if (dlg.open) { paintCal(); paintTaken(); paintSummary(); } };
   subs.add(onChange);
 
   // ----- close / clean up -----

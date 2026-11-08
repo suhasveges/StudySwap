@@ -36,7 +36,7 @@ const STEPS = [
     text: 'Your study partners, requests and recommended swaps live here, and so do your chats. Chat is text and links (no files or photos).'
   },
   {
-    target: '#go-chat-link',
+    target: '.nav-link[href="connections.html"]',
     title: 'Audio calls',
     text: 'Once you’re connected, tap the phone in your chat to call. Calls are audio only (no camera), you can share your screen, and they’re never recorded. It rings only if your partner has StudySwap open. There’s a Report button on every call, and you can rate it after.'
   },

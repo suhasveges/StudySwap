@@ -334,7 +334,11 @@ Update this at the end of every work session, then commit it.
   - Kept: maximize / minimize. "My free times" is now its own small window (still in the spec, still shades the calendar)
   - Not browser-tested (Playwright turned off). Needs a click-through by hand
 
-## In progress
+- Home calendar card + taken times when scheduling (2026-11-08, branch feat/home-calendar-taken-slots)
+  - Home: "Where do you want to go?" is now the "Calendar" card with only the calendar preview (Your profile and Chats links removed; both are still in the sidebar). The tour's "Audio calls" step now points at Connections in the sidebar
+  - "Schedule a call" pop-up: days that already have a call get a ring, and the picked day lists "Already taken that day" (time, who, waiting or not). It redraws by itself whenever a call is scheduled, accepted or cancelled, so a new call shows as taken right away
+  - Checked: the big Calendar window (next to Upcoming calls) already redraws live when a call is scheduled
+
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
