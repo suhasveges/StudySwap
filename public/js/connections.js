@@ -28,7 +28,6 @@ const store = {   // small per-device conveniences (list hidden, unsent drafts);
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
 };
-const MENU_DOTS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const phone = window.matchMedia('(max-width: 767px)');
 
 let me = null, mine = null, conns = [], hidden = new Set(), classmates = new Map(), recs = [];
@@ -52,17 +51,6 @@ function personCard(p, { search, sub, extra = '', actions, active = false, ring 
     <div class="pcard-actions">${actions}</div>
   </li>`;
 }
-function moreMenu(c, p) {
-  return `<div class="menu-wrap">
-    <button class="icon-btn" type="button" data-silent aria-haspopup="menu" aria-expanded="false" aria-label="More options for ${esc(name(p))}" data-cmenu>${MENU_DOTS}</button>
-    <div class="menu" role="menu" aria-label="Options for ${esc(name(p))}" hidden>
-      <a class="menu-item" role="menuitem" href="${profileUrl(p.uid)}">View profile</a>
-      <button class="menu-item" role="menuitem" type="button" data-silent data-do="remove" data-id="${esc(c.id)}">Remove connection</button>
-      <button class="menu-item" role="menuitem" type="button" data-silent data-do="block" data-id="${esc(c.id)}">Block</button>
-      <button class="menu-item menu-item--danger" role="menuitem" type="button" data-silent data-do="report" data-id="${esc(c.id)}">Report</button>
-    </div>
-  </div>`;
-}
 
 function lists() {
   const visible = conns.filter((c) => !hidden.has(otherOf(c, me.uid)));
@@ -83,7 +71,7 @@ function render() {
       search: name(p) + ' ' + (c.topic || ''),
       sub: c.topic ? `About <strong>${esc(c.topic)}</strong>` : 'Study partner',
       active,
-      actions: `<button class="btn ${active ? 'btn--secondary' : 'btn--primary'} btn--sm" type="button" data-silent data-chat="${esc(c.id)}"${active ? ' aria-current="true"' : ''}>${active ? 'Chatting' : 'Message'}</button>${moreMenu(c, p)}`
+      actions: `<button class="btn ${active ? 'btn--secondary' : 'btn--primary'} btn--sm" type="button" data-silent data-chat="${esc(c.id)}"${active ? ' aria-current="true"' : ''}>${active ? 'Chatting' : 'Message'}</button>`   // Remove / Block / Report are in the chat's ⋯ menu
     });
   }).join('');
 
@@ -254,6 +242,7 @@ function openChat(id, focus) {
   $('thread-avatar-link').href = profileUrl(p.uid);   // their photo (and name) open their profile
   $('thread-avatar-link').setAttribute('aria-label', 'View ' + name(p) + '’s profile');
   $('thread-more').setAttribute('aria-label', 'More options for chat with ' + name(p));
+  $('thread-remove').dataset.id = id;   // handled with the other data-do actions below
   $('message-label').textContent = 'Message ' + name(p);
   $('thread-call').setAttribute('aria-label', 'Audio call with ' + name(p));
   $('thread-call').title = 'Audio call with ' + name(p);

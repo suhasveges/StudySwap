@@ -271,7 +271,8 @@ Update this at the end of every work session, then commit it.
   - Removed "Hide list" (the chat always sits next to the list on bigger screens; phones still go full screen) and the "Profile" link (their photo or name opens the profile)
   - The X is now a "⋯" button. Its menu holds Block, Report and Close chat (Close chat hidden on phones, which use Back). Esc closes the menu; arrow keys move through it
   - Header is now: photo, name, call button, ⋯ (one row on phones too)
-  - Tested with the call test suite + new menu checks: 89/89
+  - Person cards in the Connected list no longer have their own "⋯" menu. "Remove connection" moved into the chat's ⋯ menu (Remove connection, Block, Report, Close chat); it still asks "Remove Lee B.?" first. "View profile" was dropped (the photo/name already open it)
+  - Tested with the call test suite + new menu checks: 92/92
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
