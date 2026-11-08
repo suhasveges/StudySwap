@@ -18,6 +18,7 @@ import { requestConnection, loadBlocks, loadConnections } from './social.js';
 import { openReport } from './safety-ui.js';
 import { openTopics } from './topics-ui.js';
 import { watchTimer, startTimer, stopTimer, deleteSession, loadSessions, MAX_MINUTES, KINDS } from './sessions.js';
+import { mountCalendarPreview } from './calendar-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -467,3 +468,6 @@ async function start(detail) {
 
 if (window.StudySwapMe) start(window.StudySwapMe);
 else document.addEventListener('studyswap:me', (e) => start(e.detail), { once: true });
+
+// "Calendar" in Where do you want to go?: this week + your next call (js/calendar-ui.js)
+mountCalendarPreview($('go-cal'));

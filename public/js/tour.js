@@ -33,7 +33,17 @@ const STEPS = [
   {
     target: '.nav-link[href="connections.html"]',
     title: 'Connections and chat',
-    text: 'Your study partners, requests and recommended swaps live here, and so do your chats. Chat is text and links (no files or photos), and you can make audio calls, share your screen, and schedule a call for a time you’re both free.'
+    text: 'Your study partners, requests and recommended swaps live here, and so do your chats. Chat is text and links (no files or photos).'
+  },
+  {
+    target: '#go-chat-link',
+    title: 'Audio calls',
+    text: 'Once you’re connected, tap the phone in your chat to call. Calls are audio only (no camera), you can share your screen, and they’re never recorded. It rings only if your partner has StudySwap open. There’s a Report button on every call, and you can rate it after.'
+  },
+  {
+    target: '#go-cal',
+    title: 'Your calendar',
+    text: 'See your calls for the week, like a normal calendar. Mark when you’re usually free, click an empty time to schedule a call with a study partner, and answer invites. Reminders pop up here while StudySwap is open.'
   },
   {
     target: '.nav-link[href="settings.html"]',
