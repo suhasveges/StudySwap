@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
 const form = $('ask-form');
-const topic = $('ask-topic'), course = $('ask-course'), deadline = $('ask-deadline'), details = $('details');
+const topic = $('ask-topic'), details = $('details');
 const offerInput = $('offer-add');
 const askLevel = $('ask-level'), offerLevel = $('offer-lv');
 // Level dropdowns (a chip's dropdown also offers "Pick a level" for old topics without one)
@@ -29,13 +29,35 @@ let me = null, profile = null, busy = false, lastMatches = [];
 let offers = [];                                   // "I can help with" topics for this post: [{ t, lv }]
 let others = null;                                 // { posts, profiles, wants } from my school
 
-// Start with whatever was typed in the Home banner
-const fromHome = new URLSearchParams(location.search).get('topic');
-if (fromHome) topic.value = fromHome.slice(0, 60);
+// A topic picked from Home (help.html?topic=...) is chosen once my topics load
+const fromHome = (new URLSearchParams(location.search).get('topic') || '').trim().toLowerCase();
+const MIN_SUMMARY = 10;
+
+// "I need help with" = one of the topics I need help with on my profile.
+// No typing a new topic here: add or change topics in "Adjust your topics" on Home.
+function renderNeedOptions() {
+  const wants = paired(profile.wants, profile.wantLevels);
+  if (!wants.length) {
+    topic.innerHTML = '<option value="">a topic</option>';
+    topic.disabled = true;
+    $('ask-topic-err').innerHTML = 'First add a topic you need help with in <a class="text-link" href="index.html#topics">Adjust your topics</a> on Home.';
+    return;
+  }
+  topic.disabled = false;
+  // the topic from Home, or my only topic if I have just one
+  const pick = (wants.find((w) => w.t.toLowerCase() === fromHome) || (wants.length === 1 ? wants[0] : {})).t || '';
+  topic.innerHTML = '<option value="">a topic</option>'
+    + wants.map((w) => `<option value="${esc(w.t)}"${w.t === pick ? ' selected' : ''}>${esc(w.t)}</option>`).join('');
+}
+// Start the "My level" dropdown at the level saved for the chosen topic
+function levelFromProfile() {
+  const want = paired(profile.wants, profile.wantLevels).find((w) => w.t.toLowerCase() === topic.value.trim().toLowerCase());
+  if (want && levelOk(want.lv)) askLevel.value = want.lv;
+}
 
 function setErr(id, msg) {
   $(id).textContent = msg || '';
-  const input = { 'ask-topic-err': topic, 'offers-err': offerInput }[id];
+  const input = { 'ask-topic-err': topic, 'offers-err': offerInput, 'details-err': details }[id];
   if (input) { if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
 }
 
@@ -43,10 +65,6 @@ function preview() {
   const t = topic.value.trim();
   $('pv-topic').textContent = t || 'Your topic';
   $('pv-level').textContent = levelLabel(askLevel.value);
-  const chips = [];
-  if (course.value.trim()) chips.push(`<span class="chip">${esc(course.value.trim())}</span>`);
-  if (deadline.value.trim()) chips.push(`<span class="chip chip--due">Before ${esc(deadline.value.trim())}</span>`);
-  $('pv-chips').innerHTML = chips.join('');
   $('pv-details').textContent = details.value.trim();
   $('pv-details').hidden = !details.value.trim();
   $('pv-offers').innerHTML = offers.length ? offers.map((o) => `<span class="chip chip--ok">${esc(o.t)}${levelTag(o.lv, esc)}</span>`).join('')
@@ -132,7 +150,7 @@ function showMatches() {
     const t = topic.value.trim();
     const box = $('ask-helpers');
     if (!others) { box.innerHTML = '<p class="empty-note">Loading classmates…</p>'; return; }
-    if (t.length < 2) { box.innerHTML = '<p class="empty-note">Type what you need help with to see mutual swaps.</p>'; return; }
+    if (!t) { box.innerHTML = '<p class="empty-note">Pick what you need help with to see mutual swaps.</p>'; return; }
     if (!offers.length) { box.innerHTML = '<p class="empty-note">Add a topic you can help with to see mutual swaps.</p>'; return; }
     const list = findSwaps({ offers, needs: [{ t, lv: askLevel.value }] }, others.posts, others.profiles, others.wants).slice(0, 5);
     lastMatches = list;
@@ -149,17 +167,29 @@ function showMatches() {
   }, 200);
 }
 
-[topic, course, deadline, details].forEach((el) => el.addEventListener('input', () => {
+details.addEventListener('input', () => { preview(); setErr('details-err', ''); });
+topic.addEventListener('change', () => {
+  setErr('ask-topic-err', '');
+  if (profile) levelFromProfile();
   preview();
-  if (el === topic) { setErr('ask-topic-err', ''); showMatches(); }
-}));
+  showMatches();
+});
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (busy) return;
   setErr('ask-form-err', '');
   const t = topic.value.trim().replace(/\s+/g, ' ');
-  if (t.length < 2) { setErr('ask-topic-err', 'Type what you need help with, like “quadratics”.'); topic.focus(); return; }
+  if (!t) {
+    if (!topic.disabled) setErr('ask-topic-err', 'Pick the topic you need help with.');
+    topic.focus();
+    return;
+  }
+  if (details.value.trim().length < MIN_SUMMARY) {
+    setErr('details-err', 'Write a short summary of what you need help with (at least a few words).');
+    details.focus();
+    return;
+  }
   if (offerInput.value.trim()) addOffer();      // typed but didn't press Add: count it
   if (!offers.length) { setErr('offers-err', 'Add at least one topic you can help with. That’s what makes it a swap.'); offerInput.focus(); return; }
   if (!me) { setErr('ask-form-err', 'Still loading your account. Try again in a moment.'); return; }
@@ -174,7 +204,7 @@ form.addEventListener('submit', async (e) => {
       setErr('ask-form-err', `You already have ${MAX_OPEN} open swap posts. Mark one as done or close it on Home first.`);
       return;
     }
-    await postRequest(me, profile || {}, { topic: t, topicLevel: askLevel.value, offers, course: course.value.trim(), deadline: deadline.value.trim(), details: details.value.trim() });
+    await postRequest(me, profile || {}, { topic: t, topicLevel: askLevel.value, offers, course: '', deadline: '', details: details.value.trim() });
     try { sessionStorage.setItem('studyswap-toast', `Posted. Classmates who fit both ways will see your swap for “${t}”.`); } catch (e2) { /* toast just won't show */ }
     location.href = 'index.html#mine-title';
   } catch (err) {
@@ -191,14 +221,18 @@ async function start(detail) {
   me = detail;
   try {
     profile = await loadMine(me.uid);
-    // Start the levels at my level of study, and the topic's level from my wanted topics if it's there
-    if (!levelTouched) setLevelDefaults(me.levelKey);
-    const want = paired(profile.wants, profile.wantLevels).find((w) => w.t.toLowerCase() === topic.value.trim().toLowerCase());
-    if (!levelTouched && want && levelOk(want.lv)) askLevel.value = want.lv;
+    // Fill "I need help with" from my profile, start the levels at my level of study,
+    // and the topic's level from my wanted topics
+    renderNeedOptions();
+    if (!levelTouched) { setLevelDefaults(me.levelKey); levelFromProfile(); }
     if (!offers.length) { offers = uniqueTopics(paired(profile.skills, profile.skillLevels)).slice(0, MAX_OFFERS); renderOffers(); }
     preview();
     document.querySelectorAll('.req .avatar--me').forEach((a) => { a.classList.add('av-' + (profile.avatarColor || 'blue')); });
-  } catch (err) { console.error('Could not load your profile', err); }
+  } catch (err) {
+    console.error('Could not load your profile', err);
+    topic.innerHTML = '<option value="">a topic</option>';
+    setErr('ask-topic-err', 'Couldn’t load your topics. Check your internet connection and reload.');
+  }
   try {
     const [posts, profiles, wants, blocks] = await Promise.all([
       loadSchoolRequests(me.school),
