@@ -7,7 +7,7 @@ Peer-to-peer study app built on mutual swaps. Students post a swap ("I need help
 - Only suggest mutual swaps (both people can help each other), from swap posts or profile topics. No one-way "ask for help" / "offer to help".
 - Open sign-up (no invite code) for middle school, high school, and college students. Students are matched within their own school.
 - 13+ only.
-- Chat is restricted and text-only. No file uploads in the MVP (share text notes and links only).
+- Chat is restricted: text and links only, no file uploads in the MVP. Exception: audio calls with screen sharing between accepted connections (no camera video, never recorded, Report on the call, 1-5 star rating after). Calls ring only when the other person has StudySwap open.
 - Matching is transparent and rule-based. No fake match percentages. Explain why someone matched.
 - Include feedback in the MVP.
 - No AI dependence in the MVP.

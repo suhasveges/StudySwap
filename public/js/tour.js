@@ -33,7 +33,7 @@ const STEPS = [
   {
     target: '.nav-link[href="connections.html"]',
     title: 'Connections and chat',
-    text: 'Your study partners, requests and recommended swaps live here, and so do your chats. Chat is text only: share notes and links, not files or photos.'
+    text: 'Your study partners, requests and recommended swaps live here, and so do your chats. Chat is text and links (no files or photos), and you can make audio calls and share your screen.'
   },
   {
     target: '.nav-link[href="settings.html"]',

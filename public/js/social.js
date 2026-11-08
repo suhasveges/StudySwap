@@ -59,8 +59,11 @@ export function watchMessages(connId, since, onChange, onError) {
   return onSnapshot(query(collection(db, 'connections', connId, 'messages'), where('sentAt', '>=', since), orderBy('sentAt', 'asc'), limit(300)),
     (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))), onError);
 }
-export async function sendMessage(connId, uid, text) {
-  await addDoc(collection(db, 'connections', connId, 'messages'), { from: uid, text: text.slice(0, 1000), sentAt: serverTimestamp() });
+// call (optional) = 'missed' or 'ended': a small "call" note in the chat instead of a normal bubble (js/calls.js)
+export async function sendMessage(connId, uid, text, call) {
+  const msg = { from: uid, text: text.slice(0, 1000), sentAt: serverTimestamp() };
+  if (call) msg.call = call;
+  await addDoc(collection(db, 'connections', connId, 'messages'), msg);
 }
 
 // Blocks: who I blocked, and who blocked me (so both sides stay hidden)

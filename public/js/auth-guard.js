@@ -83,6 +83,8 @@ function showMe(profile, user) {
   showRequestCount(me.uid);
   showMyPhoto(me.uid);
   watchPhotos();
+  // Calls ring on any signed-in page (js/call-ui.js)
+  import('./call-ui.js').then((m) => m.initCallUI(me)).catch((err) => console.error('Calls are unavailable', err));
 }
 
 // Other people's photos: any avatar marked data-photo-uid="<their id>" shows their
