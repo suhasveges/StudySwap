@@ -245,6 +245,14 @@ Update this at the end of every work session, then commit it.
   - Welcome: card bottom spacing now matches the top (empty message line no longer takes room)
   - Level dropdowns on topic chips (from topic levels) are 28 px tall so they are easy to tap (were 22 px)
   - Tested with a stand-in Firebase: 13 pages x 7 sizes (360 to 1920 px) x light/dark+larger text: no errors, no sideways scroll, nothing off screen or cut off; tab clicks, chat open at 390/768/1024/1280/1440/1920 px
+- 2026-11-07: Profile photos (branch feat/profile-photo)
+  - Settings > Profile > Avatar: "Upload photo" opens an editor. Drag (or arrow keys) to move, zoom (slider, wheel, pinch, + and -), Turn left/right 90°, Tilt slider (-45° to 45°), Reset. The photo always covers the circle
+  - Saved as a 256 x 256 JPEG (about 20 to 40 KB, as text) in Firestore profilePhotos/{uid}, because Firebase Storage needs the paid plan. Never uploaded at full size
+  - Settings > Privacy: "Who can see your profile photo": My class, or Only people I've connected with (default). Everyone else sees colored initials. Rules enforce this, check it's a real JPEG and under 150,000 characters
+  - Shows on: the header/sidebar avatar (every page), Profile page (yours and classmates'), Settings preview (follows "View as"). "Adjust" and "Remove" after saving
+  - New report reason "Inappropriate profile photo". An admin can delete the photo doc in the Firebase console. Deleting your account deletes your photo
+  - Spec, UI rules, Privacy Policy and the Settings FAQ updated (they used to say "no profile photos")
+  - Not yet: photos on Home suggestions, Connections and Chat (still initials). Needs the new rules deployed: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
@@ -269,6 +277,7 @@ Update this at the end of every work session, then commit it.
 - Design: "Energetic Blue", blue #2554D6 + white only (no yellow), lively but clean; the spec's look is outdated, the draft is the reference now
 - Learning hours, stat tiles and the skills roadmap lean toward the gamification the spec cut. Kept as plain facts (no streaks, points or scores); revisit before real data
 - 2026-11-06: open sign-up (no invite code) for 13+ middle school, high school and college students. Full birthdate stored (private to the owner). Spec and CLAUDE.md updated
+- 2026-11-07: optional profile photos allowed (cropped in the browser, stored in Firestore, owner picks class or connections-only). Chat stays text only. Spec + ui-master-prompt updated
 - Firebase web config lives in public/js/firebase.js. It is not a secret (every browser needs it); the security rules protect the data. A .env file doesn't work without a build step
 
 ## Open questions / blockers

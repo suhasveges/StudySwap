@@ -35,6 +35,7 @@ Sections below are updated to match. Where older text still says "invite-only", 
 - **Cold start is the biggest product risk.** Matching only works if several students share your course and are on the app. Launch with open sign-up, but match students only within their own school, and focus early promotion on one or two schools so each has enough students.
 - **Direct messaging between students, many of them minors, is the biggest safety risk.** With a $0 budget there is no moderation team, so the MVP chat must be heavily restricted (see Moderation).
 - **File uploads should wait.** Uploads bring copyright problems, malware, inappropriate images, and storage limits. For the MVP, share text notes and links only.
+  - Exception (decided 2026-11-07): an optional **profile photo**. It is cropped and shrunk in the browser to a 256 x 256 JPEG and saved in Firestore (no Firebase Storage, stays $0). The owner chooses who sees it (class, or only connections; default connections). Others see colored initials. It can be reported ("Inappropriate profile photo") and removed by the owner or an admin in the Firebase console. Chat stays text only.
 - **Cut for now:** study rooms, groups, gamification, trust scores, adaptive weights, the AI study assistant, diagnostics, and public material discovery. Each is a product on its own.
 - **Drop the "94% match" number.** It implies precision that self-reported data cannot support. Use labels like "Can help you with 2 topics" and "You can help them with 1."
 
