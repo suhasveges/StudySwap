@@ -19,6 +19,7 @@ import { placeCall, ICON_PHONE } from './call-ui.js';
 import { canCall, current as currentCall } from './calls.js';
 import { openScheduler, openFreeTimes, onInvites, visibleInvites, inviteCard } from './schedule-ui.js';
 import { cancelAllWith } from './schedule.js';
+import { openCalendar } from './calendar-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -338,6 +339,20 @@ $('thread-sched').addEventListener('click', () => {
   if (x && x.c.status === 'accepted') openScheduler(x.c, x.p, $('thread-sched'));
 });
 $('free-times-btn').addEventListener('click', () => openFreeTimes($('free-times-btn')));
+$('open-cal-btn').addEventListener('click', () => openCalendar($('open-cal-btn')));
+// Fold "Upcoming calls" away (remembered on this device). Folded, the count still shows, and turns
+// blue when an invite is waiting for your answer.
+function paintFold(open) {
+  $('upcoming-toggle').setAttribute('aria-expanded', String(open));
+  $('upcoming-body').hidden = !open;
+  $('cx-upcoming').classList.toggle('is-folded', !open);
+}
+paintFold(store.get('studyswap-upcoming-folded') !== '1');
+$('upcoming-toggle').addEventListener('click', () => {
+  const open = $('upcoming-toggle').getAttribute('aria-expanded') !== 'true';
+  store.set('studyswap-upcoming-folded', open ? '' : '1');
+  paintFold(open);
+});
 // Only redraw when something changed, so keyboard focus on a card's button isn't lost every 15 seconds
 const setHtml = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
 function paintPlans() {
@@ -345,6 +360,10 @@ function paintPlans() {
   const all = visibleInvites();
   setHtml($('upcoming-list'), all.map((i) => inviteCard(i)).join(''));
   $('count-upcoming').textContent = all.length;
+  const now = Date.now();
+  const toAnswer = all.filter((i) => i.status === 'pending' && i.to === me.uid && i.startMs > now).length;
+  $('count-upcoming').classList.toggle('seg-count--new', toAnswer > 0);
+  $('upcoming-toggle').setAttribute('aria-label', `Upcoming calls, ${all.length}${toAnswer ? `, ${toAnswer} invite${toAnswer > 1 ? 's' : ''} to answer` : ''}`);
   $('upcoming-empty').hidden = all.length > 0;
   const mine = chatId ? all.filter((i) => i.connId === chatId) : [];
   setHtml($('cx-plans-list'), mine.map((i) => inviteCard(i, { withName: false })).join(''));

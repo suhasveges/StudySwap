@@ -316,6 +316,17 @@ Update this at the end of every work session, then commit it.
 
 - Post a swap: header is just "I need help with [topic]." (2026-11-07, branch feat/swap-topic-only). Removed the optional "in a course" and "before a day" blanks (and their chips in the preview). New posts save them empty; older posts still show theirs
 
+- Better call scheduler (2026-11-07, branch feat/better-scheduler). Screen changes only: no database or rules changes
+  - "Schedule a call" window can be maximized (remembered on this device) or minimized to a button in the corner. Your picks are kept, and opening it again for the same person brings it back
+  - Easier to read: suggested times you're both free at the top, days shown one week at a time with arrows (a green dot = you're both free that day), call length as 4 buttons, and a footer with the summary + Send that stays visible
+  - "Who's free": a bar for you, a bar for them, and where you overlap, across the whole day. Click a bar to pick that time
+  - Start times grouped into Morning / Afternoon / Evening. "Both free" shows only times that fit you both, "All times" shows the rest
+  - Times that overlap one of your other calls say Busy and can't be picked (before, you only found out after pressing Send)
+  - If they haven't marked free times: one button sends a fixed chat message asking them to (at most once a day per person)
+  - My free times: "Show [name]'s free times" switch outlines their free times (in your time zone) under yours
+  - Connections > Upcoming calls: folds away with the arrow (remembered), the count turns blue when an invite needs your answer, and new Free times + Calendar buttons (the calendar opens the full week view). With a chat open they become icons, so the header doesn't wrap
+  - Tested in a browser with a fake database (desktop, maximized, phone width, light + dark). Still needs a test with two real accounts
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
