@@ -114,6 +114,18 @@ export function paintAvatar(el, photo) {
   else { el.style.backgroundImage = ''; el.classList.remove('has-photo'); }
 }
 
+// Someone's photo, if the Security Rules let me see it ('' = none or hidden from me).
+// Remembered for this page visit, so each person's photo is only read once.
+const photoCache = new Map();
+export function loadPhoto(uid) {
+  if (!photoCache.has(uid)) {
+    photoCache.set(uid, getDoc(doc(db, 'profilePhotos', uid))
+      .then((d) => (d.exists() && isPhoto(d.data().photo) ? d.data().photo : ''))
+      .catch(() => ''));   // permission denied = they chose "Only people I've connected with"
+  }
+  return photoCache.get(uid);
+}
+
 // Save a new photo ('' removes it). vis = who can see it ('class' or 'connections').
 // merge: true so changing the photo never touches the privacy choice, and the other way around.
 export async function savePhoto(me, photo, vis) {

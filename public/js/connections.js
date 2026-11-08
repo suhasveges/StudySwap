@@ -40,7 +40,7 @@ const levelOf = (uid) => (classmates.get(uid) && LEVELS[classmates.get(uid).leve
 function personCard(p, { search, sub, extra = '', actions, active = false, ring = false }) {
   return `<li class="pcard${active ? ' is-active' : ''}" data-search="${esc(search.toLowerCase())}">
     <a class="pcard-av person-link${ring ? ' ring-av' : ''}" href="${profileUrl(p.uid)}" tabindex="-1" aria-hidden="true">
-      <span class="conn-avatar conn-avatar--sm av-${esc(p.avatarColor || 'blue')}">${esc(initials(p))}</span>
+      <span class="conn-avatar conn-avatar--sm av-${esc(p.avatarColor || 'blue')}" data-photo-uid="${esc(p.uid)}">${esc(initials(p))}</span>
     </a>
     <div class="pcard-main">
       <a class="pcard-name person-link" href="${profileUrl(p.uid)}">${esc(name(p))}</a>
@@ -245,6 +245,7 @@ function openChat(id, focus) {
   $('thread-sub').textContent = c.topic ? 'Studying ' + c.topic : 'Study partner';
   $('thread-avatar').className = 'avatar av-' + (p.avatarColor || 'blue');
   $('thread-avatar').textContent = initials(p);
+  $('thread-avatar').dataset.photoUid = p.uid;   // their photo (js/auth-guard.js fills it in)
   $('thread-avatar-link').href = profileUrl(p.uid);
   $('thread-profile').href = profileUrl(p.uid);
   $('message-label').textContent = 'Message ' + name(p);

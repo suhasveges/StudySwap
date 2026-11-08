@@ -48,7 +48,7 @@ function swapCard(m) {
   return `
     <article class="req req--swap card--action">
       <div class="person">
-        <span class="avatar av-${esc(m.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(m))}</span>
+        <span class="avatar av-${esc(m.avatarColor || 'blue')}" data-photo-uid="${esc(m.uid)}" aria-hidden="true">${esc(initialsOf(m))}</span>
         <div>
           <a class="person-name person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a>
           <p class="person-sub">${esc(sub)}</p>
@@ -93,7 +93,7 @@ function matchesForPost(r) {
   if (!list.length) return '<p class="mine-help">No mutual swap yet. Classmates at your school can see your post.</p>';
   return '<p class="mine-help">Mutual swaps:</p>' + list.map((m) => `
     <div class="helper">
-      <span class="avatar avatar--sm av-${esc(m.avatarColor || 'blue')}" aria-hidden="true">${esc(initialsOf(m))}</span>
+      <span class="avatar avatar--sm av-${esc(m.avatarColor || 'blue')}" data-photo-uid="${esc(m.uid)}" aria-hidden="true">${esc(initialsOf(m))}</span>
       <div class="grow">
         <a class="person-name person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a>
         <p class="helper-why">${esc(swapReason(m))}</p>
