@@ -273,6 +273,7 @@ Update this at the end of every work session, then commit it.
   - Header is now: photo, name, call button, ⋯ (one row on phones too)
   - Person cards in the Connected list no longer have their own "⋯" menu. "Remove connection" moved into the chat's ⋯ menu (Remove connection, Block, Report, Close chat); it still asks "Remove Lee B.?" first. "View profile" was dropped (the photo/name already open it)
   - Tested with the call test suite + new menu checks: 92/92
+- 2026-11-07: Bio keeps its line breaks (branch fix/bio-line-breaks). A bio written on several lines now shows on several lines on the Profile page (yours and classmates') and in the Settings preview (it was always saved with the breaks; the display ignored them). Tested 10/10 at 1440 and 390 px
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on

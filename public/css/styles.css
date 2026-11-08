@@ -884,7 +884,7 @@ button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: l
 .profile-hero-body h1 { font-size: var(--text-2xl); }
 .profile-hero-body .grow { flex: 1; min-width: 180px; padding-top: 58px; } /* name sits clear of the cover band */
 .profile-headline { font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
-.profile-bio { color: var(--ink-2); margin-bottom: var(--s-3); max-width: 64ch; overflow-wrap: anywhere; }
+.profile-bio { color: var(--ink-2); margin-bottom: var(--s-3); max-width: 64ch; overflow-wrap: anywhere; white-space: pre-line; } /* keep the line breaks from the bio */
 /* Profile page: buttons, connection status, locked parts, "not available" */
 .profile-actions { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .pf-safety { display: inline-flex; gap: var(--s-1); margin-left: var(--s-1); }
@@ -1238,7 +1238,7 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .pv-name { font-size: var(--text-xl); margin-top: var(--s-3); }
 .pv-headline { font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
 .pv-meta { font-size: var(--text-sm); color: var(--ink-2); margin-top: 2px; }
-.pv-bio { margin-top: var(--s-3); font-size: var(--text-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+.pv-bio { margin-top: var(--s-3); font-size: var(--text-sm); color: var(--ink-2); overflow-wrap: anywhere; white-space: pre-line; }
 .pv-section { margin-top: var(--s-4); }
 .pv-open { margin-top: var(--s-3); }
 #pv-status { color: var(--green-ink); font-weight: 600; }
