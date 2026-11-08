@@ -10,7 +10,7 @@
 //                       are no longer used; they are always saved empty.)
 //   profileWants/{uid}  topics you want help with (+ wantLevels) + who can see them.
 //   profilePhotos/{uid} your profile photo (a small JPEG saved as text, '' = none) + who can see it.
-//   settings/{uid}      notification choices. Owner only.
+//   settings/{uid}      old notification choices (no longer used; still deleted with the account).
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
@@ -21,17 +21,15 @@ export const DEFAULTS = {
   avatarColor: 'blue', cover: 'graph', skills: [], skillLevels: [], suggest: true,
   headline: '', bio: '', courses: [], profileVis: 'class',
   wants: [], wantLevels: [], wantsVis: 'class',
-  photo: '', photoVis: 'connections',
-  notifyAll: true, notifyChat: true, connReq: true, connAcc: true, responses: true, notifyMatches: false, msgPreview: true
+  photo: '', photoVis: 'connections'
 };
 
 // Everything about me, merged with defaults for anything not saved yet.
 export async function loadMine(uid) {
-  const [p, m, w, s, ph] = await Promise.all([
+  const [p, m, w, ph] = await Promise.all([
     getDoc(doc(db, 'profiles', uid)),
     getDoc(doc(db, 'profileMore', uid)),
     getDoc(doc(db, 'profileWants', uid)),
-    getDoc(doc(db, 'settings', uid)),
     getDoc(doc(db, 'profilePhotos', uid))
   ]);
   const out = { ...DEFAULTS };
@@ -46,10 +44,6 @@ export async function loadMine(uid) {
   if (w.exists()) {
     const d = w.data();
     Object.assign(out, { wants: d.wants || [], wantLevels: levelsOf(paired(d.wants, d.wantLevels)), wantsVis: d.vis });
-  }
-  if (s.exists()) {
-    const { updatedAt, ...rest } = s.data();
-    Object.assign(out, rest);
   }
   if (ph.exists()) {
     const d = ph.data();
@@ -94,13 +88,6 @@ export async function saveProfile(me, data) {
   await batch.commit();
 }
 
-export async function saveSettings(uid, data) {
-  await setDoc(doc(db, 'settings', uid), {
-    notifyAll: !!data.notifyAll, notifyChat: !!data.notifyChat, connReq: !!data.connReq, connAcc: !!data.connAcc,
-    responses: !!data.responses, notifyMatches: !!data.notifyMatches, msgPreview: !!data.msgPreview,
-    updatedAt: serverTimestamp()
-  });
-}
 
 // ---------- Profile photo ----------
 // A photo is a small JPEG saved as text: "data:image/jpeg;base64,....". Only that exact

@@ -5,7 +5,7 @@ import {
   updatePassword, sendPasswordResetEmail, deleteUser
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { auth } from './firebase.js';
-import { DEFAULTS, loadMine, saveProfile, saveSettings, saveName, deleteMyData, savePhotoVis } from './profile-data.js';
+import { DEFAULTS, loadMine, saveProfile, saveName, deleteMyData, savePhotoVis } from './profile-data.js';
 import { initPhoto } from './photo-editor.js';
 import { deleteMyRequests } from './requests.js';
 import { deleteMySocial } from './social.js';
@@ -45,16 +45,13 @@ async function confirmItsYou(password) {
 // What each section saves. Sections that weren't changed are already "saved",
 // so reading them from the page gives their saved values.
 function profileValues() { return { ...S.values('profile'), ...S.values('privacy') }; }
-function settingsValues() { return { ...S.values('notifications'), ...S.values('privacy') }; }
 
 S.savers.profile = async () => { await saveProfile(me, profileValues()); profileExists = true; };
 S.savers.privacy = async () => {
   await saveProfile(me, profileValues());
   profileExists = true;
-  await saveSettings(me.uid, settingsValues());
   await savePhotoVis(me, S.values('privacy').photoVis);
 };
-S.savers.notifications = async () => { await saveSettings(me.uid, settingsValues()); };
 S.savers.account = async (v) => {
   try {
     await saveName(me.uid, v.firstName, v.lastName, profileExists);
@@ -117,8 +114,7 @@ S.hooks.deleteAccount = async (password) => {
 // "Reset section" puts these back (and saves)
 // (Topics aren't reset here: they're edited on Home now.)
 S.defaults.profile = { avatarColor: DEFAULTS.avatarColor, cover: DEFAULTS.cover, bio: '' };
-S.defaults.privacy = { profileVis: 'class', wantsVis: 'class', photoVis: DEFAULTS.photoVis, suggest: true, msgPreview: true };
-S.defaults.notifications = { notifyAll: true, notifyChat: true, connReq: true, connAcc: true, responses: true, notifyMatches: false };
+S.defaults.privacy = { profileVis: 'class', wantsVis: 'class', photoVis: DEFAULTS.photoVis, suggest: true };
 
 async function start(detail) {
   if (me) return;
@@ -131,11 +127,11 @@ async function start(detail) {
   } catch (err) {
     console.error('Could not load your settings', err);
     S.toast('Couldn’t load your saved settings. Check your internet connection and reload.', 'error');
-    ['profile', 'privacy', 'notifications'].forEach((k) => S.loadFailed(k));   // nothing autosaves over your account
+    ['profile', 'privacy'].forEach((k) => S.loadFailed(k));   // nothing autosaves over your account
     return;
   }
   profileExists = data.exists;
-  for (const k of ['profile', 'privacy', 'notifications']) {
+  for (const k of ['profile', 'privacy']) {
     if (S.isDirty(k)) continue; // don't overwrite something the person already started editing
     S.fill(k, data);
     S.markSaved(k);
