@@ -80,7 +80,9 @@
             <h2 class="sr-only" id="compose-title">Your swap post</h2>
             <p class="sentence">
               I need help with
-              <input class="blank" type="text" id="ask-topic" name="topic" maxlength="60" placeholder="a topic" aria-label="Topic you need help with (required)" aria-describedby="ask-topic-err" required autocomplete="off">
+              <select class="blank" id="ask-topic" name="topic" aria-label="Topic you need help with, from your profile (required)" aria-describedby="ask-topic-err" required>
+                <option value="">Loading your topics…</option>
+              </select>
               in
               <input class="blank" type="text" id="ask-course" name="course" maxlength="40" placeholder="a course" aria-label="Course (optional)" autocomplete="off">
               before
@@ -92,6 +94,14 @@
               <label class="field-label" for="ask-level">My level in this topic</label>
               <select class="select--lv" id="ask-level" aria-describedby="ask-level-hint"></select>
               <p class="field-hint" id="ask-level-hint">So whoever helps you teaches at your level, not above it.</p>
+            </div>
+
+            <div class="stack-sm">
+              <label class="field-label" for="details">Topic summary</label>
+              <p class="field-hint" id="details-hint">In a sentence or two, sum up exactly what you need help with, so a classmate knows where to start. Don’t share phone numbers or social handles.</p>
+              <textarea class="textarea" id="details" name="details" maxlength="300" required aria-describedby="details-hint details-err details-count" placeholder="For example: I can factor, but I don’t know when to use the quadratic formula instead…"></textarea>
+              <p class="field-error" id="details-err" role="alert"></p>
+              <p class="field-hint counter" id="details-count" aria-live="polite">0 of 300</p>
             </div>
 
             <div class="stack-sm chip-editor" id="offers-editor">
@@ -106,13 +116,6 @@
                 <button class="btn btn--secondary btn--sm" type="button" id="offer-add-btn" data-silent>Add</button>
               </div>
               <p class="field-error" id="offers-err" role="alert"></p>
-            </div>
-
-            <div class="stack-sm">
-              <label class="field-label" for="details">What’s confusing? (optional)</label>
-              <p class="field-hint" id="details-hint">A sentence or two helps a classmate know where to start. Don’t share phone numbers or social handles.</p>
-              <textarea class="textarea" id="details" name="details" maxlength="300" aria-describedby="details-hint details-count" placeholder="For example: I can factor, but I don’t know when to use the quadratic formula instead…"></textarea>
-              <p class="field-hint counter" id="details-count" aria-live="polite">0 of 300</p>
             </div>
 
             <div class="visibility">
@@ -154,7 +157,7 @@
                 <h2 class="card-title" id="helpers-title">Mutual swaps</h2>
               </div>
               <div class="stack-sm" id="ask-helpers" aria-live="polite">
-                <p class="empty-note">Type a topic to see mutual swaps.</p>
+                <p class="empty-note">Pick a topic to see mutual swaps.</p>
               </div>
               <p class="how">We only suggest a classmate when it works <strong>both ways</strong>: you can help with what they need, and they can help with what you need. We check their swap posts and the topics on their profile. Each match says why. No scores.</p>
             </section>
