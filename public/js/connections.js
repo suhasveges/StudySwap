@@ -2,6 +2,7 @@
 //   Tabs: Connected / Requests / Sent / Recommended (+ search, press "/" to jump there).
 //   Recommended = mutual swaps at your school (same rules as Home), minus people you already
 //   have a connection or request with.
+//   Upcoming calls (scheduled with js/schedule-ui.js) show above the tabs, and in each chat.
 //   Chat opens next to the list (connections.html?c=<connection id>). Report / Block / Close are in
 //   the chat's "⋯" menu; their photo or name opens their profile. On phones the chat is full screen with Back.
 // Every name opens that person's profile (profile.html?u=...).
@@ -16,6 +17,8 @@ import {
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 import { placeCall, ICON_PHONE } from './call-ui.js';
 import { canCall, current as currentCall } from './calls.js';
+import { openScheduler, openFreeTimes, onInvites, visibleInvites, inviteCard } from './schedule-ui.js';
+import { cancelAllWith } from './schedule.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -247,6 +250,9 @@ function openChat(id, focus) {
   $('thread-call').setAttribute('aria-label', 'Audio call with ' + name(p));
   $('thread-call').title = 'Audio call with ' + name(p);
   paintCallBtn();
+  $('thread-sched').setAttribute('aria-label', 'Schedule a call with ' + name(p));
+  $('thread-sched').title = 'Schedule a call with ' + name(p);
+  paintPlans();
   input.value = store.get('studyswap-draft:' + id) || '';
   growInput();
   $('cx-jump').hidden = true;
@@ -260,6 +266,7 @@ function openChat(id, focus) {
   render();
   if (focus) input.focus();
 }
+
 
 // The message box grows with what you type (up to about 6 lines), so there's no scrollbar for short messages.
 function growInput() {
@@ -324,6 +331,33 @@ $('thread-call').addEventListener('click', () => {
   if (x && x.c.status === 'accepted') placeCall(x.c.id, x.p);
 });
 document.addEventListener('studyswap:call', paintCallBtn);
+
+// Scheduling calls (js/schedule-ui.js): calendar button, invites in the chat, Upcoming calls
+$('thread-sched').addEventListener('click', () => {
+  const x = current();
+  if (x && x.c.status === 'accepted') openScheduler(x.c, x.p, $('thread-sched'));
+});
+$('free-times-btn').addEventListener('click', () => openFreeTimes($('free-times-btn')));
+// Only redraw when something changed, so keyboard focus on a card's button isn't lost every 15 seconds
+const setHtml = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
+function paintPlans() {
+  if (!me) return;
+  const all = visibleInvites();
+  setHtml($('upcoming-list'), all.map((i) => inviteCard(i)).join(''));
+  $('count-upcoming').textContent = all.length;
+  $('upcoming-empty').hidden = all.length > 0;
+  const mine = chatId ? all.filter((i) => i.connId === chatId) : [];
+  setHtml($('cx-plans-list'), mine.map((i) => inviteCard(i, { withName: false })).join(''));
+  $('cx-plans').hidden = !mine.length;
+}
+// "View" on an invite toast, or "Open chat" on a reminder, while you're already on this page
+document.addEventListener('studyswap:open-chat', (e) => {
+  const c = conns.find((x) => x.id === e.detail.id && x.status === 'accepted');
+  if (!c) return;
+  e.preventDefault();
+  setView('connected');
+  openChat(c.id, true);
+});
 
 // Keyboard: "/" jumps to search, Esc closes the chat (when you're not typing and no menu or pop-up is open)
 document.addEventListener('keydown', (e) => {
@@ -409,7 +443,8 @@ document.addEventListener('click', async (e) => {
       await removeConnection(c.id);
       toast('Request canceled.', 'success');
     } else if (btn.dataset.do === 'remove') {
-      if (!(await confirmAction({ title: `Remove ${who}?`, body: `Your chat with ${who} ends. They aren’t told, and you can connect again later.`, yes: 'Remove', danger: true }, menuBtn))) return;
+      if (!(await confirmAction({ title: `Remove ${who}?`, body: `Your chat with ${who} ends, and any calls you scheduled are cancelled. They aren’t told, and you can connect again later.`, yes: 'Remove', danger: true }, menuBtn))) return;
+      await cancelAllWith(me.uid, p.uid).catch(() => {});   // scheduled calls with them are cancelled too
       await removeConnection(c.id);
       toast(`${who} was removed.`, 'success');
     } else if (btn.dataset.do === 'block') {
@@ -452,6 +487,7 @@ async function start(detail) {
   growInput();
   try { hidden = (await loadBlocks(me.uid)).hidden; } catch (err) { console.error(err); }
   try { await loadRecommended(); } catch (err) { console.error('Could not load recommendations', err); }
+  onInvites(paintPlans);
   watchConnections(me.uid, (list) => {
     conns = list;
     const live = chatId && conns.some((c) => c.id === chatId && c.status === 'accepted' && !hidden.has(otherOf(c, me.uid)));

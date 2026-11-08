@@ -78,7 +78,8 @@ export async function loadBlocks(uid) {
 }
 export async function blockUser(me, them) {
   await setDoc(doc(db, 'blocks', me.uid + '_' + them.uid), { blocker: me.uid, blocked: them.uid, card: card(them), createdAt: serverTimestamp() });
-  // A block also ends any connection (and so the chat) between you
+  // A block also cancels any scheduled calls, and ends the connection (and so the chat) between you
+  await import('./schedule.js').then((m) => m.cancelAllWith(me.uid, them.uid)).catch(() => {});
   await deleteDoc(doc(db, 'connections', pairId(me.uid, them.uid))).catch(() => {});
 }
 export async function unblockUser(me, uid) { await deleteDoc(doc(db, 'blocks', me.uid + '_' + uid)); }

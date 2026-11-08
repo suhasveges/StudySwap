@@ -634,7 +634,7 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
 .toast {
   position: fixed; left: calc(50% + var(--sidebar-w) / 2); bottom: var(--s-6); z-index: 200;
   display: flex; align-items: center; gap: var(--s-3);
-  max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: var(--r-pill);
+  width: max-content; max-width: min(560px, calc(100vw - var(--sidebar-w) - 32px)); padding: 12px 18px; border-radius: var(--r-lg);
   background: var(--tip-bg); color: #fff; font-size: var(--text-sm); font-weight: 600;
   box-shadow: var(--shadow-2); pointer-events: none;
   opacity: 0; transform: translate(-50%, 16px);
@@ -1398,6 +1398,7 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .toast[data-kind="success"] svg { color: #7FD8AE; }
 .toast[data-kind="error"] svg { color: #FFB4A6; }
 .toast.has-action { pointer-events: auto; padding-right: 8px; }
+.toast-action { flex-shrink: 0; }
 .toast-action {
   margin-left: var(--s-1); padding: 6px 14px; border: 0; border-radius: var(--r-pill);
   background: rgba(255, 255, 255, .14); color: #fff; font-size: var(--text-sm); font-weight: 700; cursor: pointer;
@@ -1566,7 +1567,7 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   .user-chip .user-name { display: none; }
   .home-grid { gap: var(--s-4); }
   .col-4 { grid-column: span 12; }
-  .toast { left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .toast { left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); }
   .banner { padding: var(--s-5); }
   .ask-field { flex-basis: 100%; }
   .ask-row .btn { width: 100%; }
@@ -1824,3 +1825,164 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
 /* Chat header "⋯" menu opens downward (the shared .menu opens upward) */
 .menu--down { top: calc(100% + 6px); bottom: auto; }
 .cx-tools { flex-wrap: nowrap; }
+
+/* ---------- Scheduling calls (js/schedule-ui.js) ----------
+   Invite cards (chat + Upcoming calls), the "Schedule a call" window, the weekly
+   "My free times" grid, and the reminder pop-up. */
+.plans { display: flex; flex-direction: column; gap: var(--s-2); list-style: none; margin: 0; padding: 0; }
+.plan {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3);
+  padding: var(--s-3); border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+}
+.plan[data-state="invited"] { box-shadow: inset 0 0 0 2px var(--blue-200); }
+.plan[data-state="now"], .plan[data-state="soon"] { box-shadow: inset 0 0 0 2px var(--green); }
+.plan-cal {
+  display: grid; justify-items: center; width: 48px; padding: 4px 0 6px; border-radius: 10px;
+  background: var(--blue-50); color: var(--blue-ink); line-height: 1.1;
+}
+.plan-mon { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.plan-day { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.plan-main { min-width: 0; }
+.plan-when { font-weight: 700; color: var(--ink); }
+.plan-sub { font-size: var(--text-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+.plan-sub .person-link { color: var(--blue-ink); font-weight: 600; }
+.plan-status { display: inline-block; margin-top: 4px; padding: 1px 10px; border-radius: var(--r-pill); background: var(--bg); color: var(--ink-2); font-size: var(--text-xs); font-weight: 700; }
+.plan-status--new { background: var(--blue-600); color: #fff; }
+.plan-status--ok { background: var(--green-50); color: var(--green-ink); }
+.plan-status--live { background: #157046; color: #fff; }
+.plan-status--off { background: var(--coral-50); color: var(--coral-ink); }
+.plan-note { margin-top: 4px; font-size: var(--text-sm); color: var(--ink-2); }
+.plan-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
+.plan-actions .btn svg { width: 16px; height: 16px; }
+.plan-actions .btn { gap: 6px; }
+
+/* In a chat: a strip under the header */
+.cx-plans { padding: var(--s-3) var(--s-6); border-bottom: 1px solid var(--line); background: var(--surface); max-height: 40%; overflow: auto; }
+/* Connections: Upcoming calls above the tabs */
+.cx-upcoming { margin-bottom: var(--s-5); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
+.cx-upcoming-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
+.cx-upcoming-title { font-size: var(--text-lg); font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.cx-upcoming-head .btn { flex-shrink: 0; }
+.cx.is-chatting .plan, .cx-plans .plan { grid-template-columns: auto minmax(0, 1fr); }
+.cx.is-chatting .plan-actions, .cx-plans .plan-actions { grid-column: 1 / -1; justify-content: flex-start; }
+@media (min-width: 1200px) { .cx .cx-plans .plan { grid-template-columns: auto minmax(0, 1fr) auto; } .cx .cx-plans .plan-actions { grid-column: auto; justify-content: flex-end; } }
+
+/* The window */
+.dialog--sched { width: min(720px, calc(100vw - 32px)); overflow-y: auto; overscroll-behavior: contain; }
+.sched-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.sched-head h2 { margin-bottom: var(--s-3); overflow-wrap: anywhere; }
+.sched-tabs { display: inline-flex; gap: 2px; padding: 4px; margin-bottom: var(--s-4); border-radius: var(--r-pill); background: var(--bg); }
+.sched-tab {
+  min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none;
+  font: inherit; font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); cursor: pointer;
+}
+.sched-tab:hover { color: var(--ink); }
+.sched-tab[aria-selected="true"] { background: var(--surface); color: var(--blue-ink); box-shadow: var(--shadow-1); }
+.sched-panel > * + * { margin-top: var(--s-4); }
+.sched-info { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--blue-50); }
+.sched-info p { color: var(--ink); font-size: var(--text-sm); }
+.sched-info .text-link { border: 0; padding: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.sched-best-list, .sched-presets { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chip-btn {
+  min-height: 36px; padding: 0 14px; border: 2px solid var(--line); border-radius: var(--r-pill); background: var(--surface);
+  font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--ink); cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+.chip-btn:hover { border-color: var(--blue-600); color: var(--blue-ink); }
+.chip-btn--both { border-color: var(--green); background: var(--green-50); color: var(--green-ink); }
+.chip-btn--both[aria-pressed="true"] { background: #157046; border-color: #157046; color: #fff; }
+.chip-btn--clear { color: var(--coral-ink); }
+.chip-btn--clear:hover { border-color: var(--coral); color: var(--coral-ink); }
+.field-opt { font-weight: 500; color: var(--ink-2); }
+
+.sched-days { display: flex; gap: var(--s-2); overflow-x: auto; padding: 2px 2px var(--s-2); scrollbar-width: thin; scroll-snap-type: x proximity; }
+.sched-day {
+  flex: 0 0 auto; display: grid; justify-items: center; gap: 1px; min-width: 72px; padding: 8px 6px;
+  border: 2px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink);
+  font: inherit; cursor: pointer; scroll-snap-align: start;
+}
+.sched-day:hover { border-color: var(--blue-600); }
+.sched-day[aria-pressed="true"] { border-color: var(--blue-600); background: var(--blue-600); color: #fff; }
+.sd-wd { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.sd-date { font-weight: 700; }
+.sd-fit { min-height: 18px; font-size: 12px; font-weight: 700; color: var(--green-ink); }
+.sched-day[aria-pressed="true"] .sd-fit { color: #fff; }
+
+.sched-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+.sched-len { width: 180px; }
+.sched-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); color: var(--ink-2); }
+.sched-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; width: 16px; height: 16px; border-radius: 4px; }
+.key--both { background: var(--green-50); box-shadow: inset 0 0 0 2px var(--green); }
+.key--one { background: var(--blue-50); box-shadow: inset 0 0 0 2px var(--blue-200); }
+
+.sched-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }
+.sched-time {
+  min-height: 40px; border: 2px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+  font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.sched-time:hover { border-color: var(--blue-600); }
+.sched-time--one { background: var(--blue-50); border-color: var(--blue-200); }
+.sched-time--both { background: var(--green-50); border-color: var(--green); color: var(--green-ink); font-weight: 700; }
+.sched-time[aria-pressed="true"] { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+.sched-summary { color: var(--ink); }
+.sched-summary .plan-status { margin: 0 0 0 4px; vertical-align: middle; }
+.sched-their { color: var(--ink-2); }
+.sched-day:focus-visible, .sched-time:focus-visible, .chip-btn:focus-visible, .sched-tab:focus-visible, .ft-cell:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px;
+}
+
+/* "My free times": a week of half-hour boxes */
+.ft-wrap { max-height: min(52dvh, 520px); overflow: auto; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--line); overscroll-behavior: contain; }
+.ft { min-width: 300px; padding: 0 var(--s-2) var(--s-2); user-select: none; -webkit-user-select: none; }
+.ft-row { display: grid; grid-template-columns: 56px repeat(7, minmax(30px, 1fr)); gap: 3px; }
+.ft-row + .ft-row { margin-top: 3px; }
+.ft-row--hour:not(.ft-row--head) { margin-top: 8px; }
+.ft-row--head { position: sticky; top: 0; z-index: 1; padding: var(--s-2) 0 4px; background: var(--surface); }
+.ft-day { text-align: center; font-size: var(--text-xs); font-weight: 700; color: var(--ink-2); }
+.ft-day-short { display: none; }
+.ft-time { font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 22px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ft-row > span[role="gridcell"] { display: block; }
+.ft-cell {
+  display: block; width: 100%; height: 22px; border: 0; border-radius: 5px; background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background-color var(--t-fast) var(--ease-out);
+}
+.ft-cell:hover { background: var(--blue-100); }
+.ft-cell[aria-pressed="true"] { background: var(--green); box-shadow: none; }
+.ft-cell[aria-pressed="true"]:hover { background: #1B8A5B; }
+.dialog-actions--split { justify-content: space-between; }
+.sched-saved { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+
+/* Reminder pop-up: a compact bar at the top right (so it never covers the chat's message box) */
+.sched-remind {
+  position: fixed; right: var(--s-6); top: var(--s-4); z-index: 160; width: min(560px, calc(100vw - var(--sidebar-w) - 48px));
+  display: flex; align-items: center; gap: var(--s-3);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2), inset 0 0 0 2px var(--green);
+  animation: dialog-in 260ms var(--ease-out);
+}
+.sched-remind[hidden] { display: none; }
+.rem-icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--green-50); color: var(--green-ink); }
+.rem-text { flex: 1; min-width: 0; }
+.rem-title { font-weight: 700; color: var(--ink); }
+.rem-sub { font-size: var(--text-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+.rem-actions { display: flex; align-items: center; gap: var(--s-2); flex-shrink: 0; }
+.rem-actions .btn { gap: 6px; }
+.rem-actions .btn svg { width: 16px; height: 16px; }
+.rm .sched-remind, .rm .ft-cell, .rm .chip-btn { animation: none; transition: none; }
+
+@media (max-width: 767px) {
+  .plan { grid-template-columns: auto minmax(0, 1fr); }
+  .plan-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .cx-plans { padding: var(--s-3) var(--s-4); }
+  .sched-remind { left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); width: auto; flex-wrap: wrap; padding: var(--s-3); }
+  .rem-actions { width: 100%; }
+  .rem-x { margin-left: auto; }
+  .dialog--sched { padding: var(--s-5) var(--s-4); }
+  .sched-len { width: 100%; }
+  .sched-times { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .ft-row { grid-template-columns: 44px repeat(7, minmax(0, 1fr)); }
+  .ft-day-long { display: none; }
+  .ft-day-short { display: inline; }
+  .ft-cell { height: 26px; }
+  .ft-time { line-height: 26px; font-size: 11px; }
+}

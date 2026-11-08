@@ -85,6 +85,8 @@ function showMe(profile, user) {
   watchPhotos();
   // Calls ring on any signed-in page (js/call-ui.js)
   import('./call-ui.js').then((m) => m.initCallUI(me)).catch((err) => console.error('Calls are unavailable', err));
+  // Scheduled calls: invites, reminders 5 minutes before, "Call now" (js/schedule-ui.js)
+  import('./schedule-ui.js').then((m) => m.initScheduleUI(me)).catch((err) => console.error('Scheduling is unavailable', err));
 }
 
 // Other people's photos: any avatar marked data-photo-uid="<their id>" shows their

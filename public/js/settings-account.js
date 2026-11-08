@@ -10,6 +10,7 @@ import { initPhoto } from './photo-editor.js';
 import { deleteMyRequests } from './requests.js';
 import { deleteMySocial } from './social.js';
 import { deleteMySessions } from './sessions.js';
+import { deleteMySchedule } from './schedule.js';
 
 const S = window.StudySwapSettings;
 let me = null;
@@ -102,6 +103,7 @@ S.hooks.deleteAccount = async (password) => {
     await deleteMySocial(me.uid);
     await deleteMyRequests(me.uid, me.school);
     await deleteMySessions(me.uid);
+    await deleteMySchedule(me.uid);
     await deleteMyData(me.uid);
     await deleteUser(auth.currentUser);
   } catch (err) {
