@@ -2,8 +2,8 @@
 //   Tabs: Connected / Requests / Sent / Recommended (+ search, press "/" to jump there).
 //   Recommended = mutual swaps at your school (same rules as Home), minus people you already
 //   have a connection or request with.
-//   Chat opens next to the list (connections.html?c=<connection id>). "Hide list" gives the chat
-//   the whole width (remembered on this device). On phones the chat is full screen with Back.
+//   Chat opens next to the list (connections.html?c=<connection id>). Report / Block / Close are in
+//   the chat's "⋯" menu; their photo or name opens their profile. On phones the chat is full screen with Back.
 // Every name opens that person's profile (profile.html?u=...).
 import {
   watchConnections, answerConnection, removeConnection, requestConnection, loadBlocks, otherOf,
@@ -218,13 +218,11 @@ $('cx-jump').addEventListener('click', () => { msgBox.scrollTo({ top: msgBox.scr
 
 function setLayout() {
   const open = !!chatId && !$('cx-chat').hidden;
-  const listHidden = open && (phone.matches || store.get('studyswap-cx-list') === 'hidden');
+  const listHidden = open && phone.matches;   // phones: the chat is full screen (Back returns to the list)
   $('cx').classList.toggle('is-chatting', open);
   $('cx').classList.toggle('list-hidden', listHidden);
   document.body.classList.toggle('cx-chatting', open);   // phones hide the page title while chatting
   document.querySelector('.cx-list').hidden = listHidden;
-  $('cx-toggle').textContent = listHidden ? 'Show list' : 'Hide list';
-  $('cx-toggle').setAttribute('aria-pressed', String(listHidden));
 }
 
 function closeChat(focusBack) {
@@ -253,8 +251,9 @@ function openChat(id, focus) {
   $('thread-avatar').className = 'avatar av-' + (p.avatarColor || 'blue');
   $('thread-avatar').textContent = initials(p);
   $('thread-avatar').dataset.photoUid = p.uid;   // their photo (js/auth-guard.js fills it in)
-  $('thread-avatar-link').href = profileUrl(p.uid);
-  $('thread-profile').href = profileUrl(p.uid);
+  $('thread-avatar-link').href = profileUrl(p.uid);   // their photo (and name) open their profile
+  $('thread-avatar-link').setAttribute('aria-label', 'View ' + name(p) + '’s profile');
+  $('thread-more').setAttribute('aria-label', 'More options for chat with ' + name(p));
   $('message-label').textContent = 'Message ' + name(p);
   $('thread-call').setAttribute('aria-label', 'Audio call with ' + name(p));
   $('thread-call').title = 'Audio call with ' + name(p);
@@ -309,21 +308,20 @@ $('composer').addEventListener('submit', async (e) => {
   }
 });
 
-$('cx-close').addEventListener('click', () => closeChat(true));
+$('cx-close').addEventListener('click', () => { closeMenus(); closeChat(true); });
 $('cx-back').addEventListener('click', () => closeChat(true));
-$('cx-toggle').addEventListener('click', () => {
-  store.set('studyswap-cx-list', $('cx').classList.contains('list-hidden') ? '' : 'hidden');
-  setLayout();
-});
 if (phone.addEventListener) phone.addEventListener('change', setLayout);
 const current = () => { const c = conns.find((x) => x.id === chatId); return c ? { c, p: cardFor(c) } : null; };
-$('thread-report').addEventListener('click', (e) => {
+// Report / Block live in the chat's "⋯" menu; focus goes back to the ⋯ button afterwards
+$('thread-report').addEventListener('click', () => {
+  closeMenus();
   const x = current();
-  if (x) openReport(me, { uid: x.p.uid, type: 'user', id: x.c.id, card: x.p }, name(x.p), e.currentTarget);
+  if (x) openReport(me, { uid: x.p.uid, type: 'user', id: x.c.id, card: x.p }, name(x.p), $('thread-more'));
 });
-$('thread-block').addEventListener('click', async (e) => {
+$('thread-block').addEventListener('click', async () => {
+  closeMenus();
   const x = current();
-  if (x) await confirmBlock(me, x.p, name(x.p), e.currentTarget);
+  if (x) await confirmBlock(me, x.p, name(x.p), $('thread-more'));
 });
 
 // Audio call (js/call-ui.js). The button is off while you're already on a call.
@@ -345,7 +343,7 @@ document.addEventListener('keydown', (e) => {
   const popup = document.querySelector('dialog[open]') || document.querySelector('[data-cmenu][aria-expanded="true"]');
   if (e.key === '/' && !typing && !popup) {
     e.preventDefault();
-    if ($('cx').classList.contains('list-hidden')) { if (phone.matches) closeChat(false); else { store.set('studyswap-cx-list', ''); setLayout(); } }
+    if ($('cx').classList.contains('list-hidden')) closeChat(false);   // phones: back to the list first
     $('conn-q').focus();
   } else if (e.key === 'Escape' && !typing && chatId && !popup) {
     closeChat(true);
