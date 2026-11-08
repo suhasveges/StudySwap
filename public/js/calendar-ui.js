@@ -16,7 +16,7 @@ import {
   onInvites, calendarItems, myPartners, whoAmI, isReady, inviteCard, openScheduler, openFreeTimes,
   openChatFor, describeWhen, ICON_CAL
 } from './schedule-ui.js';
-import { loadAvailability, bookable, FIRST_HOUR, LAST_HOUR, SLOTS } from './schedule.js';
+import { loadAvailability, freeFor, bookable, FIRST_HOUR, LAST_HOUR, SLOTS } from './schedule.js';
 import { placeCall } from './call-ui.js';
 import { canCall } from './calls.js';
 
@@ -336,7 +336,7 @@ function buildCalendar(returnFocus) {
         <ul class="cal-people">${people.map((x) => `
           <li class="cal-person" data-uid="${esc(x.p.uid)}">
             <span class="avatar avatar--sm av-${esc(x.p.avatarColor || 'blue')}" data-photo-uid="${esc(x.p.uid)}" aria-hidden="true">${esc((x.p.firstName || '?').charAt(0) + (x.p.lastInitial || ''))}</span>
-            <span class="cal-person-text"><strong>${esc(x.name)}</strong></span>
+            <span class="cal-person-text"><strong>${esc(x.name)}</strong><span class="cal-person-free"></span></span>
             <button class="btn btn--secondary btn--sm" type="button" data-silent data-sched="${esc(x.conn.id)}">${t ? 'Pick' : 'Schedule'}</button>
             ${!t && canCall() ? `<button class="icon-btn" type="button" data-silent data-callnow="${esc(x.conn.id)}" aria-label="Call ${esc(x.name)} now">${I.phone}</button>` : ''}
           </li>`).join('')}</ul>`
@@ -344,6 +344,17 @@ function buildCalendar(returnFocus) {
          <div class="cal-pop-actions"><a class="btn btn--primary btn--sm" href="connections.html">Go to Connections</a></div>`}`;
     placePop(anchorEl);
     (q('.cal-person button') || q('[data-pop="x"]')).focus();
+    // Show who's free then (from their weekly free times)
+    if (t && people.length) {
+      const durationMin = 30;
+      people.forEach(async (x) => {
+        const a = await loadAvailability(x.p.uid);
+        const row = pop.querySelector(`.cal-person[data-uid="${CSS.escape(x.p.uid)}"] .cal-person-free`);
+        if (!row) return;
+        row.textContent = !a ? 'Free times not set' : freeFor(a, t, durationMin) ? 'Usually free then' : 'Usually busy then';
+        row.classList.toggle('is-free', !!a && freeFor(a, t, durationMin));
+      });
+    }
     pop.dataset.time = t || '';
   }
 
