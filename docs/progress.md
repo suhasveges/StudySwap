@@ -253,10 +253,10 @@ Update this at the end of every work session, then commit it.
   - New report reason "Inappropriate profile photo". An admin can delete the photo doc in the Firebase console. Deleting your account deletes your photo
   - Spec, UI rules, Privacy Policy and the Settings FAQ updated (they used to say "no profile photos")
   - Not yet: photos on Home suggestions, Connections and Chat (still initials). Needs the new rules deployed: npx firebase-tools deploy --only hosting,firestore:rules --project studyswap-d0cd1
-- 2026-11-07: Photos everywhere (branch feat/photos-everywhere, on top of feat/profile-photo)
+- 2026-11-07: Photos everywhere (branch feat/photos-everywhere)
   - Classmates' photos now show on Home (mutual swaps + matches under your posts), Post a swap suggestions, the Connections lists and the chat header. Same privacy rules: people who can't see a photo get initials
   - How: avatars carry data-photo-uid; js/auth-guard.js watches the page and fills each one in (each person's photo is read once per page visit)
-  - Both PRs deployed to the live site (hosting + rules) on 2026-11-07, before review, at the owner's request. Live is AHEAD of main until both are merged: don't deploy from main before merging them, or the photo feature disappears from the live site
+  - Profile photos (PR #40, merged) + this branch deployed to the live site (hosting + rules) at the owner's request, before this branch was reviewed. Live is AHEAD of main until this PR is merged: don't deploy from main before merging it, or classmates' photos disappear from the live site
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
