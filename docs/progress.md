@@ -275,6 +275,11 @@ Update this at the end of every work session, then commit it.
   - Tested with the call test suite + new menu checks: 92/92
 - 2026-11-07: Bio keeps its line breaks (branch fix/bio-line-breaks). A bio written on several lines now shows on several lines on the Profile page (yours and classmates') and in the Settings preview (it was always saved with the breaks; the display ignored them). Tested 10/10 at 1440 and 390 px
 
+- 2026-11-07: Topics banner on Home (branch feat/home-topics-banner)
+  - The big blue Home banner ("Stuck on something? Swap for it." with the "I need help with ___" box) is now "Adjust your topics": a short explanation, an "Adjust your topics" button that opens the topics pop-up, and a line like "Right now you can help with 2 topics and need help with 3 topics."
+  - Posting a swap is still the Swap item in the sidebar
+  - The "Adjust your topics" row in the upper-right "Where do you want to go?" box is now a greyed-out "Coming soon" placeholder (not clickable). We'll decide what goes there later
+  - The welcome tour's topics step still points at the (moved) Adjust your topics button
 - 2026-11-07: Schedule calls with a calendar (branch feat/schedule-calls). Owner asked for it; moved up from P1
   - "My free times": weekly grid (half hours, 7 AM to 11 PM, your time zone), quick picks, saves by itself. Opens at your first free time or 3 PM. Mouse drag, tap on phones, arrow keys + Space
   - Calendar button in each chat: next 14 days, times you're BOTH free highlighted ("Times that fit you both", "3 fit" per day), length 30/45/60/90 min, optional topic, shows the other person's clock if their time zone differs

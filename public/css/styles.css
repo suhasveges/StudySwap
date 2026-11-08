@@ -643,7 +643,7 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .toast svg { color: var(--blue-200); }
 
-/* Blue banner: "I need help with ___" */
+/* Blue banner on Home: "Adjust your topics" */
 .banner {
   position: relative; overflow: hidden; isolation: isolate;
   border-radius: var(--r-lg);
@@ -738,6 +738,7 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
   transition: background-color var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
 }
 .go:hover { background: var(--blue-50); transform: translateX(3px); }
+.go--placeholder, .go--placeholder:hover { cursor: default; background: transparent; transform: none; opacity: .6; }
 button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 /* "Adjust your topics" pop-up (Home) */
 .dialog--topics { width: min(560px, calc(100vw - 32px)); }

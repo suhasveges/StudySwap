@@ -76,7 +76,7 @@
         </header>
 
         <div class="home-grid">
-          <!-- Row 1: ask banner + where to go -->
+          <!-- Row 1: topics banner + where to go -->
           <section class="banner col-8 reveal" style="--i:1" data-parallax aria-labelledby="banner-title">
             <div class="doodles" aria-hidden="true">
               <span class="doodle doodle--1" data-depth="28">x²</span>
@@ -85,29 +85,22 @@
               <span class="doodle doodle--4" data-depth="10"></span>
               <span class="doodle doodle--5" data-depth="34">√</span>
             </div>
-            <h2 class="banner-title" id="banner-title">Stuck on something? Swap for it.</h2>
-            <p class="banner-sub">Type what you need help with. Next, add what you can help with in return.</p>
-            <form class="ask-row" id="home-ask" action="help.html" method="get">
-              <div class="ask-field">
-                <span class="ask-lead">I need help with</span>
-                <span class="ask-blank">
-                  <input type="text" name="topic" maxlength="60" autocomplete="off" aria-label="Topic you need help with" placeholder="quadratics">
-                  <span class="ask-cycle" aria-hidden="true" data-words="quadratics|cell transport|factoring">quadratics</span>
-                </span>
-              </div>
-              <button class="btn btn--primary" type="submit" data-silent>Post a swap</button>
-            </form>
-            <p class="ask-note">Only students at your school can see it.</p>
+            <h2 class="banner-title" id="banner-title">Adjust your topics</h2>
+            <p class="banner-sub">Add what you can help with and what you need help with. We use both to find classmates who fit both ways.</p>
+            <div class="ask-row">
+              <button class="btn btn--primary" type="button" id="topics-open" data-silent aria-haspopup="dialog">Adjust your topics</button>
+            </div>
+            <p class="ask-note" id="go-topics">What you can help with and need</p>
           </section>
 
           <section class="card col-4 home-go reveal" style="--i:2" data-tilt aria-labelledby="go-title">
             <h2 class="card-title" id="go-title">Where do you want to go?</h2>
             <nav class="go-list" aria-labelledby="go-title">
-              <button class="go" type="button" id="topics-open" data-silent aria-haspopup="dialog">
-                <span class="go-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>
-                <span class="go-text"><strong>Adjust your topics</strong><span id="go-topics">What you can help with and need</span></span>
-                <span class="go-arrow" aria-hidden="true">›</span>
-              </button>
+              <!-- Placeholder: we'll decide what goes here later -->
+              <div class="go go--placeholder">
+                <span class="go-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                <span class="go-text"><strong>Coming soon</strong><span>Something new is on the way</span></span>
+              </div>
               <a class="go" href="profile.html">
                 <span class="go-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></span>
                 <span class="go-text"><strong>Your profile</strong><span>How classmates see you</span></span>
