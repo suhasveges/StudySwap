@@ -434,6 +434,73 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // ---------- Scheduling calls (js/schedule.js) ----------
+    // availability/{uid}: your usual free times each week. Only you can change it. Only you and
+    // your accepted connections (nobody blocked) can see it.
+    function acceptedPair(a, b) {
+      return exists(/databases/$(database)/documents/connections/$(pairId(a, b)))
+        && get(/databases/$(database)/documents/connections/$(pairId(a, b))).data.status == 'accepted'
+        && !blockedEitherWay(a, b);
+    }
+    function dayOk(s) { return s is string && s.matches('^[01]{32}$'); }
+    function validAvailability(d) {
+      return d.keys().hasOnly(['days', 'tz', 'updatedAt']) && d.keys().hasAll(['days', 'tz', 'updatedAt'])
+        && d.days is list && d.days.size() == 7
+        && dayOk(d.days[0]) && dayOk(d.days[1]) && dayOk(d.days[2]) && dayOk(d.days[3])
+        && dayOk(d.days[4]) && dayOk(d.days[5]) && dayOk(d.days[6])
+        && d.tz is string && d.tz.size() >= 1 && d.tz.size() <= 64
+        && d.updatedAt == request.time;
+    }
+    match /availability/{uid} {
+      allow read: if isOwner(uid) || (request.auth != null && acceptedPair(request.auth.uid, uid));
+      allow create, update: if isOwner(uid) && hasAccount() && validAvailability(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // scheduledCalls/{id}: a call invite for a set time. Only the two people can see it. You can
+    // only invite an accepted connection (nobody blocked), for a time in the next 30 days, for
+    // 30 to 90 minutes. Only the invited person can accept or decline (and only before it starts).
+    // Either person can cancel. Either person can delete it (tidying up, or deleting an account).
+    function inviteMember(d) { return request.auth != null && request.auth.uid in d.members; }
+    match /scheduledCalls/{id} {
+      allow read: if inviteMember(resource.data);
+      allow create: if hasAccount()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'members', 'connId', 'startAt', 'minutes', 'topic', 'status', 'cancelledBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['from', 'to', 'members', 'connId', 'startAt', 'minutes', 'topic', 'status', 'cancelledBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && request.resource.data.members is list && request.resource.data.members.size() == 2
+        && request.resource.data.members.hasAll([request.auth.uid, request.resource.data.to])
+        && request.resource.data.connId == pairId(request.auth.uid, request.resource.data.to)
+        && acceptedPair(request.auth.uid, request.resource.data.to)
+        && request.resource.data.startAt is timestamp
+        && request.resource.data.startAt > request.time
+        && request.resource.data.startAt < request.time + duration.value(30, 'd')
+        && request.resource.data.minutes in [30, 45, 60, 90]
+        && request.resource.data.topic is string && request.resource.data.topic.size() <= 60
+        && request.resource.data.status == 'pending'
+        && request.resource.data.cancelledBy == ''
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if inviteMember(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledBy', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          // The invited person accepts (still connected, before it starts) or declines
+          (resource.data.status == 'pending' && request.auth.uid == resource.data.to
+            && request.resource.data.cancelledBy == resource.data.cancelledBy
+            && (request.resource.data.status == 'declined'
+              || (request.resource.data.status == 'accepted'
+                && resource.data.startAt > request.time
+                && acceptedPair(resource.data.from, resource.data.to))))
+          // Either person cancels a waiting or confirmed invite
+          || (resource.data.status in ['pending', 'accepted']
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.cancelledBy == request.auth.uid)
+        );
+      allow delete: if inviteMember(resource.data);
+    }
+
     // ---------- Study timer + study sessions (Home: Learning hours, Time by subject) ----------
     // Private: only you can see or change your own. A session can only be saved from your
     // running timer (same topic, type and start time), it ends "now" (server clock), and it

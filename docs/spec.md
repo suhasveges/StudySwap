@@ -37,6 +37,7 @@ Sections below are updated to match. Where older text still says "invite-only", 
 - **File uploads should wait.** Uploads bring copyright problems, malware, inappropriate images, and storage limits. For the MVP, share text notes and links only.
   - Exception (decided 2026-11-07): an optional **profile photo**. It is cropped and shrunk in the browser to a 256 x 256 JPEG and saved in Firestore (no Firebase Storage, stays $0). The owner chooses who sees it (class, or only connections; default connections). Others see colored initials. It can be reported ("Inappropriate profile photo") and removed by the owner or an admin in the Firebase console. Chat stays text only.
   - Exception (decided 2026-11-07, owner): **audio calls with screen sharing** inside a chat, between accepted connections only. Built with WebRTC: Firestore only carries the start-up handshake, the sound and screen go directly between the two browsers (no Cloud Functions, no paid relay, stays $0). Rules: no camera video; never recorded; a call only rings if the other person has StudySwap open (otherwise a "Missed call" note in the chat); one person shares their screen at a time (computers only, phone browsers can't); Report button on the call; blocking or removing the connection ends the call at once; 1 to 5 star rating (+ optional note) after each call, readable only by admins. Known limit: without a paid relay ("TURN") server, some strict networks (often school Wi-Fi) can't connect.
+  - Added (decided 2026-11-07, owner, moved up from P1): **scheduling calls**. Each student can mark their usual weekly free times (half-hour blocks, 7 AM to 11 PM, in their own time zone; only accepted connections can see them). In a chat, a calendar shows the next 14 days with the times both people are free highlighted; one sends an invite (30, 45, 60 or 90 minutes, optional topic), the other accepts or declines, either can cancel. Blocking or removing the connection cancels invites. Reminders only while StudySwap is open (5 minutes before, and "Call now" for the person who sent the invite at the start time); no email or push, since those need a paid server. Matching does not use free times yet.
 - **Cut for now:** study rooms, groups, gamification, trust scores, adaptive weights, the AI study assistant, diagnostics, and public material discovery. Each is a product on its own.
 - **Drop the "94% match" number.** It implies precision that self-reported data cannot support. Use labels like "Can help you with 2 topics" and "You can help them with 1."
 
@@ -99,7 +100,7 @@ Feedback moved into P0 because it is the only signal that tells you whether matc
 | Priority | Features |
 | --- | --- |
 | P0 | Everything in the MVP above |
-| P1 | Study sessions with scheduling, availability matching, search, goals/test dates, email notifications, file uploads (after a safety review) |
+| P1 | Study sessions with scheduling (call scheduling done early, Nov 2026), availability matching, search, goals/test dates, email notifications, file uploads (after a safety review) |
 | P2 | Diagnostics, study plans, AI explanation assistant, "Explain It Your Way," small groups, material library |
 | P3 | Mobile app, school/teacher integration, calendar sync, voice/video, learned recommendation models |
 

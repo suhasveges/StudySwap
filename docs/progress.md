@@ -275,6 +275,18 @@ Update this at the end of every work session, then commit it.
   - Tested with the call test suite + new menu checks: 92/92
 - 2026-11-07: Bio keeps its line breaks (branch fix/bio-line-breaks). A bio written on several lines now shows on several lines on the Profile page (yours and classmates') and in the Settings preview (it was always saved with the breaks; the display ignored them). Tested 10/10 at 1440 and 390 px
 
+- 2026-11-07: Schedule calls with a calendar (branch feat/schedule-calls). Owner asked for it; moved up from P1
+  - "My free times": weekly grid (half hours, 7 AM to 11 PM, your time zone), quick picks, saves by itself. Opens at your first free time or 3 PM. Mouse drag, tap on phones, arrow keys + Space
+  - Calendar button in each chat: next 14 days, times you're BOTH free highlighted ("Times that fit you both", "3 fit" per day), length 30/45/60/90 min, optional topic, shows the other person's clock if their time zone differs
+  - Invites: Accept / Decline / Cancel / Pick another time, in the chat and in "Upcoming calls" on Connections. Toasts when someone invites, accepts, declines or cancels. Clash check (no double-booking)
+  - Reminders (only while StudySwap is open): 5 min before, then "Call now" for the person who sent the invite (so you never call each other at once). No email/push (needs a paid server)
+  - Block or remove cancels invites; account deletion deletes free times + invites
+  - New files js/schedule.js (data + time-zone math) and js/schedule-ui.js (calendar, grid, cards, reminders). Rules: availability (owner writes, accepted connections read), scheduledCalls (only the two people; only the invited person accepts, before it starts; either cancels)
+  - Fixed while testing: long toasts on phones were squeezed into a narrow bubble (affected all long toasts)
+  - Tested for real against the local Firebase emulator (real rules, real Firebase SDK, real WebRTC call): rules 38/38, browser 118/118 as two students in Chicago + New York (390 px, 1024 px, 1366 px, light + dark, no sideways scroll, no console errors). The test browser had no working microphone, so the test fed calls a generated tone
+  - Still needs: deploy rules + hosting, then a real two-device test on the live site
+  - Idea for later (not built): use free times in matching (the spec's 10% "availability overlap")
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
