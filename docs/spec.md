@@ -36,6 +36,7 @@ Sections below are updated to match. Where older text still says "invite-only", 
 - **Direct messaging between students, many of them minors, is the biggest safety risk.** With a $0 budget there is no moderation team, so the MVP chat must be heavily restricted (see Moderation).
 - **File uploads should wait.** Uploads bring copyright problems, malware, inappropriate images, and storage limits. For the MVP, share text notes and links only.
   - Exception (decided 2026-11-07): an optional **profile photo**. It is cropped and shrunk in the browser to a 256 x 256 JPEG and saved in Firestore (no Firebase Storage, stays $0). The owner chooses who sees it (class, or only connections; default connections). Others see colored initials. It can be reported ("Inappropriate profile photo") and removed by the owner or an admin in the Firebase console. Chat stays text only.
+  - Exception (decided 2026-11-07, owner): **audio calls with screen sharing** inside a chat, between accepted connections only. Built with WebRTC: Firestore only carries the start-up handshake, the sound and screen go directly between the two browsers (no Cloud Functions, no paid relay, stays $0). Rules: no camera video; never recorded; a call only rings if the other person has StudySwap open (otherwise a "Missed call" note in the chat); one person shares their screen at a time (computers only, phone browsers can't); Report button on the call; blocking or removing the connection ends the call at once; 1 to 5 star rating (+ optional note) after each call, readable only by admins. Known limit: without a paid relay ("TURN") server, some strict networks (often school Wi-Fi) can't connect.
 - **Cut for now:** study rooms, groups, gamification, trust scores, adaptive weights, the AI study assistant, diagnostics, and public material discovery. Each is a product on its own.
 - **Drop the "94% match" number.** It implies precision that self-reported data cannot support. Use labels like "Can help you with 2 topics" and "You can help them with 1."
 
@@ -195,6 +196,7 @@ Not legal advice: COPPA applies to data from children under 13, which is why 13+
 
 - Report on every profile, message, and note, feeding the reports table
 - Chat only after mutual accept; text only; no images; links blocked or stripped; rate-limited
+- Audio calls (+ screen sharing) only between accepted connections; Report on the call; block ends the call; never recorded; no camera
 - Block is instant and hides both users from each other
 - Basic word filter for obvious abuse, as a flag for review and never the sole defense
 - You (or a trusted adult/teacher) review reports in a simple admin view
@@ -267,7 +269,7 @@ Defaults unless changed:
 
 - Help-request-first product
 - Open sign-up for 13+ middle school, high school, and college students, no invite code (changed Nov 6, 2026)
-- 13+ with text-only restricted chat and no uploads
+- 13+ with text-only restricted chat and no uploads (plus audio calls with screen sharing, added Nov 7, 2026)
 - Option A, with C as fallback
 - No AI in the MVP
 

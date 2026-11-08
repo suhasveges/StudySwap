@@ -39,7 +39,7 @@ A peer-to-peer study app for high school students. The core loop:
 - Lead with help requests, not profile browsing.
 - Invite-only pilot: one school, 1-2 courses.
 - 13+ only.
-- Chat is restricted and text-only. No file uploads. Share text notes and links only.
+- Chat is restricted and text-only. No file uploads. Share text notes and links only. Exception (Nov 7, 2026): audio calls with screen sharing between connections (no camera, never recorded, Report on the call).
 - Matching is rule-based and transparent. No fake match percentages. Always explain why someone matched.
 - Feedback is in the MVP.
 - No AI dependence in the MVP.

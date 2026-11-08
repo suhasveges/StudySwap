@@ -257,6 +257,16 @@ Update this at the end of every work session, then commit it.
   - Classmates' photos now show on Home (mutual swaps + matches under your posts), Post a swap suggestions, the Connections lists and the chat header. Same privacy rules: people who can't see a photo get initials
   - How: avatars carry data-photo-uid; js/auth-guard.js watches the page and fills each one in (each person's photo is read once per page visit)
   - Profile photos (PR #40, merged) + this branch deployed to the live site (hosting + rules) at the owner's request, before this branch was reviewed. Live is AHEAD of main until this PR is merged: don't deploy from main before merging it, or classmates' photos disappear from the live site
+- 2026-11-07: Audio calls + screen sharing (branch feat/calls). Owner decision: audio only (no camera), screen sharing, Report on the call, star rating after
+  - Phone button in the chat header (accepted connections only). Rings on ANY signed-in page the other person has open (bar across the top: "Sam K. is calling", Decline / Accept, ring sound, blinking tab title). Rings 30 seconds, then "Missed call" note in the chat
+  - On a call: timer, Mute, Share screen (computers only; phone browsers can't share), Report, Hang up. One person shares at a time; the other sees a big viewer (Make smaller / Full screen). The page moves down so the bar never covers the chat
+  - After a call: "How was your call?" 1 to 5 stars + optional note (Skip is fine). Saved to callFeedback/{callId_uid}; nobody can read it from the app (admins use the Firebase console)
+  - Safety: blocking or removing the connection ends the call at once; report reason saved as a "call" report; never recorded; leaving the page asks "Leave site?" first
+  - How it works ($0): WebRTC. Firestore only holds the handshake (calls/{id} + candidates); sound and screen go straight between the two browsers. Free Google STUN servers, no paid TURN relay, so some strict networks (school Wi-Fi) can't connect; the app says so
+  - New files js/calls.js (call logic) and js/call-ui.js (bar, ringing, viewer, rating). auth-guard.js starts it on every page. Rules: calls (only the two people; only accepted, unblocked connections; only the callee accepts; one sharer), candidates, callFeedback, messages may carry call: missed/ended, reports may be type "call". Rules compile (dry run), not run in the real rules engine (needs Java)
+  - Privacy Policy, Terms (one new line, version NOT bumped), Settings FAQ, welcome tour, spec, CLAUDE.md and project overview updated
+  - Tested in headless Chromium as two students in two tabs, with real WebRTC (fake microphone, fake screen) and a stand-in Firebase: 75/75 (ring on Home, accept, both hear audio, mute, share + viewer + one-sharer rule, report, hang up, chat note, rating, decline, cancel, missed after 30 s, block during a call, phone 390 px and 1024 px, light and dark, no sideways scroll, no errors)
+  - Still needs a real test: two people on two devices on the live site (after deploying hosting + rules)
 
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on

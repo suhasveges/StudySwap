@@ -14,6 +14,8 @@ import {
   loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, findSwaps, swapReason, sidesOf, isSwap, LEVELS
 } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
+import { placeCall, ICON_PHONE } from './call-ui.js';
+import { canCall, current as currentCall } from './calls.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -195,9 +197,14 @@ function renderMessages(list, other) {
     const day = dayLabel(t);
     if (day !== lastDay) { html += `<p class="day">${day}</p>`; lastDay = day; }
     const mineMsg = m.from === me.uid;
+    if (m.call) {   // a call note from js/calls.js: "Missed call" / "Call · 4:12"
+      const text = m.call === 'missed' ? (mineMsg ? `You called ${name(other)}, no answer` : `Missed call from ${name(other)}`) : m.text;
+      html += `<p class="msg-call${m.call === 'missed' && !mineMsg ? ' msg-call--missed' : ''}">${ICON_PHONE}<span>${esc(text)} · ${timeFmt.format(new Date(t))}</span></p>`;
+      return;
+    }
     html += `<p class="msg ${mineMsg ? 'msg--me' : 'msg--them'}">${linkify(m.text)}</p>`;
     const next = list[i + 1];
-    if (!next || next.from !== m.from || ms(next.sentAt) - t > 5 * 60000) {
+    if (!next || next.call || next.from !== m.from || ms(next.sentAt) - t > 5 * 60000) {
       html += `<p class="msg-time${mineMsg ? ' msg-time--me' : ''}">${mineMsg ? 'You, ' : ''}${timeFmt.format(new Date(t))}</p>`;
     }
   });
@@ -249,6 +256,9 @@ function openChat(id, focus) {
   $('thread-avatar-link').href = profileUrl(p.uid);
   $('thread-profile').href = profileUrl(p.uid);
   $('message-label').textContent = 'Message ' + name(p);
+  $('thread-call').setAttribute('aria-label', 'Audio call with ' + name(p));
+  $('thread-call').title = 'Audio call with ' + name(p);
+  paintCallBtn();
   input.value = store.get('studyswap-draft:' + id) || '';
   growInput();
   $('cx-jump').hidden = true;
@@ -315,6 +325,18 @@ $('thread-block').addEventListener('click', async (e) => {
   const x = current();
   if (x) await confirmBlock(me, x.p, name(x.p), e.currentTarget);
 });
+
+// Audio call (js/call-ui.js). The button is off while you're already on a call.
+function paintCallBtn() {
+  const btn = $('thread-call');
+  btn.hidden = !canCall();
+  btn.disabled = !!currentCall();
+}
+$('thread-call').addEventListener('click', () => {
+  const x = current();
+  if (x && x.c.status === 'accepted') placeCall(x.c.id, x.p);
+});
+document.addEventListener('studyswap:call', paintCallBtn);
 
 // Keyboard: "/" jumps to search, Esc closes the chat (when you're not typing and no menu or pop-up is open)
 document.addEventListener('keydown', (e) => {

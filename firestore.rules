@@ -300,7 +300,8 @@ service cloud.firestore {
         allow create: if request.auth != null
           && request.auth.uid in conn().members && conn().status == 'accepted'
           && !blockedEitherWay(conn().members[0], conn().members[1])
-          && request.resource.data.keys().hasOnly(['from', 'text', 'sentAt'])
+          && request.resource.data.keys().hasOnly(['from', 'text', 'sentAt', 'call'])
+          && (!('call' in request.resource.data) || request.resource.data.call in ['missed', 'ended'])
           && request.resource.data.from == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
@@ -333,12 +334,102 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['reporter', 'targetUid', 'targetType', 'targetId', 'reason', 'note', 'school', 'status', 'createdAt'])
         && request.resource.data.reporter == request.auth.uid
         && request.resource.data.targetUid is string && request.resource.data.targetUid.size() <= 128
-        && request.resource.data.targetType in ['user', 'request', 'message']
+        && request.resource.data.targetType in ['user', 'request', 'message', 'call']
         && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 200
         && request.resource.data.reason in ['unsafe', 'bullying', 'inappropriate', 'photo', 'spam', 'personal-info', 'other']
         && request.resource.data.note is string && request.resource.data.note.size() <= 500
         && request.resource.data.school == me().school
         && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // ---------- Calls (audio + screen sharing, js/calls.js) ----------
+    // calls/{id}: one per call. Only the two people on it can see it. You can only call an
+    // accepted connection, and never if either of you blocked the other. Only the person being
+    // called can accept. Either can hang up. Only one person shares their screen at a time.
+    // The sound and screen never pass through here; this only holds the start-up "handshake"
+    // (offer/answer), which is wiped when the call closes. Call records are never deleted
+    // from the app (an admin can look at them in the Firebase console if a call is reported).
+    function onCall(c) { return request.auth != null && (request.auth.uid == c.caller || request.auth.uid == c.callee); }
+    function stillConnected(c) {
+      return get(/databases/$(database)/documents/connections/$(c.connId)).data.status == 'accepted'
+        && !blockedEitherWay(c.caller, c.callee);
+    }
+    function sdpOk(s) { return s is string && s.size() > 0 && s.size() <= 30000; }
+    function closedCall(d) { return d.offer == '' && d.answer == '' && d.sharer == ''; }
+
+    match /calls/{callId} {
+      allow read: if request.auth != null
+        && (request.auth.uid == resource.data.caller || request.auth.uid == resource.data.callee);
+      allow create: if hasAccount()
+        && request.resource.data.keys().hasOnly(['caller', 'callee', 'connId', 'status', 'offer', 'answer', 'sharer', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['caller', 'callee', 'connId', 'status', 'offer', 'answer', 'sharer', 'createdAt', 'updatedAt'])
+        && request.resource.data.caller == request.auth.uid
+        && request.resource.data.callee is string && request.resource.data.callee != request.auth.uid
+        && request.resource.data.connId == pairId(request.auth.uid, request.resource.data.callee)
+        && stillConnected(request.resource.data)
+        && request.resource.data.status == 'ringing'
+        && sdpOk(request.resource.data.offer)
+        && request.resource.data.answer == '' && request.resource.data.sharer == ''
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if onCall(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'offer', 'answer', 'sharer', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          // The person being called picks up (and sends their half of the handshake)
+          (resource.data.status == 'ringing' && request.resource.data.status == 'accepted'
+            && request.auth.uid == resource.data.callee
+            && sdpOk(request.resource.data.answer)
+            && request.resource.data.offer == resource.data.offer
+            && request.resource.data.sharer == ''
+            && stillConnected(resource.data))
+          // Stops ringing: declined (by them), cancelled (by the caller), or not answered in time
+          || (resource.data.status == 'ringing' && closedCall(request.resource.data)
+            && ((request.resource.data.status == 'declined' && request.auth.uid == resource.data.callee)
+              || (request.resource.data.status == 'cancelled' && request.auth.uid == resource.data.caller)
+              || request.resource.data.status == 'missed'))
+          // Either person hangs up
+          || (resource.data.status == 'accepted' && request.resource.data.status == 'ended' && closedCall(request.resource.data))
+          // Share your screen (only when nobody is sharing) or stop sharing yours
+          || (resource.data.status == 'accepted' && request.resource.data.status == 'accepted'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sharer', 'updatedAt'])
+            && ((resource.data.sharer == '' && request.resource.data.sharer == request.auth.uid && stillConnected(resource.data))
+              || (resource.data.sharer == request.auth.uid && request.resource.data.sharer == '')))
+        );
+      allow delete: if false;
+
+      // Network routes each browser found ("ICE candidates"), so the two can connect directly.
+      // Each person deletes their own when the call ends.
+      match /candidates/{cid} {
+        function theCall() { return get(/databases/$(database)/documents/calls/$(callId)).data; }
+        allow read: if onCall(theCall());
+        allow create: if onCall(theCall()) && theCall().status in ['ringing', 'accepted']
+          && request.resource.data.keys().hasOnly(['from', 'c', 'at'])
+          && request.resource.data.keys().hasAll(['from', 'c', 'at'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.c is string && request.resource.data.c.size() <= 2000
+          && request.resource.data.at == request.time;
+        allow delete: if request.auth != null && resource.data.from == request.auth.uid;
+        allow update: if false;
+      }
+    }
+
+    // callFeedback/{callId_uid}: your 1 to 5 stars after a call (+ optional note). One per person
+    // per call. Nobody can read these from the app; an admin reads them in the Firebase console.
+    match /callFeedback/{id} {
+      allow create: if hasAccount()
+        && request.resource.data.keys().hasOnly(['uid', 'callId', 'stars', 'note', 'school', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'callId', 'stars', 'note', 'school', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.callId is string && request.resource.data.callId.size() <= 128
+        && id == request.resource.data.callId + '_' + request.auth.uid
+        && onCall(get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data)
+        && get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.status in ['accepted', 'ended']
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.school == me().school
         && request.resource.data.createdAt == request.time;
       allow read, update, delete: if false;
     }
