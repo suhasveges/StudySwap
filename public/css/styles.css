@@ -1860,28 +1860,75 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
 .cx-plans { padding: var(--s-3) var(--s-6); border-bottom: 1px solid var(--line); background: var(--surface); max-height: 40%; overflow: auto; }
 /* Connections: Upcoming calls above the tabs */
 .cx-upcoming { margin-bottom: var(--s-5); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
-.cx-upcoming-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
-.cx-upcoming-title { font-size: var(--text-lg); font-weight: 700; display: flex; align-items: center; gap: 4px; }
-.cx-upcoming-head .btn { flex-shrink: 0; }
+.cx-upcoming.is-folded { padding-bottom: var(--s-3); margin-bottom: var(--s-4); }
+.cx-upcoming-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.cx-upcoming:not(.is-folded) .cx-upcoming-head { margin-bottom: var(--s-3); }
+.cx-upcoming-title { margin: 0; min-width: 0; font-size: var(--text-lg); font-weight: 700; }
+.cx-upcoming-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px 0 4px; margin-left: -4px;
+  border: 0; border-radius: var(--r-md); background: none; font: inherit; color: var(--ink); cursor: pointer; white-space: nowrap;
+}
+.cx-upcoming-toggle:hover { background: var(--bg); }
+.cx-upcoming-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.cx-upcoming-chev { flex-shrink: 0; color: var(--ink-2); transition: transform var(--t-fast) var(--ease-out); }
+.cx-upcoming.is-folded .cx-upcoming-chev { transform: rotate(-90deg); }
+.cx-upcoming-tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.cx-tool { gap: 6px; padding-left: 10px; padding-right: 10px; }
+.cx-tool svg { width: 16px; height: 16px; flex-shrink: 0; }
+/* With a chat open the list is narrow: the tools become icons only (their names stay as labels) */
+.cx.is-chatting .cx-tool span { display: none; }
+.cx.is-chatting .cx-upcoming-title { font-size: var(--text-base); }
+.rm .cx-upcoming-chev { transition: none; }
 .cx.is-chatting .plan, .cx-plans .plan { grid-template-columns: auto minmax(0, 1fr); }
 .cx.is-chatting .plan-actions, .cx-plans .plan-actions { grid-column: 1 / -1; justify-content: flex-start; }
 @media (min-width: 1200px) { .cx .cx-plans .plan { grid-template-columns: auto minmax(0, 1fr) auto; } .cx .cx-plans .plan-actions { grid-column: auto; justify-content: flex-end; } }
 
-/* The window */
-.dialog--sched { width: min(720px, calc(100vw - 32px)); overflow-y: auto; overscroll-behavior: contain; }
-.sched-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
-.sched-head h2 { margin-bottom: var(--s-3); overflow-wrap: anywhere; }
-.sched-tabs { display: inline-flex; gap: 2px; padding: 4px; margin-bottom: var(--s-4); border-radius: var(--r-pill); background: var(--bg); }
+/* The window: a header, the tabs, a scrolling middle, and a footer that stays put.
+   .is-max = fills the screen. Minimized = .sched-chip in the corner. */
+.dialog--sched {
+  width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); max-width: none;
+  padding: 0; overflow: hidden; display: none; flex-direction: column;
+}
+.dialog--sched[open] { display: flex; }
+.dialog--sched.is-max { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; --px: max(var(--s-6), calc((100vw - 920px) / 2)); }
+.sched-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  padding: var(--s-4) calc(var(--px, var(--s-6)) - var(--s-2)) var(--s-2) var(--px, var(--s-6));
+}
+.sched-head h2 { margin: 0; font-size: var(--text-lg); overflow-wrap: anywhere; }
+.sched-win { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.sched-win .icon-btn { width: 34px; height: 34px; background: transparent; }
+.sched-win .icon-btn:hover { background: var(--bg); color: var(--ink); }
+.dialog--sched.is-phone .sched-max-btn { display: none; }
+.sched-tabs-row { padding: 0 var(--px, var(--s-6)) var(--s-3); border-bottom: 1px solid var(--line); }
+.sched-tabs { display: inline-flex; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--bg); }
 .sched-tab {
-  min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none;
+  min-height: 34px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none;
   font: inherit; font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); cursor: pointer;
 }
 .sched-tab:hover { color: var(--ink); }
 .sched-tab[aria-selected="true"] { background: var(--surface); color: var(--blue-ink); box-shadow: var(--shadow-1); }
-.sched-panel > * + * { margin-top: var(--s-4); }
+.sched-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sched-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-4) var(--px, var(--s-6)) var(--s-5); }
+.sched-scroll > * + * { margin-top: var(--s-5); }
+.sched-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4); flex-wrap: wrap;
+  padding: var(--s-3) var(--px, var(--s-6)); border-top: 1px solid var(--line); background: var(--surface);
+}
+.sched-foot-text { flex: 1 1 260px; min-width: 0; }
+.sched-foot-text .field-error:empty { display: none; }
+.sched-foot-btns { display: flex; align-items: center; gap: var(--s-2); margin-left: auto; }
+
+.sched-h { margin: 0 0 var(--s-2); font-size: var(--text-sm); font-weight: 700; color: var(--ink); }
+.sched-h-note { font-weight: 500; color: var(--ink-2); }
+.sched-h-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-2); }
+.sched-h-row .sched-h { margin: 0; }
+.sched-lead { color: var(--ink-2); font-size: var(--text-sm); }
+
 .sched-info { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--blue-50); }
 .sched-info p { color: var(--ink); font-size: var(--text-sm); }
-.sched-info .text-link { border: 0; padding: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.sched-info .text-link { border: 0; padding: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; }
+.sched-asked { display: flex; align-items: center; gap: 6px; color: var(--green-ink) !important; font-weight: 600; }
 .sched-best-list, .sched-presets { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .chip-btn {
   min-height: 36px; padding: 0 14px; border: 2px solid var(--line); border-radius: var(--r-pill); background: var(--surface);
@@ -1895,45 +1942,119 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
 .chip-btn--clear:hover { border-color: var(--coral); color: var(--coral-ink); }
 .field-opt { font-weight: 500; color: var(--ink-2); }
 
-.sched-days { display: flex; gap: var(--s-2); overflow-x: auto; padding: 2px 2px var(--s-2); scrollbar-width: thin; scroll-snap-type: x proximity; }
+/* Days: one week at a time (7 equal columns, no sideways scrolling) */
+.sched-week { display: flex; align-items: center; gap: var(--s-1); }
+.sched-week .icon-btn { width: 32px; height: 32px; background: transparent; }
+.sched-week .icon-btn:hover:not(:disabled) { background: var(--bg); }
+.sched-week .icon-btn:disabled { opacity: .35; cursor: default; }
+.sched-week-label { min-width: 116px; text-align: center; font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sched-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .sched-day {
-  flex: 0 0 auto; display: grid; justify-items: center; gap: 1px; min-width: 72px; padding: 8px 6px;
+  display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 8px 2px 6px;
   border: 2px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink);
-  font: inherit; cursor: pointer; scroll-snap-align: start;
+  font: inherit; cursor: pointer;
 }
-.sched-day:hover { border-color: var(--blue-600); }
+.sched-day:hover:not(:disabled) { border-color: var(--blue-600); }
+.sched-day:disabled { opacity: .4; cursor: default; }
 .sched-day[aria-pressed="true"] { border-color: var(--blue-600); background: var(--blue-600); color: #fff; }
-.sd-wd { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
-.sd-date { font-weight: 700; }
-.sd-fit { min-height: 18px; font-size: 12px; font-weight: 700; color: var(--green-ink); }
-.sched-day[aria-pressed="true"] .sd-fit { color: #fff; }
+.sd-wd { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.sd-date { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.1; }
+.sd-dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.sched-day.has-fit .sd-dot { background: var(--green); }
+.sched-day[aria-pressed="true"].has-fit .sd-dot { background: #fff; }
 
-.sched-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
-.sched-len { width: 180px; }
+/* Length: four buttons in a row */
+.sched-lens, .sched-filter { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--bg); }
+.sched-lens button, .sched-filter button {
+  min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: none;
+  font: inherit; font-size: var(--text-sm); font-weight: 700; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+}
+.sched-lens button:hover, .sched-filter button:hover { color: var(--ink); }
+.sched-lens button[aria-pressed="true"], .sched-filter button[aria-pressed="true"] { background: var(--surface); color: var(--blue-ink); box-shadow: var(--shadow-1); }
+
+/* Who's free: three bars across the day (7 AM to 11 PM, one box per half hour) */
+.tl { display: grid; gap: 6px; }
+.tl-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: var(--s-2); }
+.tl-who { font-size: var(--text-xs); font-weight: 700; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-bar, .tl-axis { position: relative; display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; }
+.tl-c { height: 18px; border-radius: 3px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.tl-c:nth-child(2n+1) { margin-left: 1px; }
+.tl-c.is-on { background: var(--blue-200); box-shadow: none; }
+.tl-row--both .tl-c.is-on { background: var(--green); }
+.tl-row--both .tl-c { height: 22px; }
+.tl-c.is-past { opacity: .35; cursor: default; }
+.tl-c.is-busy { background: repeating-linear-gradient(135deg, var(--coral) 0 3px, transparent 3px 6px); box-shadow: none; }
+.tl-c.is-pick { outline: 2px solid var(--blue-600); outline-offset: 1px; position: relative; z-index: 1; }
+.tl-c:not(.is-past):hover { outline: 2px solid var(--blue-600); outline-offset: 1px; }
+.tl-note {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-size: 12px; font-weight: 600; color: var(--ink-2);
+}
+.tl-axis span { text-align: center; font-size: 11px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.tl-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); margin-top: var(--s-2); font-size: var(--text-xs); color: var(--ink-2); }
+.tl-key span { display: inline-flex; align-items: center; gap: 6px; }
+.tl-hint { margin-left: auto; font-style: italic; }
+
 .sched-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); color: var(--ink-2); }
 .sched-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.key { display: inline-block; width: 16px; height: 16px; border-radius: 4px; }
-.key--both { background: var(--green-50); box-shadow: inset 0 0 0 2px var(--green); }
-.key--one { background: var(--blue-50); box-shadow: inset 0 0 0 2px var(--blue-200); }
+.key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+.key--both { background: var(--green); }
+.key--free { background: var(--blue-200); }
+.key--me { background: var(--green); opacity: .55; }
+.key--them { background: transparent; box-shadow: inset 0 0 0 2px var(--blue-600); }
+.key--busy { background: repeating-linear-gradient(135deg, var(--coral) 0 3px, transparent 3px 6px); }
+.key--pick { background: transparent; box-shadow: inset 0 0 0 2px var(--blue-600); }
+.ft-legend .key--both { background: var(--green); box-shadow: inset 0 0 0 2px var(--blue-600); }
+.ft-legend .key--me { opacity: 1; }
 
-.sched-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }
+/* Start times, grouped */
+.sched-times { display: grid; gap: var(--s-3); }
+.st-group-label { margin-bottom: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+.st-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--s-2); }
 .sched-time {
-  min-height: 40px; border: 2px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+  display: grid; justify-items: center; align-content: center; gap: 0; min-height: 44px; padding: 4px;
+  border: 2px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums;
 }
-.sched-time:hover { border-color: var(--blue-600); }
+.sched-time:hover:not(:disabled) { border-color: var(--blue-600); }
+.st-sub { font-size: 11px; font-weight: 600; color: var(--ink-2); }
 .sched-time--one { background: var(--blue-50); border-color: var(--blue-200); }
 .sched-time--both { background: var(--green-50); border-color: var(--green); color: var(--green-ink); font-weight: 700; }
+.sched-time--both .st-sub { color: var(--green-ink); }
+.sched-time--busy { opacity: .55; cursor: not-allowed; border-style: dashed; }
+.sched-time--busy .st-sub { color: var(--coral-ink); }
 .sched-time[aria-pressed="true"] { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+.sched-time[aria-pressed="true"] .st-sub { color: #fff; }
+.sched-times .empty-note .text-link { border: 0; padding: 0; background: none; font: inherit; font-weight: 700; color: var(--blue-ink); cursor: pointer; text-decoration: underline; }
+
 .sched-summary { color: var(--ink); }
+.dialog .sched-summary { color: var(--ink); }
 .sched-summary .plan-status { margin: 0 0 0 4px; vertical-align: middle; }
 .sched-their { color: var(--ink-2); }
-.sched-day:focus-visible, .sched-time:focus-visible, .chip-btn:focus-visible, .sched-tab:focus-visible, .ft-cell:focus-visible {
+.sched-day:focus-visible, .sched-time:focus-visible, .chip-btn:focus-visible, .sched-tab:focus-visible, .ft-cell:focus-visible,
+.sched-lens button:focus-visible, .sched-filter button:focus-visible, .sched-chip:focus-visible {
   outline: 3px solid var(--focus); outline-offset: 2px;
 }
 
+/* Minimized: a button in the bottom corner */
+.sched-chip {
+  position: fixed; right: var(--s-6); bottom: var(--s-6); z-index: 160; max-width: min(360px, calc(100vw - 32px));
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px 0 14px;
+  border: 0; border-radius: var(--r-pill); background: var(--blue-600); color: #fff;
+  font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; box-shadow: var(--shadow-2);
+  animation: dialog-in 220ms var(--ease-out);
+}
+.sched-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched-chip svg { flex-shrink: 0; }
+.sched-chip:hover { background: var(--blue-700); }
+.sched-chip--up { bottom: calc(var(--s-6) + 56px); }
+
 /* "My free times": a week of half-hour boxes */
+.ft-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); flex-wrap: wrap; }
+.ft-compare { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); font-weight: 600; color: var(--ink); cursor: pointer; }
+.ft-compare input { width: 18px; height: 18px; accent-color: var(--blue-600); }
 .ft-wrap { max-height: min(52dvh, 520px); overflow: auto; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--line); overscroll-behavior: contain; }
+.dialog--sched.is-max .ft-wrap { max-height: max(280px, calc(100dvh - 400px)); }
 .ft { min-width: 300px; padding: 0 var(--s-2) var(--s-2); user-select: none; -webkit-user-select: none; }
 .ft-row { display: grid; grid-template-columns: 56px repeat(7, minmax(30px, 1fr)); gap: 3px; }
 .ft-row + .ft-row { margin-top: 3px; }
@@ -1950,7 +2071,8 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
 .ft-cell:hover { background: var(--blue-100); }
 .ft-cell[aria-pressed="true"] { background: var(--green); box-shadow: none; }
 .ft-cell[aria-pressed="true"]:hover { background: #1B8A5B; }
-.dialog-actions--split { justify-content: space-between; }
+.ft.is-compare .ft-cell[data-theirs] { box-shadow: inset 0 0 0 2px var(--blue-600); }
+.ft.is-compare .ft-cell[data-theirs][aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--blue-600), inset 0 0 0 4px var(--surface); }
 .sched-saved { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
 
 /* Reminder pop-up: a compact bar at the top right (so it never covers the chat's message box) */
@@ -1968,7 +2090,7 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
 .rem-actions { display: flex; align-items: center; gap: var(--s-2); flex-shrink: 0; }
 .rem-actions .btn { gap: 6px; }
 .rem-actions .btn svg { width: 16px; height: 16px; }
-.rm .sched-remind, .rm .ft-cell, .rm .chip-btn { animation: none; transition: none; }
+.rm .sched-remind, .rm .ft-cell, .rm .chip-btn, .rm .sched-chip { animation: none; transition: none; }
 
 @media (max-width: 767px) {
   .plan { grid-template-columns: auto minmax(0, 1fr); }
@@ -1977,9 +2099,22 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
   .sched-remind { left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); width: auto; flex-wrap: wrap; padding: var(--s-3); }
   .rem-actions { width: 100%; }
   .rem-x { margin-left: auto; }
-  .dialog--sched { padding: var(--s-5) var(--s-4); }
-  .sched-len { width: 100%; }
-  .sched-times { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .dialog--sched, .dialog--sched.is-max { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; --px: var(--s-4); }
+  .sched-head { padding: calc(var(--s-3) + env(safe-area-inset-top)) var(--s-2) var(--s-2) var(--s-4); }
+  .sched-tabs-row, .sched-scroll, .sched-foot { padding-left: var(--s-4); padding-right: var(--s-4); }
+  .sched-foot { padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom)); }
+  .sched-foot-btns { width: 100%; }
+  .sched-foot-btns .btn { flex: 1; }
+  .sched-days { gap: 4px; }
+  .sd-wd { font-size: 10px; letter-spacing: 0; }
+  .sd-date { font-size: var(--text-base); }
+  .sched-lens { display: flex; }
+  .sched-lens button { flex: 1; padding: 0 6px; }
+  .tl-row { grid-template-columns: 44px minmax(0, 1fr); }
+  .tl-key .tl-hint { display: none; }
+  .st-list { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .sched-chip { bottom: calc(88px + env(safe-area-inset-bottom)); right: var(--s-4); }
+  .sched-chip--up { bottom: calc(144px + env(safe-area-inset-bottom)); }
   .ft-row { grid-template-columns: 44px repeat(7, minmax(0, 1fr)); }
   .ft-day-long { display: none; }
   .ft-day-short { display: inline; }
