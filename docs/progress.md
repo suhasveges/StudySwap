@@ -297,6 +297,11 @@ Update this at the end of every work session, then commit it.
   - Now, if the topic is on your profile ("I can help with" or "I need help with"), picking a new level on Post a swap saves it to your profile right away (toast confirms). Also re-checked when you post
   - Topics that aren't on your profile still only apply to that post. "Adjust your topics" on Home already saved levels (on Save); Settings has no level pickers
 
+- Post a swap: topic summary (2026-11-07, branch feat/swap-topic-summary)
+  - "I need help with" is no longer typed: it's a dropdown of your "I need help with" topics from your profile (add new ones in Adjust your topics on Home). Matching still uses that topic, and its level starts at the one saved on your profile
+  - "What's confusing? (optional)" is now "Topic summary": required (at least 10 characters), moved right under the topic, and it's the description classmates read
+  - No topics on your profile yet: the page says so and links to Adjust your topics. A topic picked from Home is chosen for you; if you have only one topic it's chosen too
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
