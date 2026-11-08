@@ -190,7 +190,9 @@ function renderRoadmap() {
 
 function renderTopicsLink() {
   const n = (profile.skills || []).length, w = (profile.wants || []).length;
-  $('go-topics').textContent = n || w ? `Help with ${n}, need ${w}` : 'Add what you can help with and need';
+  $('go-topics').textContent = n || w
+    ? `Right now you can help with ${plural(n, 'topic', 'topics')} and need help with ${plural(w, 'topic', 'topics')}.`
+    : 'You haven’t added any topics yet.';
 }
 
 function renderAll() {
