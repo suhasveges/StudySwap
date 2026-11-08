@@ -297,6 +297,18 @@ Update this at the end of every work session, then commit it.
   - Now, if the topic is on your profile ("I can help with" or "I need help with"), picking a new level on Post a swap saves it to your profile right away (toast confirms). Also re-checked when you post
   - Topics that aren't on your profile still only apply to that post. "Adjust your topics" on Home already saved levels (on Save); Settings has no level pickers
 
+- Calendar on Home (2026-11-07, branch feat/home-calendar)
+  - The "Coming soon" placeholder in "Where do you want to go?" is now a Calendar tile: the next 7 days (dot = a call, coral dot = an invite to answer) and your next call ("Next: Tomorrow · 4:00–5:00 PM with Maya")
+  - The tile opens a calendar window that looks like a normal week calendar: Today / ‹ › / Week or Day, 7 AM to midnight, red "now" line. Calls are blocks (solid = confirmed, outlined = invite to answer or waiting), your usual free times are lightly shaded. Cancelled/declined calls stay off the grid (still in the chat) to keep it clean
+  - Click a call: details with the same Accept / Decline / Cancel / Call now buttons, plus Open chat / Schedule again
+  - Click an empty time: pick a study partner (shows who's usually free then), and the Schedule a call window opens with that time already picked
+  - "Schedule" button: schedule with or call any study partner now. "Free times" opens the weekly grid; the calendar shading updates when it saves
+  - Maximize (full screen) / restore, minimize to a small "Calendar" button in the corner. Remembers Week/Day and size on this device. Phones: full screen, Day view. Keys: T, ← →, W, D
+  - No new data or rules: it reads the invites + free times js/schedule-ui.js already loads. New file js/calendar-ui.js
+  - Welcome tour: new "Audio calls" and "Your calendar" steps; the Connections step no longer repeats the call details
+  - Tested with fake data in a local browser (not real Firebase): 1280 px, full screen, 390 px, light + dark, no sideways scroll, no console errors. Fixed while testing: clicks on empty times were swallowed, status pills inside dialogs were unreadable
+  - Still needs: a real test with two accounts on the live site after merge + deploy
+
 - Post a swap: topic summary (2026-11-07, branch feat/swap-topic-summary)
   - "I need help with" is no longer typed: it's a dropdown of your "I need help with" topics from your profile (add new ones in Adjust your topics on Home). Matching still uses that topic, and its level starts at the one saved on your profile
   - "What's confusing? (optional)" is now "Topic summary": required (at least 10 characters), moved right under the topic, and it's the description classmates read

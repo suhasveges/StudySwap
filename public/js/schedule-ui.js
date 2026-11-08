@@ -111,6 +111,39 @@ export function visibleInvites(connId) {
 }
 // js/connections.js: call fn() whenever the invites change. Returns a function that stops it.
 export function onInvites(fn) { subs.add(fn); fn(); return () => subs.delete(fn); }
+
+// ---------- For the calendar (js/calendar-ui.js) ----------
+export const whoAmI = () => me;
+export const isReady = () => gotInvites && gotConns;
+// Every call to draw on the calendar, including calls that already happened ('past').
+// -> [{ inv, st, p (their card), name, first }]
+export function calendarItems() {
+  if (!me) return [];
+  const now = Date.now();
+  return invites.map((inv) => {
+    let st = stateOf(inv, now);
+    if (!st && inv.status === 'accepted' && live(inv) && now >= inv.endMs) st = 'past';
+    if (!st) return null;
+    const p = cardOf(inv);
+    return { inv, st, p, name: nameOf(p), first: firstOf(p) };
+  }).filter(Boolean).sort((a, b) => a.inv.startMs - b.inv.startMs);
+}
+// The classmates you can call or schedule with: accepted connections, nobody blocked.
+// -> [{ conn, p, name }], sorted by name
+export function myPartners() {
+  if (!me) return [];
+  const out = [];
+  conns.forEach((c) => {
+    if (c.status !== 'accepted' || !Array.isArray(c.members)) return;
+    const uid = c.members.find((u) => u !== me.uid);
+    if (!uid || hidden.has(uid)) return;
+    const p = { uid, ...((c.cards && c.cards[uid]) || {}) };
+    out.push({ conn: c, p, name: nameOf(p) });
+  });
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+export const describeWhen = (inv, long) => when(inv, long);
+export { openChatFor };
 const changed = () => { subs.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); paintReminder(); };
 
 // ---------- Invite cards ----------
@@ -332,12 +365,13 @@ export async function initScheduleUI(who) {
 // conn = the connection ({ id, topic, ... }), other = { uid, firstName, lastInitial, avatarColor }.
 // tab = 'pick' (default) or 'free'. With conn = null it only shows "My free times".
 let myAvail = null, opening = false;
-export async function openScheduler(conn, other, returnFocus, tab = 'pick') {
+// startMs (optional) = a start time to pick for you (from clicking the calendar).
+export async function openScheduler(conn, other, returnFocus, tab = 'pick', startMs = 0) {
   if (!me || opening || document.querySelector('.dialog--sched')) return;
   opening = true;
-  try { await buildScheduler(conn, other, returnFocus, tab); } finally { opening = false; }
+  try { await buildScheduler(conn, other, returnFocus, tab, startMs); } finally { opening = false; }
 }
-async function buildScheduler(conn, other, returnFocus, tab) {
+async function buildScheduler(conn, other, returnFocus, tab, startMs) {
   const onlyFree = !conn;
   const n = nameOf(other), first = firstOf(other);
   const dlg = document.createElement('dialog');
@@ -441,6 +475,10 @@ async function buildScheduler(conn, other, returnFocus, tab) {
   // ----- Pick a time -----
   const allDays = nextDays();
   let len = 30, dayI = -1, pick = 0;
+  if (startMs && bookable(startMs)) {   // a time picked on the calendar
+    const i = allDays.findIndex((d) => sameDay(d, startMs));
+    if (i >= 0) { dayI = i; pick = startMs; }
+  }
   const lenSel = q('#sched-len');
   q('#sched-topic').value = conn && conn.topic ? String(conn.topic).slice(0, 60) : '';
   const kind = (t) => {
@@ -613,7 +651,7 @@ async function buildScheduler(conn, other, returnFocus, tab) {
     const snapshot = days.slice();
     paintStatus('Saving…');
     saving = saveAvailability(me.uid, snapshot)
-      .then(() => { myAvail = { days: snapshot, tz: myZone() }; if (!dirty) paintStatus(`Saved · ${countFree() / 2} hour${countFree() === 2 ? '' : 's'} a week free`); })
+      .then(() => { myAvail = { days: snapshot, tz: myZone() }; document.dispatchEvent(new CustomEvent('studyswap:free-times', { detail: myAvail })); if (!dirty) paintStatus(`Saved · ${countFree() / 2} hour${countFree() === 2 ? '' : 's'} a week free`); })
       .catch((e2) => { console.error(e2); dirty = true; paintStatus('Couldn’t save. Check your internet connection; we’ll try again.'); saveTimer = setTimeout(saveNow, 5000); });
     return saving;
   }
@@ -684,7 +722,7 @@ async function buildScheduler(conn, other, returnFocus, tab) {
   dlg.showModal();
   if (!q('#sp-free').hidden) scrollGrid();
   if (!onlyFree && tab === 'pick') {
-    const first2 = q('.sched-best-list button') || q('.sched-day[aria-pressed="true"]');
+    const first2 = (pick && q(`[data-time="${pick}"]`)) || q('.sched-best-list button') || q('.sched-day[aria-pressed="true"]');
     if (first2) first2.focus({ preventScroll: true });
     dlg.scrollTop = 0;
   } else cellAt(focusD, focusS).focus({ preventScroll: true });
