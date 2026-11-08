@@ -5,7 +5,8 @@ import {
   updatePassword, sendPasswordResetEmail, deleteUser
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { auth } from './firebase.js';
-import { DEFAULTS, loadMine, saveProfile, saveSettings, saveName, deleteMyData } from './profile-data.js';
+import { DEFAULTS, loadMine, saveProfile, saveSettings, saveName, deleteMyData, savePhotoVis } from './profile-data.js';
+import { initPhoto } from './photo-editor.js';
 import { deleteMyRequests } from './requests.js';
 import { deleteMySocial } from './social.js';
 import { deleteMySessions } from './sessions.js';
@@ -50,6 +51,7 @@ S.savers.privacy = async () => {
   await saveProfile(me, profileValues());
   profileExists = true;
   await saveSettings(me.uid, settingsValues());
+  await savePhotoVis(me, S.values('privacy').photoVis);
 };
 S.savers.notifications = async () => { await saveSettings(me.uid, settingsValues()); };
 S.savers.account = async (v) => {
@@ -113,7 +115,7 @@ S.hooks.deleteAccount = async (password) => {
 // "Reset section" puts these back (and saves)
 // (Topics aren't reset here: they're edited on Home now.)
 S.defaults.profile = { avatarColor: DEFAULTS.avatarColor, cover: DEFAULTS.cover, bio: '' };
-S.defaults.privacy = { profileVis: 'class', wantsVis: 'class', suggest: true, msgPreview: true };
+S.defaults.privacy = { profileVis: 'class', wantsVis: 'class', photoVis: DEFAULTS.photoVis, suggest: true, msgPreview: true };
 S.defaults.notifications = { notifyAll: true, notifyChat: true, connReq: true, connAcc: true, responses: true, notifyMatches: false };
 
 async function start(detail) {
@@ -136,6 +138,7 @@ async function start(detail) {
     S.fill(k, data);
     S.markSaved(k);
   }
+  initPhoto(me, data.photo);   // turns on Upload photo / Adjust / Remove
 }
 
 if (window.StudySwapMe) start(window.StudySwapMe);

@@ -1685,3 +1685,30 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .lv-row .field-label { margin: 0; }
 .lv-row .select--lv { max-width: none; }
 .lv-row .field-hint { flex-basis: 100%; margin: 0; }
+
+/* Profile photos (js/photo-editor.js). Any avatar circle with .has-photo shows the
+   photo (set as an inline background image) instead of the colored initials. */
+.has-photo { background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; color: transparent !important; }
+.photo-row { display: flex; align-items: flex-start; gap: var(--s-4); margin-bottom: var(--s-4); }
+.photo-now {
+  display: grid; place-items: center; flex-shrink: 0; width: 72px; height: 72px; border-radius: 50%;
+  font-family: var(--font-display); font-weight: 700; font-size: 24px; box-shadow: 0 0 0 1px var(--line);
+}
+.photo-row-text { min-width: 0; }
+.photo-row-text .set-hint { margin-top: 2px; }
+.photo-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 var(--s-2); }
+.dialog--photo { width: min(440px, calc(100vw - 32px)); overflow-y: auto; }
+.crop-stage { display: grid; place-items: center; margin-top: var(--s-4); }
+.crop-canvas {
+  display: block; width: min(240px, 100%); aspect-ratio: 1; border-radius: var(--r-md);
+  background: var(--bg); cursor: grab; touch-action: none;
+}
+.crop-canvas.is-dragging { cursor: grabbing; }
+.crop-canvas:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.crop-tools { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-4); }
+.crop-slider { display: grid; grid-template-columns: 48px minmax(0, 1fr) 40px; align-items: center; gap: var(--s-3); font-size: var(--text-sm); font-weight: 600; }
+.crop-slider input { width: 100%; accent-color: var(--blue-600); }
+.crop-slider output { font-variant-numeric: tabular-nums; color: var(--ink-2); text-align: right; }
+.crop-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+.crop-btns .btn { gap: 6px; }
+@media (max-width: 400px) { .photo-row { flex-direction: column; } }

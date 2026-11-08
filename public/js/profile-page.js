@@ -4,7 +4,7 @@
 // The main button depends on how you know each other:
 //   connected -> Message, not connected -> Connect, they asked you -> Accept / Decline,
 //   you asked them -> Request sent (Cancel). Report and Block are always there.
-import { loadMine, loadPublicProfile } from './profile-data.js';
+import { loadMine, loadPublicProfile, paintAvatar } from './profile-data.js';
 import {
   loadConnectionWith, loadConnections, requestConnection, answerConnection, removeConnection, loadBlocks
 } from './social.js';
@@ -30,6 +30,7 @@ function renderHero(p, self) {
   $('pf-name').textContent = self ? `${name} (you)` : name;
   $('pf-avatar').textContent = initialsOf(p);
   $('pf-avatar').className = 'avatar avatar--lg av-' + (p.avatarColor || 'blue');
+  paintAvatar($('pf-avatar'), p.photo);   // their photo, if they have one and you're allowed to see it
   $('pf-cover').setAttribute('data-cover', p.cover || 'graph');
   $('pf-sub').textContent = [LEVELS[p.level], p.school].filter(Boolean).join(', ');
 }
@@ -180,7 +181,7 @@ async function showSelf() {
   mine = d;
   const p = {
     uid: me.uid, firstName: me.first, lastInitial: (me.last || '').charAt(0), level: me.levelKey, school: me.school,
-    avatarColor: d.avatarColor, cover: d.cover, skills: d.skills, skillLevels: d.skillLevels, suggest: d.suggest,
+    avatarColor: d.avatarColor, photo: d.photo, cover: d.cover, skills: d.skills, skillLevels: d.skillLevels, suggest: d.suggest,
     more: { bio: d.bio }, wants: d.wants, wantLevels: d.wantLevels
   };
   renderHero(p, true);
@@ -193,7 +194,9 @@ async function showSelf() {
   $('pf-privacy-card').hidden = false;
   $('pf-privacy').textContent = (d.profileVis === 'connections'
     ? 'Classmates you aren’t connected with see your name, school and the topics you can help with. Your connections see everything.'
-    : 'Students at your school can see your profile.') + ' Your email and birthdate always stay private.';
+    : 'Students at your school can see your profile.')
+    + (d.photo ? (d.photoVis === 'class' ? ' Your photo is visible to your school.' : ' Only your connections see your photo.') : '')
+    + ' Your email and birthdate always stay private.';
 }
 
 async function showOther(uid) {

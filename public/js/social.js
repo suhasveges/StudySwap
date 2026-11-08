@@ -85,6 +85,7 @@ export const REASONS = [
   ['unsafe', 'Makes me feel unsafe'],
   ['bullying', 'Bullying or harassment'],
   ['inappropriate', 'Inappropriate content'],
+  ['photo', 'Inappropriate profile photo'],
   ['personal-info', 'Asking for or sharing personal info'],
   ['spam', 'Spam or off-topic'],
   ['other', 'Something else']

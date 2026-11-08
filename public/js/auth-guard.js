@@ -13,6 +13,7 @@ import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
 import { TERMS_VERSION } from './terms.js';
+import { paintAvatar } from './profile-data.js';
 
 const Prefs = window.StudySwapPrefs;   // from js/prefs.js
 
@@ -80,6 +81,18 @@ function showMe(profile, user) {
   window.StudySwapMe = me;
   document.dispatchEvent(new CustomEvent('studyswap:me', { detail: me }));
   showRequestCount(me.uid);
+  showMyPhoto(me.uid);
+}
+
+// Your profile photo (if you uploaded one) in your avatar circles. Settings sends
+// "studyswap:photo" when you change it, so it updates right away.
+async function showMyPhoto(uid) {
+  const paint = (photo) => document.querySelectorAll('.avatar--me').forEach((el) => paintAvatar(el, photo));
+  document.addEventListener('studyswap:photo', (e) => paint(e.detail));
+  try {
+    const snap = await getDoc(doc(db, 'profilePhotos', uid));
+    if (snap.exists()) paint(snap.data().photo);
+  } catch (err) { /* no photo shown; the initials stay */ }
 }
 
 // The number on the Connections menu item: requests waiting for you.

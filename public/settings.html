@@ -240,9 +240,24 @@
 
               <div class="profile-edit">
                 <div class="set-card">
-                  <fieldset class="set-sec" data-keywords="avatar color initials picture photo">
+                  <fieldset class="set-sec" data-keywords="avatar color initials picture photo upload crop rotate">
                     <legend><h3>Avatar</h3></legend>
-                    <p class="field-hint">No photos for now, to keep everyone safe. Pick a color for your initials.</p>
+                    <!-- Profile photo: js/photo-editor.js (buttons stay off until your account loads) -->
+                    <div class="photo-row">
+                      <span class="photo-now av-blue" id="photo-now" aria-hidden="true"></span>
+                      <div class="photo-row-text">
+                        <p class="set-label" id="photo-label">Profile photo</p>
+                        <p class="set-hint" id="photo-status">Upload a photo, then move, zoom or turn it to fit the circle. Keep it school-friendly: a clear photo of you, nothing else.</p>
+                        <div class="photo-btns">
+                          <button class="btn btn--secondary btn--sm" type="button" id="photo-pick" data-silent disabled>Upload photo</button>
+                          <button class="btn btn--ghost btn--sm" type="button" id="photo-adjust" data-silent hidden>Adjust</button>
+                          <button class="btn btn--ghost btn--sm" type="button" id="photo-remove" data-silent hidden>Remove</button>
+                        </div>
+                        <p class="field-hint"><a class="text-link" href="#privacy">Choose who can see your photo</a></p>
+                      </div>
+                      <input type="file" id="photo-file" accept="image/*" data-ignore hidden>
+                    </div>
+                    <p class="field-hint">Color for your initials. People who can’t see your photo see these.</p>
                     <div class="swatches">
                       <label class="swatch-opt" title="Blue"><input type="radio" name="avatarColor" value="blue" checked><span class="swatch-dot av-blue" aria-hidden="true"></span><span class="sr-only">Blue</span></label>
                       <label class="swatch-opt" title="Navy"><input type="radio" name="avatarColor" value="navy"><span class="swatch-dot av-navy" aria-hidden="true"></span><span class="sr-only">Navy</span></label>
@@ -338,6 +353,12 @@
                   <label class="radio-row"><input type="radio" name="wantsVis" value="class" checked><span><strong>My class</strong><span class="set-hint">Shown on your profile.</span></span></label>
                   <label class="radio-row"><input type="radio" name="wantsVis" value="connections"><span><strong>Only people I’ve connected with</strong><span class="set-hint">Your swap posts still show the topic you need. Your profile topics won’t be used for swap suggestions.</span></span></label>
                   <p class="field-hint">Topics you can help with stay visible to your class, because that’s how classmates find a mutual swap.</p>
+                </fieldset>
+
+                <fieldset class="set-sec" data-keywords="photo picture avatar visibility who can see">
+                  <legend><h3>Who can see your profile photo</h3></legend>
+                  <label class="radio-row"><input type="radio" name="photoVis" value="class"><span><strong>My class</strong><span class="set-hint">Students at your school see your photo.</span></span></label>
+                  <label class="radio-row"><input type="radio" name="photoVis" value="connections" checked><span><strong>Only people I’ve connected with</strong><span class="set-hint">Everyone else sees your colored initials.</span></span></label>
                 </fieldset>
 
                 <section class="set-sec" aria-labelledby="g-disc" data-keywords="discoverability suggest swap helper hide notification preview">
@@ -573,8 +594,8 @@
                       <p>A trusted adult at your school reviews reports. The person isn’t told who reported them.</p>
                     </details>
                     <details>
-                      <summary>Why can’t I add a profile photo?</summary>
-                      <p>To keep everyone safe, the first version of StudySwap has no photo or file uploads. You can pick a color for your initials instead.</p>
+                      <summary>Can I add a profile photo?</summary>
+                      <p>Yes. Go to Profile, choose Upload photo, then drag, zoom or turn it so it fits the circle. In Privacy you choose who sees it: your class, or only people you’ve connected with (everyone else sees your initials). Keep it school-friendly. Photos can be reported, and a trusted adult can remove them. Chat stays text only.</p>
                     </details>
                     <details>
                       <summary>What does StudySwap store about me?</summary>
@@ -631,6 +652,41 @@
       <div class="dialog-actions">
         <button class="btn btn--ghost" value="cancel" id="confirm-no" data-silent>Keep editing</button>
         <button class="btn btn--primary btn--sm" value="ok" id="confirm-yes" data-silent>Discard</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Profile photo editor (js/photo-editor.js): drag to move, zoom, turn and tilt -->
+  <dialog class="dialog dialog--photo" id="photo-dialog" aria-labelledby="photo-title" aria-describedby="photo-help">
+    <form method="dialog" novalidate>
+      <h2 id="photo-title">Adjust your photo</h2>
+      <p id="photo-help">Drag the photo to move it. Zoom, turn or tilt it until it looks right. Only the part inside the circle is shown.</p>
+      <div class="crop-stage">
+        <canvas id="crop-canvas" class="crop-canvas" tabindex="0" role="img"
+          aria-label="Your photo. Use the arrow keys to move it, plus and minus to zoom."></canvas>
+      </div>
+      <div class="crop-tools">
+        <label class="crop-slider" for="crop-zoom">
+          <span class="crop-slider-name">Zoom</span>
+          <input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1">
+        </label>
+        <label class="crop-slider" for="crop-tilt">
+          <span class="crop-slider-name">Tilt</span>
+          <input type="range" id="crop-tilt" min="-45" max="45" step="1" value="0" aria-describedby="crop-tilt-out">
+          <output id="crop-tilt-out" for="crop-tilt">0°</output>
+        </label>
+        <div class="crop-btns">
+          <button class="btn btn--ghost btn--sm" type="button" id="crop-left" data-silent>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Turn left</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="crop-right" data-silent>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Turn right</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="crop-reset" data-silent>Reset</button>
+        </div>
+      </div>
+      <p class="field-error" id="photo-err" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="btn btn--ghost" type="button" id="photo-cancel" data-silent>Cancel</button>
+        <button class="btn btn--primary btn--sm" type="button" id="photo-save" data-silent>Save photo</button>
       </div>
     </form>
   </dialog>

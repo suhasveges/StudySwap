@@ -9,6 +9,7 @@
 //   profileMore/{uid}   bio + who can see it ("class" or "connections"). (headline and courses
 //                       are no longer used; they are always saved empty.)
 //   profileWants/{uid}  topics you want help with (+ wantLevels) + who can see them.
+//   profilePhotos/{uid} your profile photo (a small JPEG saved as text, '' = none) + who can see it.
 //   settings/{uid}      notification choices. Owner only.
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp
@@ -20,16 +21,18 @@ export const DEFAULTS = {
   avatarColor: 'blue', cover: 'graph', skills: [], skillLevels: [], suggest: true,
   headline: '', bio: '', courses: [], profileVis: 'class',
   wants: [], wantLevels: [], wantsVis: 'class',
+  photo: '', photoVis: 'connections',
   notifyAll: true, notifyChat: true, connReq: true, connAcc: true, responses: true, notifyMatches: false, msgPreview: true
 };
 
 // Everything about me, merged with defaults for anything not saved yet.
 export async function loadMine(uid) {
-  const [p, m, w, s] = await Promise.all([
+  const [p, m, w, s, ph] = await Promise.all([
     getDoc(doc(db, 'profiles', uid)),
     getDoc(doc(db, 'profileMore', uid)),
     getDoc(doc(db, 'profileWants', uid)),
-    getDoc(doc(db, 'settings', uid))
+    getDoc(doc(db, 'settings', uid)),
+    getDoc(doc(db, 'profilePhotos', uid))
   ]);
   const out = { ...DEFAULTS };
   if (p.exists()) {
@@ -47,6 +50,10 @@ export async function loadMine(uid) {
   if (s.exists()) {
     const { updatedAt, ...rest } = s.data();
     Object.assign(out, rest);
+  }
+  if (ph.exists()) {
+    const d = ph.data();
+    Object.assign(out, { photo: isPhoto(d.photo) ? d.photo : '', photoVis: d.vis === 'class' ? 'class' : 'connections' });
   }
   out.exists = p.exists();
   return out;
@@ -95,6 +102,32 @@ export async function saveSettings(uid, data) {
   });
 }
 
+// ---------- Profile photo ----------
+// A photo is a small JPEG saved as text: "data:image/jpeg;base64,....". Only that exact
+// shape is accepted (the Security Rules check it too), so it's safe to show as an image.
+export const isPhoto = (v) => typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
+
+// Show a photo inside an avatar circle (or go back to the colored initials if there's none).
+export function paintAvatar(el, photo) {
+  if (!el) return;
+  if (isPhoto(photo)) { el.style.backgroundImage = `url("${photo}")`; el.classList.add('has-photo'); }
+  else { el.style.backgroundImage = ''; el.classList.remove('has-photo'); }
+}
+
+// Save a new photo ('' removes it). vis = who can see it ('class' or 'connections').
+// merge: true so changing the photo never touches the privacy choice, and the other way around.
+export async function savePhoto(me, photo, vis) {
+  await setDoc(doc(db, 'profilePhotos', me.uid), {
+    school: me.school, photo: isPhoto(photo) ? photo : '',
+    vis: vis === 'class' ? 'class' : 'connections', updatedAt: serverTimestamp()
+  }, { merge: true });
+}
+export async function savePhotoVis(me, vis) {
+  await setDoc(doc(db, 'profilePhotos', me.uid), {
+    school: me.school, vis: vis === 'class' ? 'class' : 'connections', updatedAt: serverTimestamp()
+  }, { merge: true });
+}
+
 // Change first/last name: the private record and (if it exists) the public profile, together.
 export async function saveName(uid, firstName, lastName, profileExists) {
   const batch = writeBatch(db);
@@ -109,7 +142,7 @@ export async function saveName(uid, firstName, lastName, profileExists) {
 
 // Delete everything this person has stored. (The login itself is deleted separately.)
 export async function deleteMyData(uid) {
-  for (const c of ['profiles', 'profileMore', 'profileWants', 'settings', 'prefs', 'users']) {
+  for (const c of ['profilePhotos', 'profiles', 'profileMore', 'profileWants', 'settings', 'prefs', 'users']) {
     await deleteDoc(doc(db, c, uid));
   }
 }
@@ -126,9 +159,10 @@ export async function loadPublicProfile(uid) {
     try { const d = await getDoc(doc(db, c, uid)); return { data: d.exists() ? d.data() : {}, locked: false }; }
     catch (err) { return { data: null, locked: true }; }   // permission denied = hidden from me
   };
-  const [more, wants] = await Promise.all([part('profileMore'), part('profileWants')]);
+  const [more, wants, photo] = await Promise.all([part('profileMore'), part('profileWants'), part('profilePhotos')]);
   return {
     uid, ...p.data(),
+    photo: photo.data && isPhoto(photo.data.photo) ? photo.data.photo : '',
     more: more.data, moreLocked: more.locked,
     wants: wants.data ? (wants.data.wants || []) : null, wantsLocked: wants.locked,
     wantLevels: wants.data ? levelsOf(paired(wants.data.wants, wants.data.wantLevels)) : []

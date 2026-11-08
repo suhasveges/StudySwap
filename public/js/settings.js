@@ -222,6 +222,13 @@
     }).join('') : '<li class="empty-note">None yet</li>';
   };
   var split = function (v) { return v ? v.split('|') : []; };
+  // Your profile photo (set by js/photo-editor.js through API.setPhoto). '' = none.
+  var myPhoto = '';
+  var paintPhoto = function (el, show) {
+    var ok = show && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(myPhoto);
+    el.style.backgroundImage = ok ? 'url("' + myPhoto + '")' : '';
+    el.classList.toggle('has-photo', ok);
+  };
 
   var updatePreview = function () {
     var first = acc.firstName.value.trim();
@@ -233,6 +240,11 @@
     $('pv-name').textContent = name;
     $('pv-initials').textContent = initials;
     $('pv-initials').className = 'pv-avatar av-' + color;
+    $('photo-now').className = 'photo-now av-' + color;
+    $('photo-now').textContent = initials;
+    paintPhoto($('photo-now'), true);
+    // The preview shows your photo only to people allowed to see it (Privacy > photo)
+    paintPhoto($('pv-initials'), viewAs === 'connection' || priv.photoVis.value === 'class');
     document.querySelectorAll('.swatch-dot').forEach(function (d) { d.textContent = initials; });
     $('pv-card').setAttribute('data-cover', pro.cover.value || 'graph');
 
@@ -584,6 +596,7 @@
       return out;
     },
     isDirty: function (k) { return changed(k); },
+    setPhoto: function (photo) { myPhoto = photo || ''; updatePreview(); },
     toast: toast,
     ask: ask                  // confirm pop-up, returns a Promise<boolean>
   };

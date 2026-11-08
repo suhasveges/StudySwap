@@ -177,6 +177,23 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
+    // Profile photo (Settings > Profile > Upload photo). The photo is cropped and shrunk in
+    // the browser to a small JPEG (256 x 256) and saved as text ("data:image/jpeg;base64,...")
+    // because Firebase Storage isn't free anymore. photo == '' means "no photo".
+    // vis = who can see it: 'class' (your school) or 'connections' (only people you've
+    // connected with). Everyone else sees your colored initials.
+    match /profilePhotos/{uid} {
+      allow read: if isOwner(uid) || (sameSchool() && resource.data.vis == 'class') || connectedWith(uid);
+      allow create, update: if writeOkWith(uid, ['school', 'vis', 'updatedAt'], ['photo'])
+        && request.resource.data.vis in ['class', 'connections']
+        && (!('photo' in request.resource.data)
+            || request.resource.data.photo == ''
+            || (request.resource.data.photo is string
+                && request.resource.data.photo.size() <= 150000
+                && request.resource.data.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
+      allow delete: if isOwner(uid);
+    }
+
     // Notification choices (Settings > Notifications + "show message text"). Owner only.
     match /settings/{uid} {
       allow read, delete: if isOwner(uid);
@@ -318,7 +335,7 @@ service cloud.firestore {
         && request.resource.data.targetUid is string && request.resource.data.targetUid.size() <= 128
         && request.resource.data.targetType in ['user', 'request', 'message']
         && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 200
-        && request.resource.data.reason in ['unsafe', 'bullying', 'inappropriate', 'spam', 'personal-info', 'other']
+        && request.resource.data.reason in ['unsafe', 'bullying', 'inappropriate', 'photo', 'spam', 'personal-info', 'other']
         && request.resource.data.note is string && request.resource.data.note.size() <= 500
         && request.resource.data.school == me().school
         && request.resource.data.status == 'new'

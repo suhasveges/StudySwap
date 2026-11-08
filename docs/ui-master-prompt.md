@@ -12,7 +12,7 @@ Read this before building or changing any StudySwap screen. It follows docs/spec
 - No fake match percentages. Every match shows a plain-language reason.
 - No file uploads, no images in chat. Text notes and links only.
 - Every person card has a way to report and block.
-- Show only display name and grade. No photos of real faces, no location, no phone.
+- Show only display name and grade. No location, no phone. Optional profile photo (decided 2026-11-07): the owner crops it in the browser and chooses who sees it (class or connections only); everyone else sees colored initials. No other images.
 - Not in the spec, so not in the UI: groups, study rooms, badges, streaks, leaderboards, trust scores, AI assistant, resources library, scheduled sessions (P1).
 - Every list needs a loading, empty, and error state.
 
