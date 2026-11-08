@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
 const form = $('ask-form');
-const topic = $('ask-topic'), course = $('ask-course'), deadline = $('ask-deadline'), details = $('details');
+const topic = $('ask-topic'), details = $('details');
 const offerInput = $('offer-add');
 const askLevel = $('ask-level'), offerLevel = $('offer-lv');
 // Level dropdowns (a chip's dropdown also offers "Pick a level" for old topics without one)
@@ -65,10 +65,6 @@ function preview() {
   const t = topic.value.trim();
   $('pv-topic').textContent = t || 'Your topic';
   $('pv-level').textContent = levelLabel(askLevel.value);
-  const chips = [];
-  if (course.value.trim()) chips.push(`<span class="chip">${esc(course.value.trim())}</span>`);
-  if (deadline.value.trim()) chips.push(`<span class="chip chip--due">Before ${esc(deadline.value.trim())}</span>`);
-  $('pv-chips').innerHTML = chips.join('');
   $('pv-details').textContent = details.value.trim();
   $('pv-details').hidden = !details.value.trim();
   $('pv-offers').innerHTML = offers.length ? offers.map((o) => `<span class="chip chip--ok">${esc(o.t)}${levelTag(o.lv, esc)}</span>`).join('')
@@ -171,10 +167,7 @@ function showMatches() {
   }, 200);
 }
 
-[course, deadline, details].forEach((el) => el.addEventListener('input', () => {
-  preview();
-  if (el === details) setErr('details-err', '');
-}));
+details.addEventListener('input', () => { preview(); setErr('details-err', ''); });
 topic.addEventListener('change', () => {
   setErr('ask-topic-err', '');
   if (profile) levelFromProfile();
@@ -211,7 +204,7 @@ form.addEventListener('submit', async (e) => {
       setErr('ask-form-err', `You already have ${MAX_OPEN} open swap posts. Mark one as done or close it on Home first.`);
       return;
     }
-    await postRequest(me, profile || {}, { topic: t, topicLevel: askLevel.value, offers, course: course.value.trim(), deadline: deadline.value.trim(), details: details.value.trim() });
+    await postRequest(me, profile || {}, { topic: t, topicLevel: askLevel.value, offers, course: '', deadline: '', details: details.value.trim() });
     try { sessionStorage.setItem('studyswap-toast', `Posted. Classmates who fit both ways will see your swap for “${t}”.`); } catch (e2) { /* toast just won't show */ }
     location.href = 'index.html#mine-title';
   } catch (err) {

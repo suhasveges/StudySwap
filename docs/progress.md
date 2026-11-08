@@ -302,6 +302,8 @@ Update this at the end of every work session, then commit it.
   - "What's confusing? (optional)" is now "Topic summary": required (at least 10 characters), moved right under the topic, and it's the description classmates read
   - No topics on your profile yet: the page says so and links to Adjust your topics. A topic picked from Home is chosen for you; if you have only one topic it's chosen too
 
+- Post a swap: header is just "I need help with [topic]." (2026-11-07, branch feat/swap-topic-only). Removed the optional "in a course" and "before a day" blanks (and their chips in the preview). New posts save them empty; older posts still show theirs
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
