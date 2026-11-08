@@ -275,6 +275,12 @@ Update this at the end of every work session, then commit it.
   - Tested with the call test suite + new menu checks: 92/92
 - 2026-11-07: Bio keeps its line breaks (branch fix/bio-line-breaks). A bio written on several lines now shows on several lines on the Profile page (yours and classmates') and in the Settings preview (it was always saved with the breaks; the display ignored them). Tested 10/10 at 1440 and 390 px
 
+- 2026-11-07: Topics banner on Home (branch feat/home-topics-banner)
+  - The big blue Home banner ("Stuck on something? Swap for it." with the "I need help with ___" box) is now "Adjust your topics": a short explanation, an "Adjust your topics" button that opens the topics pop-up, and a line like "Right now you can help with 2 topics and need help with 3 topics."
+  - Posting a swap is still the Swap item in the sidebar
+  - The "Adjust your topics" row in the upper-right "Where do you want to go?" box is now a greyed-out "Coming soon" placeholder (not clickable). We'll decide what goes there later
+  - The welcome tour's topics step still points at the (moved) Adjust your topics button
+
 ## In progress
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
