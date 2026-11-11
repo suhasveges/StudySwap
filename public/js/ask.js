@@ -7,6 +7,8 @@ import {
   TOPIC_LEVELS, paired, defaultLevel, levelOk, levelLabel, levelTag, levelsOf
 } from './requests.js';
 import { requestConnection, loadBlocks } from './social.js';
+import { attachTopicInput } from './topic-input.js';
+import { tidy } from './topic-check.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -82,21 +84,21 @@ function renderOffers() {
   showMatches();
 }
 
-function addOffer() {
-  const t = offerInput.value.trim().replace(/\s+/g, ' ');
-  if (!t) { offerInput.focus(); return; }
-  if (offers.some((o) => o.t.toLowerCase() === t.toLowerCase())) { setErr('offers-err', `“${t}” is already on your list.`); return; }
-  if (offers.length >= MAX_OFFERS) { setErr('offers-err', `You can list up to ${MAX_OFFERS} topics.`); return; }
-  offers.push({ t: t.slice(0, 40), lv: offerLevel.value });
-  offerInput.value = '';
-  setErr('offers-err', '');
-  renderOffers();
-  saveLevelsToProfile();
-  if (!offerInput.disabled) offerInput.focus();
-}
+// Checks spelling, nicknames, junk and repeats before adding (topic-input.js)
+const offerBox = attachTopicInput({
+  input: offerInput,
+  errEl: $('offers-err'),
+  getExisting: () => offers.map((o) => o.t),
+  onAdd: (t) => {
+    if (offers.length >= MAX_OFFERS) return `You can list up to ${MAX_OFFERS} topics.`;
+    offers.push({ t, lv: offerLevel.value });
+    renderOffers();
+    saveLevelsToProfile();
+    return '';
+  },
+});
+const addOffer = offerBox.add;
 $('offer-add-btn').addEventListener('click', addOffer);
-offerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addOffer(); } });
-offerInput.addEventListener('input', () => setErr('offers-err', ''));
 $('offers-list').addEventListener('change', (e) => {
   const sel = e.target.closest('.chip-lvsel');
   if (!sel) return;
@@ -190,7 +192,10 @@ form.addEventListener('submit', async (e) => {
     details.focus();
     return;
   }
-  if (offerInput.value.trim()) addOffer();      // typed but didn't press Add: count it
+  if (offerInput.value.trim()) {                // typed but didn't press Add: count it
+    addOffer();
+    if (offerInput.value.trim()) return;         // not added: a "Did you mean" question or an error is showing
+  }
   if (!offers.length) { setErr('offers-err', 'Add at least one topic you can help with. That’s what makes it a swap.'); offerInput.focus(); return; }
   if (!me) { setErr('ask-form-err', 'Still loading your account. Try again in a moment.'); return; }
   const btn = $('ask-post');
@@ -225,7 +230,8 @@ async function start(detail) {
     // and the topic's level from my wanted topics
     renderNeedOptions();
     if (!levelTouched) { setLevelDefaults(me.levelKey); levelFromProfile(); }
-    if (!offers.length) { offers = uniqueTopics(paired(profile.skills, profile.skillLevels)).slice(0, MAX_OFFERS); renderOffers(); }
+    // (older topics were saved as typed: show them with tidy capitals, "ap bio" -> "AP Bio")
+    if (!offers.length) { offers = uniqueTopics(paired(profile.skills, profile.skillLevels)).slice(0, MAX_OFFERS).map((o) => ({ ...o, t: tidy(o.t) || o.t })); renderOffers(); }
     preview();
     document.querySelectorAll('.req .avatar--me').forEach((a) => { a.classList.add('av-' + (profile.avatarColor || 'blue')); });
   } catch (err) {

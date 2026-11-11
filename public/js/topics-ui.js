@@ -3,6 +3,8 @@
 // saveProfile as Settings, so everything else on your profile stays as it is.
 import { saveProfile } from './profile-data.js';
 import { TOPIC_LEVELS, paired, topicsOf, levelsOf, defaultLevel, levelOk } from './requests.js';
+import { attachTopicInput } from './topic-input.js';
+import { tidy } from './topic-check.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, k) => (window.StudySwapToast || (() => {}))(m, k);
@@ -32,7 +34,9 @@ function editor(key, title, hint, placeholder, want, lvl) {
 
 // me = auth-guard info, profile = loadMine() result. onSaved(newProfile) runs after saving.
 export function openTopics(me, profile, onSaved, returnFocus) {
-  const lists = { skills: paired(profile.skills, profile.skillLevels), wants: paired(profile.wants, profile.wantLevels) };
+  // Older topics were saved as typed ("ap bio"): show them with tidy capitals ("AP Bio")
+  const tidyAll = (list) => list.map((x) => ({ ...x, t: tidy(x.t) || x.t }));
+  const lists = { skills: tidyAll(paired(profile.skills, profile.skillLevels)), wants: tidyAll(paired(profile.wants, profile.wantLevels)) };
   const lvl = defaultLevel(me.levelKey);
   const dlg = document.createElement('dialog');
   dlg.className = 'dialog dialog--topics';
@@ -62,20 +66,18 @@ export function openTopics(me, profile, onSaved, returnFocus) {
       list.innerHTML = lists[key].length ? lists[key].map(({ t, lv }, i) => `<li><span class="${cls} chip--edit">${esc(t)}<select class="chip-lvsel" data-i="${i}" aria-label="Level for ${esc(t)}">${levelOptions(lv)}</select><button class="chip-x" type="button" data-silent data-i="${i}" aria-label="Remove ${esc(t)}">${xIcon}</button></span></li>`).join('')
         : '<li class="empty-note">No topics yet.</li>';
     };
-    const add = () => {
-      const t = input.value.replace(/\s+/g, ' ').trim().replace(/\|/g, '');
-      if (!t) { input.focus(); return; }
-      if (lists[key].some((x) => x.t.toLowerCase() === t.toLowerCase())) { err.textContent = `“${t}” is already on your list.`; return; }
-      if (lists[key].length >= MAX) { err.textContent = `You can list up to ${MAX} topics. Remove one first.`; return; }
-      lists[key].push({ t: t.slice(0, 40), lv: lvSel.value });
-      input.value = '';
-      err.textContent = '';
-      render();
-      input.focus();
-    };
-    sec.querySelector('[data-add]').addEventListener('click', add);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-    input.addEventListener('input', () => { err.textContent = ''; });
+    // Checks spelling, nicknames, junk and repeats before adding (topic-input.js)
+    const box = attachTopicInput({
+      input, errEl: err,
+      getExisting: () => lists[key].map((x) => x.t),
+      onAdd: (t) => {
+        if (lists[key].length >= MAX) return `You can list up to ${MAX} topics. Remove one first.`;
+        lists[key].push({ t, lv: lvSel.value });
+        render();
+        return '';
+      },
+    });
+    sec.querySelector('[data-add]').addEventListener('click', box.add);
     list.addEventListener('change', (e) => {
       const sel = e.target.closest('.chip-lvsel');
       if (sel) lists[key][Number(sel.dataset.i)].lv = sel.value;
@@ -99,7 +101,9 @@ export function openTopics(me, profile, onSaved, returnFocus) {
     e.preventDefault();
     // Typed a topic but didn't press Add: count it
     dlg.querySelectorAll('.topics-sec').forEach((sec) => { if (sec.querySelector('input').value.trim()) sec.querySelector('[data-add]').click(); });
-    if ([...dlg.querySelectorAll('.topics-sec .field-error')].some((x) => x.textContent)) return;
+    // Still text in a box = it wasn't added (a typo question or an error is showing)
+    const stuck = [...dlg.querySelectorAll('.topics-sec input')].find((x) => x.value.trim());
+    if (stuck) { if (!stuck.closest('.topics-sec').querySelector('.topic-fix--ask')) stuck.focus(); return; }
     const btn = form.querySelector('[type=submit]');
     btn.disabled = true;
     btn.textContent = 'Saving…';
