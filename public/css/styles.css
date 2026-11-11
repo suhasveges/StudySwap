@@ -1191,6 +1191,36 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
 .chip-add { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
 .chip-add .input { flex: 1; min-width: 0; min-height: 40px; }
 
+/* Smart topic box (topic-input.js): suggestions while typing + "Did you mean ...?" */
+.topic-ac-row { position: relative; }
+.topic-ac {
+  position: absolute; z-index: 30; margin: 0; padding: var(--s-1);
+  list-style: none; max-height: 240px; overflow-y: auto;
+  background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-2);
+}
+.topic-ac[hidden] { display: none; }
+.topic-ac [role=option] {
+  padding: var(--s-2) var(--s-3); border-radius: 8px; cursor: pointer;
+  font-size: var(--text-sm); font-weight: 600; color: var(--ink);
+}
+.topic-ac [role=option]:hover, .topic-ac [aria-selected="true"] { background: var(--blue-50); color: var(--blue-ink); }
+.topic-fix {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: var(--s-2);
+  font-size: var(--text-sm); color: var(--ink-2);
+}
+.topic-fix[hidden] { display: none; }
+.topic-fix--ask { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--blue-50); color: var(--ink); }
+.topic-fix-opt {
+  padding: 4px 12px; border: 0; border-radius: var(--r-pill); background: var(--blue-600); color: #fff;
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.topic-fix-opt:hover { background: var(--blue-700); }
+.topic-fix-keep {
+  margin-left: auto; padding: 4px 0; border: 0; background: none; color: var(--blue-ink);
+  font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
+}
+.topic-fix button:focus-visible { outline: 3px solid var(--blue-200); outline-offset: 2px; }
+
 /* Topic levels: a dropdown next to "Add a topic", a small tag on chips,
    and a tiny dropdown inside editable chips to change a topic's level */
 .select--lv {

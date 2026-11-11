@@ -339,6 +339,17 @@ Update this at the end of every work session, then commit it.
   - "Schedule a call" pop-up: days that already have a call get a ring, and the picked day lists "Already taken that day" (time, who, waiting or not). It redraws by itself whenever a call is scheduled, accepted or cancelled, so a new call shows as taken right away
   - Checked: the big Calendar window (next to Upcoming calls) already redraws live when a call is scheduled
 
+- Topic autocorrect (2026-11-10, branch feat/topic-autocorrect). Screen changes only: no database or rules changes
+  - Where: "Adjust your topics" on Home and "I can help with" on Post a swap
+  - Dropdown while typing ("Fre" -> French, French I, ...), arrow keys + Enter or click
+  - On Add: capitals fixed ("ap calc bc" -> AP Calculus BC), nicknames swapped ("bio" -> Biology, "apush" -> AP US History, "algebra 2" -> Algebra II), "I need help with ..." trimmed off
+  - Typos: "Did you mean “French”?" with a button, plus "Keep “Fwench”"
+  - Blocked with a message: keyboard mashing / random letters, "idk"/"stuff", too short, rude words, contact info (phone, email, links, @handles, Snapchat etc.), two topics in one box, repeats (also "Bio" when "Biology" is listed)
+  - Topics not on the list are still allowed, tidied ("marine biology" -> Marine Biology)
+  - Older saved topics show with tidy capitals in those two editors (saved that way on the next save)
+  - New files: js/topic-list.js (330 courses/topics + nicknames, add lines to grow it), js/topic-check.js (the rules), js/topic-input.js (the box). No AI, nothing sent anywhere
+  - Tested the rules in the terminal with ~120 inputs. Not browser-tested: needs a click-through by hand
+
 - 2026-11-07: live site is deployed from main (includes PRs #23 to #27). Verified on studyswap-d0cd1.web.app: no made-up names left (Maya R., Leo C., Priya S., Sam K., Jordan, Alex M.). Deploy from main from now on
 - Google sign-in window should say "to continue to StudySwap": owner sets App name in Google Cloud > Google Auth Platform > Branding
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
