@@ -13,12 +13,13 @@ function makeDialog(html) {
   return dlg;
 }
 
-// target: { uid, type: 'user' | 'request' | 'message', id }, name: "First L."
+// target: { uid, type: 'user' | 'request' | 'message' | 'call', id, messages? }, name: "First L."
 export function openReport(me, target, name, returnFocus) {
   const dlg = makeDialog(`
     <form novalidate>
       <h2 id="rep-title">Report ${esc(name)}</h2>
-      <p>A trusted adult at your school will review this. ${esc(name)} won’t know who reported them.</p>
+      <p>A StudySwap admin will review this. ${esc(name)} won’t know who reported them.</p>
+      ${target.messages && target.messages.length ? `<p class="field-hint">The last ${target.messages.length === 1 ? 'message' : target.messages.length + ' messages'} of this chat will be included, so the admin can see what happened.</p>` : ''}
       <fieldset class="report-reasons">
         <legend class="field-label">What’s wrong?</legend>
         ${REASONS.map(([v, label], i) => `<label class="check"><input type="radio" name="reason" value="${v}"${i === 0 ? '' : ''}> ${esc(label)}</label>`).join('')}

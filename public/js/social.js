@@ -2,7 +2,7 @@
 //   connections/{a_b}            one per pair of students (a_b = the two user ids, sorted)
 //   connections/{a_b}/messages   chat, only once the connection is accepted
 //   blocks/{blocker_blocked}     a block (hides both people from each other)
-//   reports/{id}                 a report; only a trusted adult can read these (Firebase console)
+//   reports/{id}                 a report; only admins can read these (admin.html)
 import {
   collection, query, where, orderBy, limit, getDocs, getDoc, setDoc, addDoc, doc, updateDoc, deleteDoc,
   onSnapshot, serverTimestamp
@@ -104,7 +104,9 @@ export async function fileReport(me, target) {
     note: (target.note || '').slice(0, 500),
     school: me.school,
     status: 'new',
-    createdAt: serverTimestamp()
+    createdAt: serverTimestamp(),
+    // From a chat: a copy of the last few messages, because admins can't read chats
+    ...(target.messages && target.messages.length ? { messages: target.messages.slice(-10) } : {})
   });
 }
 
