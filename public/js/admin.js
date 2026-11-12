@@ -238,7 +238,15 @@ document.querySelectorAll('[data-seg="adm"] .seg-btn').forEach((b) => b.addEvent
 // ---------- Start ----------
 async function start(meInfo) {
   me = meInfo;
-  const isAdmin = await getDoc(doc(db, 'admins', me.uid)).then((d) => d.exists()).catch(() => false);
+  let isAdmin = false;
+  try {
+    isAdmin = (await getDoc(doc(db, 'admins', me.uid))).exists();
+  } catch (err) {
+    // Not "not an admin": the check itself failed (rules not deployed, offline...). Say so.
+    console.error('Admin check failed', err);
+    $('adm-status').textContent = `Couldn’t check admin access (${err.code || err.message}). Reload the page; if it keeps happening, the Security Rules may need to be deployed again.`;
+    return;
+  }
   if (!isAdmin) {
     // Show their exact user id, so an admin record can be added without typos
     $('adm-status').innerHTML = `This page is for StudySwap admins. To make this account an admin, add a document
