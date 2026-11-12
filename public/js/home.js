@@ -14,7 +14,7 @@ import {
   loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, setRequestStatus, findSwaps, swapReason, fits,
   initialsOf, shortName, timeAgo, LEVELS, sidesOf, paired, levelOk, levelGap, levelLabel, levelTag
 } from './requests.js';
-import { requestConnection, loadBlocks } from './social.js';
+import { requestConnection, loadBlocks, loadConnections, otherOf } from './social.js';
 import { openReport } from './safety-ui.js';
 import { openTopics } from './topics-ui.js';
 import { watchTimer, startTimer, stopTimer, deleteSession, loadSessions, MAX_MINUTES, KINDS } from './sessions.js';
@@ -26,7 +26,8 @@ const toast = (m, k, opts) => (window.StudySwapToast || (() => {}))(m, k, opts);
 const SHOW = 6;   // swaps shown before "Show all"
 let me = null, profile = null, requests = [], classmates = [], wants = new Map(), hidden = new Set(), showAll = false;
 let swaps = [];   // my mutual swaps (from findSwaps), refreshed by renderAll
-const visible = (uid) => !hidden.has(uid);
+let taken = new Set();   // people I already have a connection with (requested, accepted or declined): not suggested again
+const visible = (uid) => !hidden.has(uid) && !taken.has(uid);
 const cardOf = (p) => ({ uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial || '', avatarColor: p.avatarColor || 'blue' });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -398,11 +399,13 @@ async function connect(btn, them, topic) {
     const myCard = { firstName: me.first, lastInitial: (me.last || '').charAt(0), avatarColor: profile.avatarColor };
     const res = await requestConnection(me, myCard, them, topic);
     const name = shortName(them);
-    if (res.sent) { toast(`Swap request sent to ${name}. When they accept, you can chat.`, 'success'); btn.textContent = 'Sent'; return; }
+    // Either way there's now a connection with them, so stop suggesting them
+    taken.add(them.uid);
+    renderAll();
+    if (res.sent) { toast(`Swap request sent to ${name}. When they accept, you can chat.`, 'success'); return; }
     toast(res.already === 'accepted' ? `You’re already connected with ${name}. Find them in Connections.`
       : res.already === 'pending' ? `There’s already a request between you and ${name}. Check Connections.`
         : `${name} isn’t available to connect right now.`, 'info');
-    btn.disabled = false;
   } catch (err) {
     console.error(err);
     btn.disabled = false;
@@ -432,15 +435,17 @@ document.addEventListener('studyswap:blocked', (e) => { hidden.add(e.detail.uid)
 async function start(detail) {
   me = detail;
   try {
-    let blocks;
-    [profile, requests, classmates, wants, blocks] = await Promise.all([
+    let blocks, conns;
+    [profile, requests, classmates, wants, blocks, conns] = await Promise.all([
       loadMine(me.uid),
       loadSchoolRequests(me.school),
       loadSchoolProfiles(me.school, me.uid),
       loadSchoolWants(me.school).catch(() => new Map()),
-      loadBlocks(me.uid).catch(() => ({ hidden: new Set() }))
+      loadBlocks(me.uid).catch(() => ({ hidden: new Set() })),
+      loadConnections(me.uid).catch(() => [])
     ]);
     hidden = blocks.hidden;
+    taken = new Set(conns.map((c) => otherOf(c, me.uid)));
     renderAll();
     if (location.hash === '#topics') { history.replaceState(null, '', location.pathname); showTopics(); }
     startStudy();
