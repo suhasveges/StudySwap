@@ -355,6 +355,14 @@ Update this at the end of every work session, then commit it.
 - Settings merged (PR #8) and deployed. Sign out is now wired; other sign-in parts of Settings (email, password, profile) are still preview-only
 - Full reference: docs/project-overview.md
 
+- Admin page (2026-11-11, branch feat/admin-page). Owner decisions: admins = owner + teammate; reported chats keep a copy of the last messages; Suspend really locks the account
+  - Admin = an admins/{uid} record added by hand in the Firebase console (Firestore > Start collection "admins" > Document ID = the person's user id from Authentication > any field, e.g. role: "admin"). Nobody can make themselves admin from the app
+  - admin.html (an "Admin" sidebar link appears only for admins): Reports (New / Handled tabs) with reason, type, time, who was reported, who reported, note, and the chat copy. Buttons: Resolve, Dismiss, Move back to New, Suspend, Lift suspension. Also a list of suspended accounts and Call ratings (average + written notes)
+  - Reporting from a chat now saves a copy of the last 10 text messages between the two people (the report pop-up says so). Admins still can't read chats. The copy comes from the reporter's browser, so treat it as a lead; the owner can check the real chat in the Firebase console
+  - Suspend saves suspended/{uid}: the rules treat that account as having none (no posting, connecting, messaging, calling, rating, reporting, accepting calls or invites), its open swap posts are closed, and it sees "Your account is suspended" with only Sign out. Admins can't suspend themselves
+  - Rules: admins read/update reports, read call ratings, profiles, photos and swap posts, close swap posts, add/lift suspensions. Rules and site deployed to the live app from the branch on 2026-11-11 (owner OK), before merging. Non-admins who open admin.html see their exact user id + Copy, to add the admins record without typos, so owner + teammate can review it live. Not tested in the real rules engine (needs Java)
+  - Known limit: a suspended student's profile card can still show up for classmates (the rules can't hide it without telling classmates who is suspended). They just can't respond to anything
+
 ## Known draft limits
 - Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)
@@ -379,7 +387,7 @@ Update this at the end of every work session, then commit it.
 - Terms of Service and Privacy Policy need a legal review before launch
 - Spec still describes Supabase/Postgres/RLS; we use Firebase. Needs updating
 - Keep or remove Firebase Analytics (spec says no individual tracking)?
-- Which school and first course? Who reviews reports?
+- Which school and first course? (Reports: owner + teammate review them on admin.html)
 - Which middle/high schools go into public/data/schools.json?
 - If a country has no colleges in the university list, college students there can't sign up. OK for now?
 - Self-host the fonts instead of loading them from Google Fonts?

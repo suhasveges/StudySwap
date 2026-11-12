@@ -179,7 +179,9 @@ function linkify(text) {
 }
 const nearBottom = () => msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 80;
 
+let lastMsgs = [];   // the open chat's messages (a copy of the last 10 goes with a report)
 function renderMessages(list, other) {
+  lastMsgs = list;
   const stick = nearBottom() || firstLoad;
   const before = msgBox.querySelectorAll('.msg').length;
   let html = '', lastDay = '';
@@ -257,6 +259,7 @@ function openChat(id, focus) {
   input.value = store.get('studyswap-draft:' + id) || '';
   growInput();
   $('cx-jump').hidden = true;
+  lastMsgs = [];
   msgBox.innerHTML = '<p class="empty-note chat-empty">Loading messages…</p>';
   stopMessages = watchMessages(id, c.createdAt, (list) => renderMessages(list, p), (err) => {
     console.error(err);
@@ -313,7 +316,11 @@ const current = () => { const c = conns.find((x) => x.id === chatId); return c ?
 $('thread-report').addEventListener('click', () => {
   closeMenus();
   const x = current();
-  if (x) openReport(me, { uid: x.p.uid, type: 'user', id: x.c.id, card: x.p }, name(x.p), $('thread-more'));
+  if (!x) return;
+  // Only text messages from the two of you, newest 10 (call notes are left out)
+  const messages = lastMsgs.filter((m) => !m.call && m.sentAt && (m.from === me.uid || m.from === x.p.uid))
+    .slice(-10).map((m) => ({ from: m.from, text: String(m.text || '').slice(0, 1000), at: m.sentAt }));
+  openReport(me, { uid: x.p.uid, type: 'message', id: x.c.id, card: x.p, messages }, name(x.p), $('thread-more'));
 });
 $('thread-block').addEventListener('click', async () => {
   closeMenus();

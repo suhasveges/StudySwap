@@ -103,7 +103,12 @@ service cloud.firestore {
     //   profileWants/{uid}  topics you want help with: same choice, set separately
     // Your private details (birthdate, country, email) stay in users/{uid}, owner only.
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
-    function hasAccount() { return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    // A suspended account (suspended/{uid}, set by an admin) counts as having no account:
+    // it can't post, connect, message, call, rate or report until an admin lifts it.
+    function hasAccount() { return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && notSuspended(); }
+    function notSuspended() { return request.auth != null && !exists(/databases/$(database)/documents/suspended/$(request.auth.uid)); }
+    // Admins = people with an admins/{uid} record. Only added by hand in the Firebase console.
+    function isAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function sameSchool() { return hasAccount() && me().school == resource.data.school; }
     function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
     // Your private record as it will be after this write (works when name + profile change together).
@@ -144,7 +149,8 @@ service cloud.firestore {
     }
 
     match /profiles/{uid} {
-      allow read: if isOwner(uid) || sameSchool();
+      // Admins can read any profile card (name, school) to see who is in a report.
+      allow read: if isOwner(uid) || sameSchool() || isAdmin();
       allow create, update: if writeOkWith(uid, ['firstName', 'lastInitial', 'level', 'school', 'avatarColor',
                                                  'cover', 'skills', 'suggest', 'updatedAt'], ['skillLevels'])
         && levelsOk(request.resource.data, 'skillLevels', 'skills')
@@ -183,7 +189,8 @@ service cloud.firestore {
     // vis = who can see it: 'class' (your school) or 'connections' (only people you've
     // connected with). Everyone else sees your colored initials.
     match /profilePhotos/{uid} {
-      allow read: if isOwner(uid) || (sameSchool() && resource.data.vis == 'class') || connectedWith(uid);
+      // Admins can see photos too, so they can check a reported "Inappropriate profile photo".
+      allow read: if isOwner(uid) || (sameSchool() && resource.data.vis == 'class') || connectedWith(uid) || isAdmin();
       allow create, update: if writeOkWith(uid, ['school', 'vis', 'updatedAt'], ['photo'])
         && request.resource.data.vis in ['class', 'connections']
         && (!('photo' in request.resource.data)
@@ -215,7 +222,7 @@ service cloud.firestore {
     // and back), and only by you. Older one-way help requests have no offers; the
     // app ignores them, and their owner can still close or delete them.
     match /requests/{id} {
-      allow read: if hasAccount() && resource.data.school == me().school;
+      allow read: if (hasAccount() && resource.data.school == me().school) || isAdmin();
       allow create: if hasAccount()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
@@ -241,6 +248,11 @@ service cloud.firestore {
       allow update: if request.auth != null && request.auth.uid == resource.data.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['open', 'solved', 'closed']
+        && request.resource.data.updatedAt == request.time;
+      // When an admin suspends someone, the admin page closes that person's open posts.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'closed'
         && request.resource.data.updatedAt == request.time;
       allow delete: if request.auth != null && request.auth.uid == resource.data.uid;
     }
@@ -289,6 +301,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['accepted', 'declined']
         && request.resource.data.updatedAt == request.time
+        && notSuspended()
         && !blockedEitherWay(resource.data.requester, resource.data.addressee);
       allow delete: if request.auth != null && request.auth.uid in resource.data.members;
 
@@ -297,7 +310,7 @@ service cloud.firestore {
         // Only messages sent since this connection started (old ones stay hidden after a remove + reconnect).
         allow read: if request.auth != null && request.auth.uid in conn().members && conn().status == 'accepted'
           && resource.data.sentAt >= conn().createdAt;
-        allow create: if request.auth != null
+        allow create: if request.auth != null && notSuspended()
           && request.auth.uid in conn().members && conn().status == 'accepted'
           && !blockedEitherWay(conn().members[0], conn().members[1])
           && request.resource.data.keys().hasOnly(['from', 'text', 'sentAt', 'call'])
@@ -327,11 +340,32 @@ service cloud.firestore {
     }
 
     // ---------- Reports ----------
-    // Anyone signed in can file a report. Nobody can read or change reports from the
-    // app; a trusted adult reviews them in the Firebase console.
+    // Anyone signed in can file a report. Only admins can read them (admin.html) and
+    // mark them resolved or dismissed. Reporting from a chat can include a copy of the
+    // last few messages (up to 10, only from the two people in it), because admins
+    // can't read chats. The copy comes from the reporter's app, so treat it as a lead.
+    function msgCopyOk(l, i) {
+      return l.size() <= i || (l[i] is map && l[i].keys().hasOnly(['from', 'text', 'at'])
+        && (l[i].from == request.auth.uid || l[i].from == request.resource.data.targetUid)
+        && l[i].text is string && l[i].text.size() <= 1000 && l[i].at is timestamp);
+    }
+    function msgCopiesOk(d) {
+      return !('messages' in d) || (d.messages is list && d.messages.size() <= 10
+        && msgCopyOk(d.messages, 0) && msgCopyOk(d.messages, 1) && msgCopyOk(d.messages, 2)
+        && msgCopyOk(d.messages, 3) && msgCopyOk(d.messages, 4) && msgCopyOk(d.messages, 5)
+        && msgCopyOk(d.messages, 6) && msgCopyOk(d.messages, 7) && msgCopyOk(d.messages, 8)
+        && msgCopyOk(d.messages, 9));
+    }
     match /reports/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.status in ['new', 'resolved', 'dismissed']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time;
       allow create: if hasAccount()
-        && request.resource.data.keys().hasOnly(['reporter', 'targetUid', 'targetType', 'targetId', 'reason', 'note', 'school', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['reporter', 'targetUid', 'targetType', 'targetId', 'reason', 'note', 'school', 'status', 'createdAt', 'messages'])
+        && msgCopiesOk(request.resource.data)
         && request.resource.data.reporter == request.auth.uid
         && request.resource.data.targetUid is string && request.resource.data.targetUid.size() <= 128
         && request.resource.data.targetType in ['user', 'request', 'message', 'call']
@@ -341,7 +375,29 @@ service cloud.firestore {
         && request.resource.data.school == me().school
         && request.resource.data.status == 'new'
         && request.resource.data.createdAt == request.time;
-      allow read, update, delete: if false;
+      allow delete: if false;
+    }
+
+    // ---------- Admins + suspensions (admin.html) ----------
+    // admins/{uid}: added by hand in the Firebase console. You can only check your own
+    // (so the app knows to show the Admin link). Nobody can add or remove one from the app.
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+    // suspended/{uid}: an admin locks an account (see hasAccount()). The person can read
+    // their own, so the app can tell them. Only admins add or lift one, never on themselves.
+    match /suspended/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAdmin() && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['by', 'reason', 'reportId', 'at'])
+        && request.resource.data.keys().hasAll(['by', 'reason', 'reportId', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 300
+        && request.resource.data.reportId is string && request.resource.data.reportId.size() <= 128
+        && request.resource.data.at == request.time;
+      allow delete: if isAdmin();
+      allow update: if false;
     }
 
     // ---------- Calls (audio + screen sharing, js/calls.js) ----------
@@ -384,6 +440,7 @@ service cloud.firestore {
             && sdpOk(request.resource.data.answer)
             && request.resource.data.offer == resource.data.offer
             && request.resource.data.sharer == ''
+            && notSuspended()
             && stillConnected(resource.data))
           // Stops ringing: declined (by them), cancelled (by the caller), or not answered in time
           || (resource.data.status == 'ringing' && closedCall(request.resource.data)
@@ -417,8 +474,9 @@ service cloud.firestore {
     }
 
     // callFeedback/{callId_uid}: your 1 to 5 stars after a call (+ optional note). One per person
-    // per call. Nobody can read these from the app; an admin reads them in the Firebase console.
+    // per call. Only admins can read these (admin.html).
     match /callFeedback/{id} {
+      allow read: if isAdmin();
       allow create: if hasAccount()
         && request.resource.data.keys().hasOnly(['uid', 'callId', 'stars', 'note', 'school', 'createdAt'])
         && request.resource.data.keys().hasAll(['uid', 'callId', 'stars', 'note', 'school', 'createdAt'])
@@ -431,7 +489,7 @@ service cloud.firestore {
         && request.resource.data.note is string && request.resource.data.note.size() <= 500
         && request.resource.data.school == me().school
         && request.resource.data.createdAt == request.time;
-      allow read, update, delete: if false;
+      allow update, delete: if false;
     }
 
     // ---------- Scheduling calls (js/schedule.js) ----------
@@ -492,6 +550,7 @@ service cloud.firestore {
             && (request.resource.data.status == 'declined'
               || (request.resource.data.status == 'accepted'
                 && resource.data.startAt > request.time
+                && notSuspended()
                 && acceptedPair(resource.data.from, resource.data.to))))
           // Either person cancels a waiting or confirmed invite
           || (resource.data.status in ['pending', 'accepted']

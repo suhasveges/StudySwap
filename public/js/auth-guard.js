@@ -9,6 +9,8 @@
 // Any button with data-sign-out signs you out (and resets this device's settings).
 // If you haven't accepted the current Terms of Service yet (e.g. your account is
 // older than the terms), a popup asks you to accept them before you can continue.
+// If an admin suspended your account (suspended/{uid}), a popup says so; the only way out is Sign out.
+// Admins (admins/{uid}, added in the Firebase console) get an "Admin" link in the sidebar.
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
@@ -189,6 +191,43 @@ function askForTerms(uid) {
   dlg.showModal();
 }
 
+// Popup: "Your account is suspended". Can't be closed; the only button is Sign out.
+function showSuspended() {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dialog';
+  dlg.setAttribute('aria-labelledby', 'susp-title');
+  dlg.setAttribute('aria-describedby', 'susp-body');
+  dlg.innerHTML = `
+    <form method="dialog" novalidate>
+      <h2 id="susp-title">Your account is suspended</h2>
+      <p id="susp-body">A StudySwap admin suspended this account after a report. While it’s suspended you can’t post, connect, message, or call. If you think this is a mistake, talk to a trusted adult at your school.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn--primary btn--sm" data-sign-out>Sign out</button>
+      </div>
+    </form>`;
+  document.body.appendChild(dlg);
+  dlg.addEventListener('cancel', (e) => e.preventDefault());   // no closing with Escape
+  dlg.showModal();
+}
+
+// Admins only: add an "Admin" link to the sidebar (or show the hidden one on admin.html).
+async function showAdminLink(uid) {
+  try {
+    const snap = await getDoc(doc(db, 'admins', uid));
+    if (!snap.exists()) return;
+    const nav = document.querySelector('.sidebar .nav');
+    if (!nav) return;
+    // admin.html has the link in its HTML (hidden until we know you're an admin)
+    const existing = nav.querySelector('a[href="admin.html"]');
+    if (existing) { existing.hidden = false; return; }
+    const a = document.createElement('a');
+    a.className = 'nav-link';
+    a.href = 'admin.html';
+    a.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span class="nav-label">Admin</span>';
+    nav.appendChild(a);
+  } catch (err) { /* not an admin, or offline: no link */ }
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (!user || !user.emailVerified) {
     location.replace('welcome.html');
@@ -208,7 +247,16 @@ onAuthStateChanged(auth, async (user) => {
     location.replace('welcome.html');
     return;
   }
+  // Suspended? Show that and stop (nothing else on the page starts).
+  const suspended = await getDoc(doc(db, 'suspended', user.uid)).then((d) => d.exists()).catch(() => false);
+  if (suspended) {
+    await syncPrefs(user.uid);
+    document.documentElement.classList.remove('auth-pending');
+    showSuspended();
+    return;
+  }
   showMe(snap.data(), user);
+  showAdminLink(user.uid);
   await syncPrefs(user.uid);
   document.documentElement.classList.remove('auth-pending');
   if (snap.data().termsVersion !== TERMS_VERSION) askForTerms(user.uid);
