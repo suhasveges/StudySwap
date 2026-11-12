@@ -6,7 +6,7 @@ import {
   findSwaps, swapReason, uniqueTopics, initialsOf, shortName, LEVELS,
   TOPIC_LEVELS, paired, defaultLevel, levelOk, levelLabel, levelTag, levelsOf
 } from './requests.js';
-import { requestConnection, loadBlocks } from './social.js';
+import { requestConnection, loadBlocks, loadConnections, otherOf } from './social.js';
 import { attachTopicInput } from './topic-input.js';
 import { tidy } from './topic-check.js';
 
@@ -240,13 +240,16 @@ async function start(detail) {
     setErr('ask-topic-err', 'Couldn’t load your topics. Check your internet connection and reload.');
   }
   try {
-    const [posts, profiles, wants, blocks] = await Promise.all([
+    const [posts, profiles, wants, blocks, conns] = await Promise.all([
       loadSchoolRequests(me.school),
       loadSchoolProfiles(me.school, me.uid),
       loadSchoolWants(me.school).catch(() => new Map()),
-      loadBlocks(me.uid).catch(() => ({ hidden: new Set() }))
+      loadBlocks(me.uid).catch(() => ({ hidden: new Set() })),
+      loadConnections(me.uid).catch(() => [])
     ]);
-    const ok = (uid) => uid !== me.uid && !blocks.hidden.has(uid);
+    // Skip people I already have a connection with (requested, accepted or declined)
+    const taken = new Set(conns.map((c) => otherOf(c, me.uid)));
+    const ok = (uid) => uid !== me.uid && !blocks.hidden.has(uid) && !taken.has(uid);
     others = {
       posts: posts.filter((r) => r.status === 'open' && ok(r.uid)),
       profiles: profiles.filter((p) => ok(p.uid)),
@@ -270,8 +273,11 @@ $('ask-helpers').addEventListener('click', async (e) => {
   try {
     const res = await requestConnection(me, { firstName: me.first, lastInitial: (me.last || '').charAt(0), avatarColor: (profile || {}).avatarColor },
       { uid: m.uid, firstName: m.firstName, lastInitial: m.lastInitial, avatarColor: m.avatarColor }, `Swap: ${m.get.need} / ${m.give.need}`);
-    if (res.sent) { btn.textContent = 'Requested'; toast(`Swap request sent to ${shortName(m)}. When they accept, you can chat.`, 'success'); return; }
-    btn.disabled = false;
+    // Either way there's now a connection with them, so stop suggesting them
+    others.posts = others.posts.filter((r) => r.uid !== m.uid);
+    others.profiles = others.profiles.filter((p) => p.uid !== m.uid);
+    showMatches();
+    if (res.sent) { toast(`Swap request sent to ${shortName(m)}. When they accept, you can chat.`, 'success'); return; }
     toast(res.already === 'accepted' ? `You’re already connected with ${shortName(m)}. Find them in Connections.` : `There’s already a request between you and ${shortName(m)}.`, 'info');
   } catch (err) {
     console.error(err);
