@@ -50,6 +50,8 @@ IB Math AA|ib math analysis|ib math aa
 IB Math AI|ib math applications|ib math ai
 Factoring|factorising|factorizing
 Quadratics|quadratic equations|quadratic
+Quadratic Formula
+Completing the Square
 Linear Equations|linear equation
 Systems of Equations|system of equations
 Inequalities
@@ -336,6 +338,41 @@ Criminal Justice
 Child Development
 Education
 Leadership
+`.trim().split('\n');
+
+// ---------- Related topics (used by matching in requests.js) ----------
+// Lets a swap match when the topics aren't named the same but one is part of the other.
+// No AI: we wrote these by hand. To fix a wrong link, edit or delete the line.
+//
+//   "Big topic: part, part"   = the big topic includes those parts.
+//       Knows the big topic, needs a part   -> full match ("Quadratics covers Factoring").
+//       Knows a part, needs the big topic   -> weaker match, labeled "Related topic"
+//                                              ("Factoring is part of Quadratics"), shown after exact ones.
+//       Parts of parts count for the full match: Algebra II -> Quadratics -> Factoring.
+//   "Same = Other"            = the same topics ("Honors Geometry = Geometry"); levels tell them apart.
+// Use names exactly as they appear in TOPIC_LINES above (a test checks this).
+export const RELATED_LINES = `
+Quadratics: Factoring, Graphing, Quadratic Formula, Completing the Square, Radicals
+Pre-Algebra: Fractions, Decimals, Percentages, Ratios and Proportions, Integers, Order of Operations, Exponents
+Algebra I: Linear Equations, Systems of Equations, Inequalities, Slope, Functions, Graphing, Exponents, Factoring, Polynomials, Quadratics
+Algebra II: Quadratics, Polynomials, Factoring, Rational Expressions, Radicals, Complex Numbers, Exponents, Logarithms, Functions, Matrices, Sequences and Series
+Geometry: Proofs, Triangles, Circles, Area and Volume, Pythagorean Theorem
+Trigonometry: Unit Circle, Triangles, Pythagorean Theorem
+Precalculus: Trigonometry, Functions, Polynomials, Exponents, Logarithms, Complex Numbers, Vectors, Matrices, Sequences and Series, Limits
+Calculus I: Limits, Derivatives, Related Rates, Integrals
+Calculus II: Integrals, Sequences and Series
+AP Calculus AB: Limits, Derivatives, Related Rates, Integrals
+AP Calculus BC: Limits, Derivatives, Related Rates, Integrals, Sequences and Series
+Statistics: Probability
+Integrated Math I: Linear Equations, Systems of Equations, Inequalities, Functions, Graphing, Slope
+Integrated Math II: Quadratics, Polynomials, Triangles, Circles, Probability
+Integrated Math III: Polynomials, Logarithms, Trigonometry, Statistics
+Honors Algebra II = Algebra II
+College Algebra = Algebra II
+Honors Geometry = Geometry
+Honors Precalculus = Precalculus
+AP Precalculus = Precalculus
+AP Statistics = Statistics
 `.trim().split('\n');
 
 // Short forms that stay in capitals when we tidy a topic ("ap calc bc" -> "AP ...").
