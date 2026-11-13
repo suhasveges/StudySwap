@@ -3,7 +3,7 @@
 //
 // Where things live (see firestore.rules for who can read each one):
 //   users/{uid}         private details from sign-up (name, birthdate, school...). Owner only.
-//   profiles/{uid}      name, level, school, avatar color, cover, topics you can help with
+//   profiles/{uid}      name, level, grade, school, avatar color, cover, topics you can help with
 //                       (+ skillLevels: the level of each topic, see TOPIC_LEVELS in requests.js).
 //                       Students at your school can see it, so they can find a mutual swap.
 //   profileMore/{uid}   bio + who can see it ("class" or "connections"). (headline and courses
@@ -67,6 +67,7 @@ export async function saveProfile(me, data) {
     firstName: me.first,
     lastInitial: (me.last || '').charAt(0).toUpperCase(),
     level: me.levelKey,
+    ...(me.grade ? { grade: me.grade } : {}),   // shown on your profile card
     school: me.school,
     reach,
     country: me.country,

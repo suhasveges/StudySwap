@@ -22,7 +22,7 @@ The team decided to open sign-up instead of starting invite-only:
 
 - **Who can join:** anyone 13 or older who is in middle school, high school, or college. There is no maximum age.
 - **No invite code.** Students sign up on their own and choose their school during sign-up.
-- **Sign-up steps:** (1) first name, last name, email, password, country/region; (2) birthdate, which must make them 13+ today; (3) level of study (middle school, high school, college); (4) school. College students must pick their college from a list for their country (free public university list, stored in `public/data/universities.json`). Middle and high school students can pick from our own list (`public/data/schools.json`) or type their school's full name. Then email verification.
+- **Sign-up steps:** (1) first name, last name, email, password (country is always United States: StudySwap is US-only for now); (2) birthdate, which must make them 13+ today; (3) level of study (middle school, high school, college) and a required grade (6th-8th, 9th-12th, or Freshman/Sophomore/Junior/Senior/Graduate); (4) school. College students must pick their college from the US list (free public university list, stored in `public/data/universities.json`). Middle and high school students can pick from our own list (`public/data/schools.json`: about 3,900 open Texas public middle/high schools from the free NCES data, built by `scripts/build-schools.py`) or type their school's full name. Names written differently count as the same school ("plano west hs" = Plano West Senior High School); close spellings get a "Did you mean ...?" the student must answer; names not on the list are saved in one standard spelling (`public/js/school-match.js`). Then email verification.
 - **Every page needs an account.** Signed-out visitors are sent to the welcome page.
 - **Birthdate:** the full date is stored (not just the year), so we can check age reliably. It is private: only the account owner can read it.
 - **Matching is still scoped:** students are matched with people at the same school (and level), so the "trusted class context" idea still holds without invite codes.
@@ -111,7 +111,7 @@ Postgres via Supabase. Every table gets row-level security (RLS).
 | Table | Purpose | Key fields |
 | --- | --- | --- |
 | profiles | Public student card | id (= auth user), display_name, grade, avatar_key, bio, age_confirmed_13plus |
-| users (private) | Sign-up info, owner-only | id (= auth user), first_name, last_name, country, birthdate, level (middle/high/college), school, school_from_list |
+| users (private) | Sign-up info, owner-only | id (= auth user), first_name, last_name, country (US), birthdate, level (middle/high/college), grade, school, school_from_list |
 | schools / classes | Scoped communities | id, name, country, level, school_id |
 | enrollments | Who is in which class | user_id, class_id (unique pair) |
 | topics | Curated topic list per class | id, class_id, name, order |

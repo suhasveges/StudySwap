@@ -10,6 +10,7 @@ import {
 } from './social.js';
 import { loadSwapPosts, findsAnywhere, findSwaps, swapReason, isSwap, LEVELS, shortName, initialsOf, sidesOf, paired, levelOk, levelLabel, levelTag } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
+import { gradeLabel } from './grades.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,7 +33,7 @@ function renderHero(p, self) {
   $('pf-avatar').className = 'avatar avatar--lg av-' + (p.avatarColor || 'blue');
   paintAvatar($('pf-avatar'), p.photo);   // their photo, if they have one and you're allowed to see it
   $('pf-cover').setAttribute('data-cover', p.cover || 'graph');
-  $('pf-sub').textContent = [LEVELS[p.level], p.school].filter(Boolean).join(', ');
+  $('pf-sub').textContent = [LEVELS[p.level], gradeLabel(p.level, p.grade), p.school].filter(Boolean).join(', ');
 }
 
 function renderBody(p, self) {
@@ -180,7 +181,7 @@ async function showSelf() {
   const d = await loadMine(me.uid);
   mine = d;
   const p = {
-    uid: me.uid, firstName: me.first, lastInitial: (me.last || '').charAt(0), level: me.levelKey, school: me.school,
+    uid: me.uid, firstName: me.first, lastInitial: (me.last || '').charAt(0), level: me.levelKey, grade: me.grade, school: me.school,
     avatarColor: d.avatarColor, photo: d.photo, cover: d.cover, skills: d.skills, skillLevels: d.skillLevels, suggest: d.suggest,
     more: { bio: d.bio }, wants: d.wants, wantLevels: d.wantLevels
   };

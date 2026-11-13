@@ -18,6 +18,8 @@ Later, smaller: decide on Firebase Analytics (spec says no individual tracking),
 
 ## Plan 1: School names (branch `feat/school-list`, about 1 day)
 
+**BUILT 2026-11-12** (PR after #60): list = 3,929 schools, matcher in js/school-match.js. Close spellings are only suggested, never merged silently (Plano East vs Plano West). Also 2026-11-12: sign-up is US-only and asks for a required grade (PR #60).
+
 Problem: middle/high school students type their school freely and data/schools.json is empty. The app matches on the exact school name (about 15 places in code + rules), so "Plano West HS" and "Plano West Senior High School" never see each other.
 
 **A. Fill the Texas school list**

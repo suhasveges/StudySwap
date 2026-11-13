@@ -409,3 +409,13 @@ Update this at the end of every work session, then commit it.
 - If a country has no colleges in the university list, college students there can't sign up. OK for now?
 - Self-host the fonts instead of loading them from Google Fonts?
 
+- Sign-up: US only + required grade (2026-11-12, PR #60, branch feat/us-grade)
+  - Country is fixed to United States; Security Rules require `US` for new accounts
+  - Step 3 asks for a grade after the level (6th-8th, 9th-12th, Freshman-Graduate); saved as `grade`, shown as "High school, 10th grade" in the sidebar and on the profile card
+  - Rules: grade must belong to the level (optional for older accounts). **Deploy rules + hosting together** or sign-up breaks
+- Smart school names (2026-11-12, branch feat/school-list, stacked on PR #60)
+  - public/data/schools.json filled: 3,929 open Texas public middle/high schools (scripts/build-schools.py, free NCES data via the Urban Institute API, re-run yearly)
+  - js/school-match.js: "plano west hs" / "PLANO WEST H.S." / "Plano West High" all save as "Plano West Senior High School"; close typos get "Did you mean ...?" (must answer); unlisted schools saved in one standard spelling
+  - Spelling distance moved to js/spelling.js (shared with the topic box)
+  - Not done: grade change in Settings (later), private schools only match if typed the same way after cleanup
+
