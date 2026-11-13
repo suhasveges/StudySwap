@@ -11,7 +11,7 @@
 //      (js/sessions.js). Charts are drawn by js/ui.js.
 import { loadMine } from './profile-data.js';
 import {
-  loadSwapPosts, loadPeople, loadWants, otherSchool, whoSees, setRequestStatus, findSwaps, swapReason, fits,
+  loadSwapPosts, loadPeople, loadWants, otherSchool, whoSees, setRequestStatus, findSwaps, swapRows, fits,
   initialsOf, shortName, timeAgo, LEVELS, sidesOf, paired, levelOk, levelGap, levelLabel, levelTag
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections, otherOf } from './social.js';
@@ -56,11 +56,11 @@ function swapCard(m) {
           <p class="person-sub">${esc(sub)}</p>
         </div>
       </div>
-      <h3 class="req-topic">${esc(m.give.need)} ⇄ ${esc(m.get.need)}</h3>
+      <h3 class="sr-only">Swap with ${esc(shortName(m))}</h3>
+      ${swapRows(m, esc)}
       ${r && r.deadline ? `<p class="req-text">Needs it before ${esc(r.deadline)}</p>` : ''}
-      <p class="req-why"><span class="badge badge--swap">${r ? 'Swap post' : 'Profile topics'}</span>${esc(swapReason(m))}</p>
       <div class="req-foot">
-        <button class="btn btn--primary btn--sm" type="button" data-silent data-swap="${esc(m.uid)}">${r ? 'Accept swap' : 'Suggest swap'}</button>
+        <button class="btn btn--primary btn--swap" type="button" data-silent data-swap="${esc(m.uid)}">${r ? 'Accept swap' : 'Suggest swap'}</button>
         <button class="report" type="button" data-silent data-report="${esc(m.uid)}">Report</button>
       </div>
     </article>`;
@@ -98,9 +98,9 @@ function matchesForPost(r) {
       <span class="avatar avatar--sm av-${esc(m.avatarColor || 'blue')}" data-photo-uid="${esc(m.uid)}" aria-hidden="true">${esc(initialsOf(m))}</span>
       <div class="grow">
         <a class="person-name person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a>
-        <p class="helper-why">${esc(swapReason(m))}</p>
+        ${swapRows(m, esc, false)}
       </div>
-      <button class="btn btn--secondary btn--sm" type="button" data-silent data-swap="${esc(m.uid)}" data-post="${esc(r.id)}" aria-label="Swap with ${esc(shortName(m))}">Swap</button>
+      <button class="btn btn--primary btn--swap" type="button" data-silent data-swap="${esc(m.uid)}" data-post="${esc(r.id)}" aria-label="Swap with ${esc(shortName(m))}">Swap</button>
     </div>`).join('');
 }
 

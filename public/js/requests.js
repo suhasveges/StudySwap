@@ -10,6 +10,7 @@ import {
   collection, query, where, limit, getDocs, addDoc, doc, updateDoc, deleteDoc, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { db } from './firebase.js';
+import { RELATED_LINES } from './topic-list.js';
 
 export const MAX_OPEN = 5;   // keep it fair: up to 5 open swap posts per person at a time
 export const MAX_OFFERS = 8; // up to 8 "I can help with" skills per post (same as the profile)
@@ -21,16 +22,64 @@ const STOP = new Set(['and', 'the', 'of', 'in', 'for', 'to', 'a', 'an', 'with', 
 const stem = (w) => (w.length > 4 ? w.replace(/(es|s)$/, '') : w);
 const words = (t) => norm(t).split(' ').filter((w) => w.length > 2 && !STOP.has(w)).map(stem);
 
-// Why does `skill` fit `topic`? Returns '' if it doesn't.
-export function matchReason(skill, topic) {
+// ---------- Related topics (the hand-written list in topic-list.js) ----------
+const SAME = new Map();    // "honors geometry" -> "geometry"
+const PARTS = new Map();   // "quadratics" -> Set { "factoring", "graphing", ... }
+for (const line of RELATED_LINES) {
+  if (line.includes('=')) {
+    const [a, b] = line.split('=');
+    SAME.set(norm(a), norm(b));
+  } else if (line.includes(':')) {
+    const [big, parts] = line.split(':');
+    PARTS.set(norm(big), new Set(parts.split(',').map(norm).filter(Boolean)));
+  }
+}
+const base = (t) => SAME.get(t) || t;
+// Everything inside a big topic, parts of parts too (Algebra II -> Quadratics -> Factoring).
+const inside = new Map();
+function allParts(t, seen = new Set()) {
+  if (inside.has(t)) return inside.get(t);
+  const out = new Set();
+  seen.add(t);
+  for (const p of PARTS.get(t) || []) {
+    out.add(p);
+    if (!seen.has(p)) for (const q of allParts(p, seen)) out.add(q);
+  }
+  inside.set(t, out);
+  return out;
+}
+
+// Course numbers: "Algebra I" = 1, "Calculus III" = 3. Knowing Algebra I doesn't cover Algebra II.
+const NUMS = { i: 1, ii: 2, iii: 3, 1: 1, 2: 2, 3: 3 };
+const courseNum = (t) => { const m = t.match(/(?:^| )(iii|ii|i|1|2|3)$/); return m ? NUMS[m[1]] : 0; };
+
+// How does `skill` fit `topic`? { kind, why } or null.
+//   exact  = same topic
+//   covers = the skill includes the topic (Algebra II covers Factoring)
+//   part   = the skill is one part of the topic (Factoring is part of Quadratics): a weaker match
+export function matchKind(skill, topic) {
   const s = norm(skill);
   const t = norm(topic);
-  if (!s || !t) return '';
-  if (s === t) return `Listed “${skill}” as a topic they can help with.`;
-  if (s.includes(t) || t.includes(s)) return `Listed “${skill}”, which covers “${topic}”.`;
+  if (!s || !t) return null;
+  if (s === t) return { kind: 'exact', why: '' };
+  const bs = base(s);
+  const bt = base(t);
+  if (bs === bt || allParts(bs).has(bt)) return { kind: 'covers', why: `“${skill}” covers “${topic}”` };
+  if ((PARTS.get(bt) || new Set()).has(bs)) return { kind: 'part', why: `“${skill}” is part of “${topic}”` };
+  const ns = courseNum(s);
+  const nt = courseNum(t);
+  if (ns && nt && ns < nt) return null;                   // Algebra I doesn't cover Algebra II
+  const has = (a, b) => (` ${a} `).includes(` ${b} `);  // whole words only
+  if (has(s, t) || has(t, s)) return { kind: 'covers', why: `“${skill}” covers “${topic}”` };
   const tw = words(topic);
-  const shared = words(skill).filter((w) => tw.includes(w));
-  return shared.length ? `Listed “${skill}”, which is related to “${topic}”.` : '';
+  return words(skill).some((w) => tw.includes(w)) ? { kind: 'covers', why: `“${skill}” is related to “${topic}”` } : null;
+}
+
+// Why does `skill` fit `topic`? Returns '' if it doesn't.
+export function matchReason(skill, topic) {
+  const k = matchKind(skill, topic);
+  if (!k) return '';
+  return k.kind === 'exact' ? `Listed “${skill}” as a topic they can help with.` : `Listed ${k.why}.`;
 }
 
 // A swap post always lists what you can help with. Old one-way help requests
@@ -132,7 +181,7 @@ export async function deleteMyRequests(uid, school) {
 }
 
 // Does `skill` cover `topic`? (same rules as matchReason)
-export const fits = (skill, topic) => !!matchReason(skill, topic);
+export const fits = (skill, topic) => !!matchKind(skill, topic);
 
 // ---------- Topic levels ----------
 // Every topic can have a level, saved in a list next to the topic list
@@ -168,17 +217,20 @@ export function levelGap(skillLv, needLv) {
   return gap >= 0 ? gap : -1;
 }
 
-// The best skill for one of the needs: same name first, then the closest level.
-// { skill, need, exact, skillLv, needLv, gap } or null.
+// exact first, then covers, then part (the weaker "Related topic" match)
+const RANK_KIND = { exact: 0, covers: 1, part: 2 };
+// The best skill for one of the needs: same name first, then covers, then part, then the closest level.
+// { skill, need, kind, exact, skillLv, needLv, gap } or null.
 function firstFit(skills, needs) {
   let best = null;
-  const better = (a, b) => !b || Number(a.exact) > Number(b.exact) || (a.exact === b.exact && a.gap < b.gap);
+  const better = (a, b) => !b || RANK_KIND[a.kind] < RANK_KIND[b.kind] || (a.kind === b.kind && a.gap < b.gap);
   for (const n of paired(needs)) {
     for (const s of paired(skills)) {
-      if (!fits(s.t, n.t)) continue;
+      const k = matchKind(s.t, n.t);
+      if (!k) continue;
       const gap = levelGap(s.lv, n.lv);
       if (gap < 0) continue;                              // they need a higher level than this
-      const found = { skill: s.t, need: n.t, exact: norm(s.t) === norm(n.t), skillLv: s.lv, needLv: n.lv, gap };
+      const found = { skill: s.t, need: n.t, kind: k.kind, exact: k.kind === 'exact', skillLv: s.lv, needLv: n.lv, gap };
       if (better(found, best)) best = found;
     }
   }
@@ -225,9 +277,11 @@ export function findSwaps(mine, posts, profiles, wants) {
     const get = give && firstFit(paired(p.skills, p.skillLevels), mine.needs);
     if (give && get) out.set(p.uid, { uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial, level: p.level, school: p.school, avatarColor: p.avatarColor, post: null, give, get });
   }
-  const score = (m) => Number(m.give.exact) + Number(m.get.exact);
+  // Order: full matches before "Related topic" ones, then swap posts first, then closer names and levels.
+  const score = (m) => RANK_KIND[m.give.kind] + RANK_KIND[m.get.kind];
   const gap = (m) => m.give.gap + m.get.gap;
-  return [...out.values()].sort((a, b) => Number(!!b.post) - Number(!!a.post) || score(b) - score(a)
+  return [...out.values()].sort((a, b) => Number(isRelated(a)) - Number(isRelated(b))
+    || Number(!!b.post) - Number(!!a.post) || score(a) - score(b)
     || gap(a) - gap(b) || String(a.firstName).localeCompare(String(b.firstName)));
 }
 
@@ -243,6 +297,38 @@ export function swapReason(m) {
 
 // "Chemistry" + a small level tag, for chips. `esc` = the caller's HTML escaper.
 export const levelTag = (lv, esc) => (levelOk(lv) ? ` <span class="chip-lv">${esc(levelLabel(lv))}</span>` : '');
+
+// The short "why" under the two swap rows. The rows already say what each person
+// teaches and learns, so this only adds what isn't obvious: when the topic names differ.
+// A "Related topic" swap: one side only knows a part of what the other needs
+// (knows Factoring, needs help with Quadratics). Still useful, but labeled and shown last.
+export const isRelated = (m) => m.give.kind === 'part' || m.get.kind === 'part';
+
+export function swapWhy(m) {
+  const name = m.firstName || 'They';
+  const how = (x) => (x.kind === 'part' ? 'is part of' : 'covers');
+  const parts = [];
+  if (!m.give.exact) parts.push(`You know “${m.give.skill}”, which ${how(m.give)} “${m.give.need}”.`);
+  if (!m.get.exact) parts.push(`${name} knows “${m.get.skill}”, which ${how(m.get)} “${m.get.need}”.`);
+  if (isRelated(m)) parts.push('Good for one piece of the topic, maybe not all of it.');
+  return parts.length ? parts.join(' ') : 'You each listed what the other needs.';
+}
+
+// The swap in two big, easy-to-read rows (used on every swap card):
+//   You teach   Factoring
+//   You learn   Biology
+//   [Swap post] Why: ...
+// `esc` = the caller's HTML escaper. `source` = false hides the Swap post / Profile topics badge.
+export function swapRows(m, esc, source = true) {
+  const badge = (source ? `<span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span>` : '')
+    + (isRelated(m) ? '<span class="badge badge--related">Related topic</span>' : '');
+  return `
+    <dl class="swap-rows">
+      <div class="swap-row"><dt>You teach</dt><dd>${esc(m.give.need)}${levelTag(m.give.needLv, esc)}</dd></div>
+      <div class="swap-row"><dt>You learn</dt><dd>${esc(m.get.need)}${levelTag(m.get.needLv, esc)}</dd></div>
+    </dl>
+    <p class="swap-why">${badge}${esc(swapWhy(m))}</p>`;
+}
 
 export const LEVELS = { middle: 'Middle school', high: 'High school', college: 'College' };
 export const initialsOf = (p) => ((p.firstName || '?').charAt(0) + (p.lastInitial || '')).toUpperCase();

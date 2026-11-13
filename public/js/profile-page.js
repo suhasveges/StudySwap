@@ -8,7 +8,7 @@ import { loadMine, loadPublicProfile, paintAvatar } from './profile-data.js';
 import {
   loadConnectionWith, loadConnections, requestConnection, answerConnection, removeConnection, loadBlocks
 } from './social.js';
-import { loadSwapPosts, findsAnywhere, findSwaps, swapReason, isSwap, LEVELS, shortName, initialsOf, sidesOf, paired, levelOk, levelLabel, levelTag } from './requests.js';
+import { loadSwapPosts, findsAnywhere, findSwaps, swapRows, isSwap, LEVELS, shortName, initialsOf, sidesOf, paired, levelOk, levelLabel, levelTag } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 import { gradeLabel } from './grades.js';
 
@@ -117,7 +117,7 @@ function renderActions() {
 
 function renderSwap() {
   $('pf-swap-card').hidden = !swap;
-  if (swap) $('pf-swap').textContent = swapReason(swap);
+  if (swap) $('pf-swap').innerHTML = swapRows(swap, esc);
 }
 
 async function refresh(reloadProfile) {
