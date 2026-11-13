@@ -334,13 +334,19 @@
 
               <div class="always-private">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
-                <p><strong>Always private:</strong> your email and school account. People outside your class can’t see you at all. StudySwap never collects your phone number, address, or location.</p>
+                <p><strong>Always private:</strong> your email, birthdate and school account. Students at other schools only see you if you both pick “Anywhere” and you’re at the same level (middle school, high school or college). StudySwap never collects your phone number, address, or location.</p>
               </div>
 
               <div class="set-card">
+                <fieldset class="set-sec" data-keywords="where find swaps anywhere other schools only my school reach">
+                  <legend><h3>Where to find swaps</h3></legend>
+                  <label class="radio-row"><input type="radio" name="reach" value="anywhere" checked><span><strong>Anywhere</strong><span class="set-hint">Swap with students at your school and at other schools. Only students at your level (middle school, high school or college) who also picked Anywhere.</span></span></label>
+                  <label class="radio-row"><input type="radio" name="reach" value="school"><span><strong>Only my school</strong><span class="set-hint">Only students at your school can find you, and you only see them. People you’re already connected with stay connected.</span></span></label>
+                </fieldset>
+
                 <fieldset class="set-sec" data-keywords="profile visibility who can see">
                   <legend><h3>Who can see your profile</h3></legend>
-                  <label class="radio-row"><input type="radio" name="profileVis" value="class" checked><span><strong>My class</strong><span class="set-hint">Students at your school see your name, grade, bio, and topics.</span></span></label>
+                  <label class="radio-row"><input type="radio" name="profileVis" value="class" checked><span><strong>My class</strong><span class="set-hint">Students who can find you (see above) see your name, grade, school, bio, and topics.</span></span></label>
                   <label class="radio-row"><input type="radio" name="profileVis" value="connections"><span><strong>Only people I’ve connected with</strong><span class="set-hint">Others in your class see just your name and the topics you can help with.</span></span></label>
                 </fieldset>
 

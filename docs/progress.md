@@ -363,6 +363,15 @@ Update this at the end of every work session, then commit it.
   - Rules: admins read/update reports, read call ratings, profiles, photos and swap posts, close swap posts, add/lift suspensions. Rules and site deployed to the live app from the branch on 2026-11-11 (owner OK), before merging. Non-admins who open admin.html see their exact user id + Copy, to add the admins record without typos, so owner + teammate can review it live. Not tested in the real rules engine (needs Java)
   - Known limit: a suspended student's profile card can still show up for classmates (the rules can't hide it without telling classmates who is suspended). They just can't respond to anything
 
+- Swap anywhere (2026-11-12, branch feat/swap-anywhere). Owner decisions: other schools = same level only (middle/high/college); "Anywhere" on by default, "Only my school" to opt out
+  - Settings > Privacy: new "Where to find swaps" (Anywhere / Only my school). Saved as reach in users/{uid}; copies go on profiles, profileMore, profileWants (+ level) and swap posts
+  - Home, Post a swap, Connections (Recommended) and Profile load your school + "anywhere" students at your level. Cards from another school show " · School name". Your photo is never shown to other schools unless connected
+  - Fix for swaps disappearing: other people's posts are now loaded open-only (before: any 200 posts, closed ones could push open ones off the list)
+  - Doesn't drop out: every page visit re-syncs your reach onto your profile + posts (js/profile-data.js syncMyReach), so older accounts join Anywhere the next time they open the app. If the other-schools query fails, your school's swaps still show
+  - Rules: canFind() = same school OR (both "anywhere" AND same level); connection requests allowed the same way; connections can always see each other's card. Rules compiled on Firebase (dry run, not deployed). Matching tested in the terminal with a fake database (11 checks)
+  - Deploy rules together with (or before) the site, or profile saves fail: npx firebase-tools deploy --only firestore:rules,hosting --project studyswap-d0cd1
+  - Known gap: level is self-reported at sign-up and not cross-checked with birthdate in the rules. Privacy Policy, Post a swap and Connections text updated
+
 ## Known draft limits
 - Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)

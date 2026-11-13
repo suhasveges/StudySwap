@@ -26,7 +26,7 @@ service cloud.firestore {
     function validProfile(data) {
       return data.keys().hasOnly(['firstName', 'lastName', 'country', 'birthdate',
                                   'level', 'school', 'schoolFromList', 'createdAt',
-                                  'termsVersion', 'termsAcceptedAt'])
+                                  'termsVersion', 'termsAcceptedAt', 'reach'])
         && data.keys().hasAll(['firstName', 'lastName', 'country', 'birthdate',
                                'level', 'school', 'schoolFromList', 'createdAt'])
         && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 50
@@ -37,6 +37,8 @@ service cloud.firestore {
         && data.level in ['middle', 'high', 'college']
         && data.school is string && data.school.size() >= 2 && data.school.size() <= 150
         && data.schoolFromList is bool
+        // Where to find swaps (Settings > Privacy). Left out = 'anywhere' (the default).
+        && (!('reach' in data) || data.reach in ['anywhere', 'school'])
         && data.createdAt is timestamp
         && validTerms(data);
     }
@@ -110,6 +112,15 @@ service cloud.firestore {
     // Admins = people with an admins/{uid} record. Only added by hand in the Firebase console.
     function isAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function sameSchool() { return hasAccount() && me().school == resource.data.school; }
+    // ---------- Anywhere: swaps with other schools ----------
+    // Your choice lives in users/{uid}: 'anywhere' (default) or 'school'. Your profile parts and
+    // swap posts carry a copy (reach) and your level of study (middle/high/college).
+    // You can find a student at ANOTHER school only when you BOTH chose 'anywhere' and you're at
+    // the SAME level, so a 13-year-old is never matched with a stranger in college.
+    function myReach() { return me().get('reach', 'anywhere'); }
+    function anywhereMatch(d) { return hasAccount() && d.reach == 'anywhere' && myReach() == 'anywhere' && d.level == me().level; }
+    // sameSchool, or the "Anywhere" rule above
+    function canFind() { return sameSchool() || anywhereMatch(resource.data); }
     function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
     // Your private record as it will be after this write (works when name + profile change together).
     function meAfter(uid) { return getAfter(/databases/$(database)/documents/users/$(uid)).data; }
@@ -132,13 +143,18 @@ service cloud.firestore {
     }
     // The levels field is optional (older apps don't send it), but checked when it's there.
     function levelsOk(d, field, topicsField) { return !(field in d) || levelList(d[field], d[topicsField]); }
-    function writeOk(uid, keys) { return writeOkWith(uid, keys, []); }
     // `optional` = keys that may be left out
     function writeOkWith(uid, keys, optional) {
       return isOwner(uid) && hasAccount()
         && request.resource.data.keys().hasOnly(keys.concat(optional)) && request.resource.data.keys().hasAll(keys)
         && request.resource.data.school == me().school
+        && reachCopyOk(request.resource.data)
         && request.resource.data.updatedAt == request.time;
+    }
+    // Copies of reach + level must match your private record (as it will be after this write).
+    function reachCopyOk(d) {
+      return (!('reach' in d) || d.reach == meAfter(request.auth.uid).get('reach', 'anywhere'))
+        && (!('level' in d) || d.level == meAfter(request.auth.uid).level);
     }
 
     // true if you and `uid` have an ACCEPTED connection. "Only people I've connected with"
@@ -150,9 +166,10 @@ service cloud.firestore {
 
     match /profiles/{uid} {
       // Admins can read any profile card (name, school) to see who is in a report.
-      allow read: if isOwner(uid) || sameSchool() || isAdmin();
+      // Connections can always see each other's card (even after someone switches to "Only my school").
+      allow read: if isOwner(uid) || canFind() || connectedWith(uid) || isAdmin();
       allow create, update: if writeOkWith(uid, ['firstName', 'lastInitial', 'level', 'school', 'avatarColor',
-                                                 'cover', 'skills', 'suggest', 'updatedAt'], ['skillLevels'])
+                                                 'cover', 'skills', 'suggest', 'updatedAt'], ['skillLevels', 'reach'])
         && levelsOk(request.resource.data, 'skillLevels', 'skills')
         && request.resource.data.firstName == meAfter(uid).firstName
         && request.resource.data.lastInitial is string && request.resource.data.lastInitial.size() <= 1
@@ -165,8 +182,8 @@ service cloud.firestore {
     }
 
     match /profileMore/{uid} {
-      allow read: if isOwner(uid) || (sameSchool() && resource.data.vis == 'class') || connectedWith(uid);
-      allow create, update: if writeOk(uid, ['school', 'headline', 'bio', 'courses', 'vis', 'updatedAt'])
+      allow read: if isOwner(uid) || (resource.data.vis == 'class' && canFind()) || connectedWith(uid);
+      allow create, update: if writeOkWith(uid, ['school', 'headline', 'bio', 'courses', 'vis', 'updatedAt'], ['reach', 'level'])
         && request.resource.data.headline is string && request.resource.data.headline.size() <= 60
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 160
         && topicList(request.resource.data.courses)
@@ -175,8 +192,8 @@ service cloud.firestore {
     }
 
     match /profileWants/{uid} {
-      allow read: if isOwner(uid) || (sameSchool() && resource.data.vis == 'class') || connectedWith(uid);
-      allow create, update: if writeOkWith(uid, ['school', 'wants', 'vis', 'updatedAt'], ['wantLevels'])
+      allow read: if isOwner(uid) || (resource.data.vis == 'class' && canFind()) || connectedWith(uid);
+      allow create, update: if writeOkWith(uid, ['school', 'wants', 'vis', 'updatedAt'], ['wantLevels', 'reach', 'level'])
         && topicList(request.resource.data.wants)
         && levelsOk(request.resource.data, 'wantLevels', 'wants')
         && request.resource.data.vis in ['class', 'connections'];
@@ -222,15 +239,17 @@ service cloud.firestore {
     // and back), and only by you. Older one-way help requests have no offers; the
     // app ignores them, and their owner can still close or delete them.
     match /requests/{id} {
-      allow read: if (hasAccount() && resource.data.school == me().school) || isAdmin();
+      // Your school, or other schools by the "Anywhere" rule (see canFind)
+      allow read: if canFind() || isAdmin();
       allow create: if hasAccount()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
                                                  'topic', 'offers', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt',
-                                                 'topicLevel', 'offerLevels'])
+                                                 'topicLevel', 'offerLevels', 'reach'])
         && request.resource.data.keys().hasAll(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
                                                 'topic', 'offers', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt'])
         && request.resource.data.school == me().school
+        && (!('reach' in request.resource.data) || request.resource.data.reach == myReach())
         && request.resource.data.firstName == me().firstName
         && request.resource.data.level == me().level
         && request.resource.data.lastInitial is string && request.resource.data.lastInitial.size() <= 1
@@ -245,9 +264,11 @@ service cloud.firestore {
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
+      // You change the status, or bring reach in step with your "Anywhere / Only my school" choice.
       allow update: if request.auth != null && request.auth.uid == resource.data.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'reach'])
         && request.resource.data.status in ['open', 'solved', 'closed']
+        && (!('reach' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.reach == myReach())
         && request.resource.data.updatedAt == request.time;
       // When an admin suspends someone, the admin page closes that person's open posts.
       allow update: if isAdmin()
@@ -259,7 +280,7 @@ service cloud.firestore {
 
     // ---------- Connections + chat (Settings > Connections, Chat) ----------
     // A connection is one document per pair: connections/{smallerUid_biggerUid}.
-    // You can ask a student at your school to connect (not if either of you blocked
+    // You can ask a student at your school, or one you can find through "Anywhere", to connect (not if either of you blocked
     // the other). Only the person asked can accept or decline. Either person can
     // remove it. Chat messages live under an ACCEPTED connection, members only.
     function blockedEitherWay(a, b) {
@@ -287,7 +308,8 @@ service cloud.firestore {
         && request.resource.data.addressee in request.resource.data.members
         && request.resource.data.status == 'pending'
         && request.resource.data.school == me().school
-        && get(/databases/$(database)/documents/profiles/$(request.resource.data.addressee)).data.school == me().school
+        && (get(/databases/$(database)/documents/profiles/$(request.resource.data.addressee)).data.school == me().school
+          || anywhereMatch(get(/databases/$(database)/documents/profiles/$(request.resource.data.addressee)).data))
         && !blockedEitherWay(request.auth.uid, request.resource.data.addressee)
         && request.resource.data.topic is string && request.resource.data.topic.size() <= 60
         && request.resource.data.cards.keys().hasOnly([request.auth.uid, request.resource.data.addressee])

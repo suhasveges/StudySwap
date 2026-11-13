@@ -10,9 +10,12 @@
 //                       are no longer used; they are always saved empty.)
 //   profileWants/{uid}  topics you want help with (+ wantLevels) + who can see them.
 //   profilePhotos/{uid} your profile photo (a small JPEG saved as text, '' = none) + who can see it.
+//   reach (on profiles, profileMore, profileWants and swap posts): 'anywhere' = students at
+//                       your level at other schools can find you too, 'school' = only your school.
+//                       Your choice is saved in users/{uid}; these copies must match it (rules).
 //   settings/{uid}      old notification choices (no longer used; still deleted with the account).
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp
+  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, collection, query, where, getDocs
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { db } from './firebase.js';
 import { paired, levelsOf } from './requests.js';
@@ -58,11 +61,13 @@ export async function loadMine(uid) {
 export async function saveProfile(me, data) {
   const batch = writeBatch(db);
   const now = serverTimestamp();
+  const reach = reachOf(me);
   batch.set(doc(db, 'profiles', me.uid), {
     firstName: me.first,
     lastInitial: (me.last || '').charAt(0).toUpperCase(),
     level: me.levelKey,
     school: me.school,
+    reach,
     avatarColor: data.avatarColor,
     cover: data.cover,
     skills: data.skills.slice(0, 8),
@@ -72,6 +77,8 @@ export async function saveProfile(me, data) {
   });
   batch.set(doc(db, 'profileMore', me.uid), {
     school: me.school,
+    level: me.levelKey,
+    reach,
     headline: '',
     bio: data.bio.slice(0, 160),
     courses: [],
@@ -80,6 +87,8 @@ export async function saveProfile(me, data) {
   });
   batch.set(doc(db, 'profileWants', me.uid), {
     school: me.school,
+    level: me.levelKey,
+    reach,
     wants: data.wants.slice(0, 8),
     wantLevels: levelsOf(paired(data.wants, data.wantLevels)).slice(0, 8),
     vis: data.wantsVis === 'connections' ? 'connections' : 'class',
@@ -88,6 +97,47 @@ export async function saveProfile(me, data) {
   await batch.commit();
 }
 
+// ---------- Where to find swaps: "Anywhere" or "Only my school" ----------
+export const reachOf = (me) => (me.reach === 'school' ? 'school' : 'anywhere');
+
+// Change it: your private record first (the rules check every copy against it), then the copies.
+export async function saveReach(me, reach) {
+  const next = reach === 'school' ? 'school' : 'anywhere';
+  await updateDoc(doc(db, 'users', me.uid), { reach: next });
+  me.reach = next;
+  if (window.StudySwapMe) window.StudySwapMe.reach = next;
+  await syncMyReach(me);
+}
+
+// Make sure every copy (profile, bio, wanted topics, swap posts) matches your choice.
+// Runs on every page visit, so accounts made before "Anywhere" existed get it, and
+// nothing can quietly drop out of other schools' lists.
+export async function syncMyReach(me) {
+  const reach = reachOf(me);
+  const wanted = (withLevel) => (withLevel ? { reach, level: me.levelKey } : { reach });
+  const differs = (data, want) => Object.keys(want).some((k) => data[k] !== want[k]);
+  const refs = ['profiles', 'profileMore', 'profileWants'].map((c) => doc(db, c, me.uid));
+  const [docs, posts] = await Promise.all([
+    Promise.all(refs.map((r) => getDoc(r))),
+    getDocs(query(collection(db, 'requests'), where('school', '==', me.school), where('uid', '==', me.uid)))
+  ]);
+  let changes = 0;
+  // The three profile parts together...
+  const batch = writeBatch(db);
+  docs.forEach((d, i) => {
+    if (!d.exists() || !differs(d.data(), wanted(i > 0))) return;
+    batch.update(d.ref, { ...wanted(i > 0), updatedAt: serverTimestamp() });
+    changes++;
+  });
+  if (changes) await batch.commit();
+  // ...then each swap post on its own (keeps each write small for the rules)
+  for (const d of posts.docs) {
+    if (!differs(d.data(), wanted(false))) continue;
+    await updateDoc(d.ref, { reach, updatedAt: serverTimestamp() });
+    changes++;
+  }
+  return changes;
+}
 
 // ---------- Profile photo ----------
 // A photo is a small JPEG saved as text: "data:image/jpeg;base64,....". Only that exact

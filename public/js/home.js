@@ -1,4 +1,4 @@
-// Home: mutual swaps from your school, your swap posts, plus quick links.
+// Home: mutual swaps (your school + anywhere at your level), your swap posts, plus quick links.
 //   "Your mutual swaps": classmates who fit both ways (you can help with something they
 //      need AND they can help with something you need). From their open swap posts first,
 //      then from the topics on their profile. Each one says why.
@@ -11,7 +11,7 @@
 //      (js/sessions.js). Charts are drawn by js/ui.js.
 import { loadMine } from './profile-data.js';
 import {
-  loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, setRequestStatus, findSwaps, swapReason, fits,
+  loadSwapPosts, loadPeople, loadWants, otherSchool, whoSees, setRequestStatus, findSwaps, swapReason, fits,
   initialsOf, shortName, timeAgo, LEVELS, sidesOf, paired, levelOk, levelGap, levelLabel, levelTag
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections, otherOf } from './social.js';
@@ -46,7 +46,7 @@ const swapsFor = (sides) => findSwaps(sides, othersOpenPosts(), visibleClassmate
 
 function swapCard(m) {
   const r = m.post;
-  const sub = r ? `${LEVELS[m.level] || ''}, posted ${timeAgo(r.createdAt)}` : (LEVELS[m.level] || '');
+  const sub = (r ? `${LEVELS[m.level] || ''}, posted ${timeAgo(r.createdAt)}` : (LEVELS[m.level] || '')) + otherSchool(m, me);
   return `
     <article class="req req--swap card--action">
       <div class="person">
@@ -92,7 +92,7 @@ const STATUS = {
 
 function matchesForPost(r) {
   const list = swapsFor(postSides(r)).slice(0, 3);
-  if (!list.length) return '<p class="mine-help">No mutual swap yet. Classmates at your school can see your post.</p>';
+  if (!list.length) return `<p class="mine-help">No mutual swap yet. ${esc(whoSees(me))}</p>`;
   return '<p class="mine-help">Mutual swaps:</p>' + list.map((m) => `
     <div class="helper">
       <span class="avatar avatar--sm av-${esc(m.avatarColor || 'blue')}" data-photo-uid="${esc(m.uid)}" aria-hidden="true">${esc(initialsOf(m))}</span>
@@ -156,7 +156,7 @@ function learnSteps() {
       n: withLevel(n, lv), s,
       state: { done: 'Done', current: 'Posted, waiting', next: 'Not posted yet' }[s],
       text: s === 'done' ? 'You marked this swap done. Nice work!'
-        : s === 'current' ? `You posted a swap ${timeAgo(req.createdAt)}. Classmates at your school can see it.`
+        : s === 'current' ? `You posted a swap ${timeAgo(req.createdAt)}. ${whoSees(me)}`
           : 'It’s on your list of topics you want help with. Post a swap when you’re ready.',
       facts: [[partners.length, partners.length === 1 ? 'mutual swap' : 'mutual swaps']],
       helpers: partners.length ? `Could swap with you: <strong>${names(partners)}</strong>` : 'No mutual swap for this topic yet.',
@@ -369,7 +369,7 @@ async function startStudy() {
 }
 
 async function refreshRequests() {
-  requests = await loadSchoolRequests(me.school);
+  requests = await loadSwapPosts(me);
   renderAll();
 }
 
@@ -438,9 +438,9 @@ async function start(detail) {
     let blocks, conns;
     [profile, requests, classmates, wants, blocks, conns] = await Promise.all([
       loadMine(me.uid),
-      loadSchoolRequests(me.school),
-      loadSchoolProfiles(me.school, me.uid),
-      loadSchoolWants(me.school).catch(() => new Map()),
+      loadSwapPosts(me),
+      loadPeople(me),
+      loadWants(me).catch(() => new Map()),
       loadBlocks(me.uid).catch(() => ({ hidden: new Set() })),
       loadConnections(me.uid).catch(() => [])
     ]);

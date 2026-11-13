@@ -1,4 +1,4 @@
-// The Profile page, for anyone at your school.
+// The Profile page, for anyone you can find (your school, or "Anywhere" at your level) and your connections.
 //   profile.html          = your own profile (Edit profile, Privacy settings)
 //   profile.html?u=<uid>  = a classmate's profile, showing only what their privacy choices allow.
 // The main button depends on how you know each other:
@@ -8,7 +8,7 @@ import { loadMine, loadPublicProfile, paintAvatar } from './profile-data.js';
 import {
   loadConnectionWith, loadConnections, requestConnection, answerConnection, removeConnection, loadBlocks
 } from './social.js';
-import { loadSchoolRequests, findSwaps, swapReason, isSwap, LEVELS, shortName, initialsOf, sidesOf, paired, levelOk, levelLabel, levelTag } from './requests.js';
+import { loadSwapPosts, findsAnywhere, findSwaps, swapReason, isSwap, LEVELS, shortName, initialsOf, sidesOf, paired, levelOk, levelLabel, levelTag } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,7 +54,7 @@ function renderBody(p, self) {
   // Can help with (flip cards on your own profile, chips on others)
   const skills = paired(p.skills, p.skillLevels);
   $('know-title').textContent = self ? 'Topics I can help with' : 'Can help with';
-  $('pf-skills-note').textContent = self ? 'Classmates at your school can find you for these.' : '';
+  $('pf-skills-note').textContent = self ? (findsAnywhere(me) ? 'Students at your school and at your level anywhere can find you for these.' : 'Classmates at your school can find you for these.') : '';
   $('pf-skills-note').hidden = !self;
   if (self) {
     $('pf-skills').innerHTML = skills.length ? skills.map(({ t, lv }) => `
@@ -194,7 +194,8 @@ async function showSelf() {
   $('pf-privacy-card').hidden = false;
   $('pf-privacy').textContent = (d.profileVis === 'connections'
     ? 'Classmates you aren’t connected with see your name, school and the topics you can help with. Your connections see everything.'
-    : 'Students at your school can see your profile.')
+    : (findsAnywhere(me) ? 'Students at your school, and students at your level at other schools, can see your profile.' : 'Students at your school can see your profile.'))
+    + ' Change this with “Where to find swaps” in Privacy settings.'
     + (d.photo ? (d.photoVis === 'class' ? ' Your photo is visible to your school.' : ' Only your connections see your photo.') : '')
     + ' Your email and birthdate always stay private.';
 }
@@ -206,12 +207,13 @@ async function showOther(uid) {
     loadMine(me.uid)
   ]);
   mine = d;
-  if (!p || blocks.hidden.has(uid) || p.school !== me.school) { showMissing(); return; }
+  // The Security Rules decide who I can see (my school, Anywhere at my level, or my connections)
+  if (!p || blocks.hidden.has(uid)) { showMissing(); return; }
   person = p;
   renderHero(p, false);
   renderBody(p, false);
   // Is this a mutual swap? (same rules as Home)
-  const posts = await loadSchoolRequests(me.school).catch(() => []);
+  const posts = await loadSwapPosts(me).catch(() => []);
   const open = posts.filter((r) => r.status === 'open' && isSwap(r));
   const myPosts = open.filter((r) => r.uid === me.uid);
   swap = findSwaps(sidesOf(d, myPosts), open.filter((r) => r.uid === uid), [{ ...p, suggest: true }], new Map([[uid, paired(p.wants, p.wantLevels)]]))[0] || null;
