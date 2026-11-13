@@ -16,6 +16,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/fi
 import { auth, db } from './firebase.js';
 import { TERMS_VERSION } from './terms.js';
 import { GRADES } from './grades.js';
+import { matchSchool, schoolKey, listKeys } from './school-match.js';
 
 const $ = (id) => document.getElementById(id);
 const TOTAL_STEPS = 4;
@@ -254,13 +255,16 @@ $('level').addEventListener('change', fillGrades);
 
 /* ---------- School picker ---------- */
 // College: must pick a university from the list (free list, about 10,000 worldwide).
-// Middle/high school: we suggest names from data/schools.json, but they can type their own.
+// Middle/high school: we suggest names from data/schools.json (Texas public schools, built by
+// scripts/build-schools.py), but they can type their own. school-match.js makes sure the same
+// school always gets the same name: "plano west hs" -> Plano West Senior High School.
 let universities = null;   // { "US": ["...", ...], ... } loaded the first time we need it
 let k12Schools = null;
 let schoolOptions = [];    // options for the chosen country + level
 let schoolPicked = '';     // the exact name chosen from the dropdown ('' = none)
 let activeIndex = -1;
 let pickerKey = '';        // country + level the picker was set up for
+let schoolKept = '';       // typed name they chose to keep after "Did you mean ...?"
 
 async function loadJson(url) {
   const res = await fetch(url);
@@ -283,6 +287,8 @@ async function setUpSchoolStep() {
     pickerKey = key;
     $('school').value = '';
     schoolPicked = '';
+    schoolKept = '';
+    clearSchoolFix();
     setError('school', '');
   }
 
@@ -318,6 +324,7 @@ function renderOptions() {
   const list = $('school-list');
   const input = $('school');
   const q = input.value.trim().toLowerCase();
+  const qKey = schoolKey(q);   // "plano west hs" also finds "Plano West Senior High School"
   list.innerHTML = '';
   activeIndex = -1;
   input.removeAttribute('aria-activedescendant');
@@ -326,10 +333,12 @@ function renderOptions() {
 
   const starts = [];
   const contains = [];
-  for (const name of schoolOptions) {
+  const keys = listKeys(schoolOptions);
+  for (let i = 0; i < schoolOptions.length; i++) {
+    const name = schoolOptions[i];
     const n = name.toLowerCase();
     if (n.startsWith(q)) starts.push(name);
-    else if (n.includes(q)) contains.push(name);
+    else if (n.includes(q) || (qKey.length >= 3 && keys[i].includes(qKey))) contains.push(name);
     if (starts.length >= MAX_SHOWN) break;
   }
   const matches = starts.concat(contains).slice(0, MAX_SHOWN);
@@ -366,8 +375,58 @@ function closeList() {
 function pickSchool(name) {
   schoolPicked = name;
   $('school').value = name;
+  clearSchoolFix();
   setError('school', '');
   closeList();
+}
+
+/* ---------- Same school, same name (middle/high school) ---------- */
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function clearSchoolFix() {
+  const fix = $('school-fix');
+  fix.hidden = true;
+  fix.innerHTML = '';
+  fix.classList.remove('topic-fix--ask');
+}
+function schoolNote(text) {
+  clearSchoolFix();
+  $('school-fix').textContent = text;
+  $('school-fix').hidden = false;
+}
+// "Did you mean Plano West Senior High School?" with a button per option, plus "Keep ..."
+function askSchool(res) {
+  const fix = $('school-fix');
+  clearSchoolFix();
+  fix.classList.add('topic-fix--ask');
+  fix.innerHTML = `<span>Did you mean</span> ${res.options.map((o, i) => `${i ? '<span>or</span> ' : ''}<button type="button" class="topic-fix-opt" data-opt="${esc(o)}">${esc(o)}</button>`).join(' ')}<span>?</span>
+    <button type="button" class="topic-fix-keep" data-keep>No, keep “${esc(res.value)}”</button>`;
+  fix.hidden = false;
+}
+$('school-fix').addEventListener('click', (e) => {
+  const opt = e.target.closest('[data-opt]');
+  if (opt) { pickSchool(opt.dataset.opt); $('school').focus(); return; }
+  if (e.target.closest('[data-keep]')) {
+    schoolKept = typedSchool();
+    setError('school', '');
+    schoolNote(`OK. We’ll save it as “${matchSchool(schoolKept, schoolOptions).value}”.`);
+    $('school').focus();
+  }
+});
+const typedSchool = () => $('school').value.trim().replace(/\s+/g, ' ');
+// When they leave the box: fix the name right away, so they see what will be saved.
+function checkTypedSchool() {
+  if (isCollege() || schoolPicked) return;
+  const typed = typedSchool();
+  if (typed.length < 2 || typed === schoolKept) return;
+  const res = matchSchool(typed, schoolOptions);
+  if (res.kind === 'exact') {
+    pickSchool(res.value);
+    if (res.value !== typed) schoolNote(`Matched to “${res.value}” on our school list.`);
+  } else if (res.kind === 'suggest') {
+    askSchool(res);
+  } else if (res.value !== typed) {
+    schoolNote(`We’ll save it as “${res.value}”, so classmates who type it differently still match.`);
+  }
 }
 function moveActive(delta) {
   const opts = [...$('school-list').querySelectorAll('.combo-option')];
@@ -381,10 +440,12 @@ function moveActive(delta) {
 
 $('school').addEventListener('input', () => {
   schoolPicked = '';   // typing again means they haven't picked yet
+  schoolKept = '';
+  clearSchoolFix();
   renderOptions();
 });
 $('school').addEventListener('focus', renderOptions);
-$('school').addEventListener('blur', closeList);
+$('school').addEventListener('blur', () => { closeList(); checkTypedSchool(); });
 $('school').addEventListener('keydown', (e) => {
   const open = !$('school-list').hidden;
   if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) renderOptions(); moveActive(1); }
@@ -398,14 +459,16 @@ $('school').addEventListener('keydown', (e) => {
 
 // The final school value, or '' if it isn't valid.
 function schoolValue() {
-  const typed = $('school').value.trim().replace(/\s+/g, ' ');
-  if (isCollege()) {
-    if (schoolPicked) return schoolPicked;
-    // Typed the exact name (any capitalization)? Same as picking it.
-    const exact = schoolOptions.find((n) => n.toLowerCase() === typed.toLowerCase());
-    return exact || '';
-  }
-  return typed.length >= 2 ? typed : '';
+  const typed = typedSchool();
+  if (schoolPicked) return schoolPicked;
+  if (typed.length < 2) return '';
+  const res = matchSchool(typed, schoolOptions);
+  // College: must be on the list. Typing the exact name (any capitals, "Univ" for "University"...) counts.
+  if (isCollege()) return res.kind === 'exact' ? res.value : (schoolOptions.find((n) => n.toLowerCase() === typed.toLowerCase()) || '');
+  if (res.kind === 'exact') return res.value;
+  // "Did you mean ...?" has to be answered first (pick one, or keep what they typed)
+  if (res.kind === 'suggest' && schoolKept !== typed) return '';
+  return res.value.length >= 2 ? res.value : '';
 }
 
 /* ---------- Validation per step ---------- */
@@ -436,7 +499,10 @@ function validateStep(n) {
   if (n === 4) {
     let schoolMsg = '';
     if (!schoolValue()) {
-      schoolMsg = !isCollege() ? 'Enter your school’s name.'
+      const pending = !isCollege() && typedSchool().length >= 2;
+      if (pending) askSchool(matchSchool(typedSchool(), schoolOptions));
+      schoolMsg = pending ? 'Choose your school from the suggestions, or keep your spelling.'
+        : !isCollege() ? 'Enter your school’s name.'
         : schoolOptions.length ? 'Pick your college from the list. Start typing and choose one of the options.'
         : 'There are no colleges listed for your country yet.';
     }
