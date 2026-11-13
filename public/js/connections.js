@@ -15,6 +15,9 @@ import {
   loadSwapPosts, loadPeople, loadWants, otherSchool, findSwaps, swapReason, sidesOf, isSwap, LEVELS
 } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
+import { contactProblem, contactMessage } from './chat-safety.js';
+import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
+import { db } from './firebase.js';
 import { placeCall, ICON_PHONE } from './call-ui.js';
 import { canCall, current as currentCall } from './calls.js';
 import { openScheduler, openFreeTimes, onInvites, visibleInvites, inviteCard } from './schedule-ui.js';
@@ -40,6 +43,37 @@ let chatId = new URLSearchParams(location.search).get('c'), stopMessages = null,
 
 const cardFor = (c) => { const uid = otherOf(c, me.uid); return { uid, ...(c.cards && c.cards[uid]) }; };
 const levelOf = (uid) => (classmates.get(uid) && LEVELS[classmates.get(uid).level]) || '';
+
+// ---------- Which school is each connection from? ----------
+// The connection record keeps the requester's school. When I sent the request, look up their
+// profile card (connections can always read it). undefined = not known yet.
+const schools = new Map();
+function schoolOf(c) {
+  const uid = otherOf(c, me.uid);
+  if (c.requester === uid && c.school) return c.school;
+  if (schools.has(uid)) return schools.get(uid);
+  if (classmates.has(uid)) return classmates.get(uid).school;
+  return undefined;
+}
+// true = another school, false = mine, null = not known (treated as another school for safety)
+function fromOtherSchool(c) {
+  const sc = schoolOf(c);
+  return sc === undefined || sc === '' ? null : sc !== me.school;
+}
+async function lookUpSchools() {
+  const missing = conns.filter((c) => schoolOf(c) === undefined).map((c) => otherOf(c, me.uid));
+  if (!missing.length) return;
+  await Promise.all([...new Set(missing)].map(async (uid) => {
+    try {
+      const d = await getDoc(doc(db, 'profiles', uid));
+      schools.set(uid, d.exists() ? (d.data().school || '') : '');
+    } catch (err) { schools.set(uid, ''); }
+  }));
+  render();
+  if (chatId) paintSafety();
+}
+// " · From Plano West High School" for someone at another school
+const schoolNote = (c) => (fromOtherSchool(c) === true ? ` · <span class="pcard-school">From ${esc(schoolOf(c))}</span>` : '');
 
 // ---------- The list ----------
 function personCard(p, { search, sub, extra = '', actions, active = false, ring = false }) {
@@ -73,7 +107,7 @@ function render() {
     const active = c.id === chatId;
     return personCard(p, {
       search: name(p) + ' ' + (c.topic || ''),
-      sub: c.topic ? `About <strong>${esc(c.topic)}</strong>` : 'Study partner',
+      sub: (c.topic ? `About <strong>${esc(c.topic)}</strong>` : 'Study partner') + schoolNote(c),
       active,
       actions: `<button class="btn ${active ? 'btn--secondary' : 'btn--primary'} btn--sm" type="button" data-silent data-chat="${esc(c.id)}"${active ? ' aria-current="true"' : ''}>${active ? 'Chatting' : 'Message'}</button>`   // Remove / Block / Report are in the chat's ⋯ menu
     });
@@ -83,7 +117,7 @@ function render() {
     const p = cardFor(c);
     return personCard(p, {
       search: name(p) + ' ' + (c.topic || ''), ring: true,
-      sub: 'Wants to study together' + (c.topic ? ` · about <strong>${esc(c.topic)}</strong>` : ''),
+      sub: 'Wants to study together' + (c.topic ? ` · about <strong>${esc(c.topic)}</strong>` : '') + schoolNote(c),
       actions: `<button class="btn btn--primary btn--sm" type="button" data-silent data-do="accept" data-id="${esc(c.id)}">Accept</button>
         <button class="btn btn--ghost" type="button" data-silent data-do="decline" data-id="${esc(c.id)}">Decline</button>`
     });
@@ -93,7 +127,7 @@ function render() {
     const p = cardFor(c);
     return personCard(p, {
       search: name(p) + ' ' + (c.topic || ''),
-      sub: 'Waiting for them to accept' + (c.topic ? ` · about <strong>${esc(c.topic)}</strong>` : ''),
+      sub: 'Waiting for them to accept' + (c.topic ? ` · about <strong>${esc(c.topic)}</strong>` : '') + schoolNote(c),
       actions: `<button class="btn btn--ghost" type="button" data-silent data-do="cancel" data-id="${esc(c.id)}">Cancel request</button>`
     });
   }).join('');
@@ -256,6 +290,8 @@ function openChat(id, focus) {
   $('thread-sched').setAttribute('aria-label', 'Schedule a call with ' + name(p));
   $('thread-sched').title = 'Schedule a call with ' + name(p);
   paintPlans();
+  paintSafety();
+  showSendError('');
   input.value = store.get('studyswap-draft:' + id) || '';
   growInput();
   $('cx-jump').hidden = true;
@@ -283,7 +319,23 @@ function growInput() {
   sendBtn.disabled = !input.value.trim() || sending;
 }
 function saveDraft() { if (chatId) store.set('studyswap-draft:' + chatId, input.value); }
-input.addEventListener('input', () => { growInput(); saveDraft(); });
+
+// ---------- Safety in chats with students from another school (js/chat-safety.js) ----------
+const chatConn = () => conns.find((x) => x.id === chatId);
+function paintSafety() {
+  const c = chatConn();
+  const other = c && fromOtherSchool(c) === true;
+  $('thread-sub').textContent = (c && c.topic ? 'Studying ' + c.topic : 'Study partner') + (other ? ' · From ' + schoolOf(c) : '');
+  $('cx-safety').hidden = !other || store.get('studyswap-safety-ok:' + c.id) === '1';
+  if (other) $('cx-safety-title').textContent = 'From another school: ' + schoolOf(c);
+}
+$('cx-safety-ok').addEventListener('click', () => {
+  if (chatId) store.set('studyswap-safety-ok:' + chatId, '1');
+  $('cx-safety').hidden = true;
+  input.focus();
+});
+function showSendError(msg) { $('cx-err').textContent = msg; $('cx-err').hidden = !msg; }
+input.addEventListener('input', () => { growInput(); saveDraft(); if (!$('cx-err').hidden) showSendError(''); });
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('composer').requestSubmit(); }
 });
@@ -291,6 +343,11 @@ $('composer').addEventListener('submit', async (e) => {
   e.preventDefault();
   const text = input.value.trim();
   if (!text || !chatId || sending) return;
+  // Another school (or not known yet): contact info doesn't send. The text stays in the box to edit.
+  const c = chatConn();
+  const what = c && fromOtherSchool(c) !== false ? contactProblem(text) : '';
+  if (what) { showSendError(contactMessage(what)); $('cx-safety').hidden = false; input.focus(); return; }
+  showSendError('');
   sending = true;
   sendBtn.disabled = true;
   try {
@@ -516,6 +573,7 @@ async function start(detail) {
   onInvites(paintPlans);
   watchConnections(me.uid, (list) => {
     conns = list;
+    lookUpSchools();
     const live = chatId && conns.some((c) => c.id === chatId && c.status === 'accepted' && !hidden.has(otherOf(c, me.uid)));
     if (chatId && live && !stopMessages) openChat(chatId, false);   // opened from a link (?c=...)
     else if (chatId && !live) {

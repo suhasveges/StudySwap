@@ -11,7 +11,8 @@
 //   profileWants/{uid}  topics you want help with (+ wantLevels) + who can see them.
 //   profilePhotos/{uid} your profile photo (a small JPEG saved as text, '' = none) + who can see it.
 //   reach (on profiles, profileMore, profileWants and swap posts): 'anywhere' = students at
-//                       your level at other schools can find you too, 'school' = only your school.
+//                       your level at other schools in your country can find you too, 'school' =
+//                       only your school. Each also carries a copy of your country (and level).
 //                       Your choice is saved in users/{uid}; these copies must match it (rules).
 //   settings/{uid}      old notification choices (no longer used; still deleted with the account).
 import {
@@ -68,6 +69,7 @@ export async function saveProfile(me, data) {
     level: me.levelKey,
     school: me.school,
     reach,
+    country: me.country,
     avatarColor: data.avatarColor,
     cover: data.cover,
     skills: data.skills.slice(0, 8),
@@ -79,6 +81,7 @@ export async function saveProfile(me, data) {
     school: me.school,
     level: me.levelKey,
     reach,
+    country: me.country,
     headline: '',
     bio: data.bio.slice(0, 160),
     courses: [],
@@ -89,6 +92,7 @@ export async function saveProfile(me, data) {
     school: me.school,
     level: me.levelKey,
     reach,
+    country: me.country,
     wants: data.wants.slice(0, 8),
     wantLevels: levelsOf(paired(data.wants, data.wantLevels)).slice(0, 8),
     vis: data.wantsVis === 'connections' ? 'connections' : 'class',
@@ -114,7 +118,7 @@ export async function saveReach(me, reach) {
 // nothing can quietly drop out of other schools' lists.
 export async function syncMyReach(me) {
   const reach = reachOf(me);
-  const wanted = (withLevel) => (withLevel ? { reach, level: me.levelKey } : { reach });
+  const wanted = (withLevel) => (withLevel ? { reach, country: me.country, level: me.levelKey } : { reach, country: me.country });
   const differs = (data, want) => Object.keys(want).some((k) => data[k] !== want[k]);
   const refs = ['profiles', 'profileMore', 'profileWants'].map((c) => doc(db, c, me.uid));
   const [docs, posts] = await Promise.all([
@@ -133,7 +137,7 @@ export async function syncMyReach(me) {
   // ...then each swap post on its own (keeps each write small for the rules)
   for (const d of posts.docs) {
     if (!differs(d.data(), wanted(false))) continue;
-    await updateDoc(d.ref, { reach, updatedAt: serverTimestamp() });
+    await updateDoc(d.ref, { ...wanted(false), updatedAt: serverTimestamp() });
     changes++;
   }
   return changes;

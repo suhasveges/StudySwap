@@ -2313,3 +2313,12 @@ html.in-call .cx.is-chatting .cx-list { max-height: calc(100dvh - 140px - var(--
 .nav-link[hidden] { display: none; }
 .adm-uid { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0; }
 .adm-uid code { padding: 4px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: var(--text-sm); overflow-wrap: anywhere; user-select: all; }
+
+/* Connections: one-time safety notice in chats with students from another school */
+.cx-safety { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-6); border-bottom: 1px solid var(--line); background: var(--blue-50); color: var(--blue-ink); }
+.cx-safety svg { flex: none; margin-top: 2px; }
+.cx-safety p { margin: 0 0 var(--s-2); max-width: 70ch; }
+.cx-safety .btn { margin-top: var(--s-1); }
+.composer-err { margin: 0; padding: var(--s-2) var(--s-6) 0; color: var(--coral-ink); font-weight: 600; }
+.pcard-school { color: var(--blue-ink); font-weight: 600; }
+@media (max-width: 767px) { .cx-safety, .composer-err { padding-left: var(--s-4); padding-right: var(--s-4); } }

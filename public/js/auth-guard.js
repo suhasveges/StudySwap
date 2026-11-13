@@ -71,6 +71,7 @@ function showMe(profile, user) {
     school: profile.school || '',
     // Where to find swaps (Settings > Privacy): 'anywhere' (default) or 'school'
     reach: profile.reach === 'school' ? 'school' : 'anywhere',
+    country: profile.country || '',   // 2-letter code; Anywhere only matches inside your country
     levelSchool: [level, profile.school].filter(Boolean).join(', '),
     email: user.email || '',
     joined: joinedDate ? joinedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''

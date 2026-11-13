@@ -372,6 +372,14 @@ Update this at the end of every work session, then commit it.
   - Deploy rules together with (or before) the site, or profile saves fail: npx firebase-tools deploy --only firestore:rules,hosting --project studyswap-d0cd1
   - Known gap: level is self-reported at sign-up and not cross-checked with birthdate in the rules. Privacy Policy, Post a swap and Connections text updated
 
+- Safe anywhere (2026-11-12, branch feat/safe-anywhere). Owner: "do whatever is safe"
+  - Anywhere now = same level AND same country (middle school in Texas <-> middle school in Florida). Profiles + swap posts carry a country copy; rules check it; existing accounts get it on their next visit (syncMyReach)
+  - Sign-up: age must fit level (middle 13-15, high 13-19, college 16+), in the form and in the rules (new accounts only, so nobody gets locked out)
+  - Rules: country, level, school and birthdate can't be changed after sign-up (no switching groups). Downside: moving up a level needs a "change level" feature later
+  - Chats with students from another school (js/chat-safety.js): "From [school]" on connection cards and in the chat header, a one-time safety notice, and messages with phone numbers, emails or social media don't send (normal links still work). Browser-side, so a nudge; Report/Block are the backstop
+  - Checked: rules compiled (dry run). Terminal tests: country + level matching (3), age vs level (9), chat filter (16 blocked, 13 normal study messages allowed), earlier matching tests still pass
+  - Deploy rules together with the site (the new site saves a country field the old rules reject)
+
 ## Known draft limits
 - Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)

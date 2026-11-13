@@ -40,16 +40,17 @@ export const isSwap = (r) => Array.isArray(r.offers) && r.offers.length > 0;
 // ---------- Who you can find ----------
 // Two places swaps come from:
 //   1. Your school (always).
-//   2. Anywhere: students at OTHER schools, only when you both chose "Anywhere" (Settings >
-//      Privacy, on by default) and you're at the same level of study (middle, high, college).
-//      A 13-year-old is never matched with a stranger in college. firestore.rules checks this too.
+//   2. Anywhere: students at OTHER schools in YOUR COUNTRY, only when you both chose "Anywhere"
+//      (Settings > Privacy, on by default) and you're at the same level of study (middle, high,
+//      college). Middle school in Texas <-> middle school in Florida, yes; a 13-year-old and a
+//      stranger in college, never. firestore.rules checks all of this too.
 // me.reach comes from auth-guard: 'anywhere' or 'school'.
 export const findsAnywhere = (me) => me.reach === 'anywhere';
 
 // Run the "anywhere" query, but never let it break the school list: if it fails
 // (offline, or the rules haven't been updated yet), you still see your school.
 async function anywhere(me, run) {
-  if (!findsAnywhere(me) || !me.levelKey) return [];
+  if (!findsAnywhere(me) || !me.levelKey || !me.country) return [];
   try { return (await run()).docs; } catch (err) { console.warn('Couldn’t load swaps from other schools', err); return []; }
 }
 // Join two lists of documents, each one only once.
@@ -63,7 +64,7 @@ export async function loadSwapPosts(me) {
   const [mine, school, far] = await Promise.all([
     getDocs(query(reqs, where('school', '==', me.school), where('uid', '==', me.uid))).then((s) => s.docs),
     getDocs(query(reqs, where('school', '==', me.school), where('status', '==', 'open'), limit(300))).then((s) => s.docs),
-    anywhere(me, () => getDocs(query(reqs, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('status', '==', 'open'), limit(300))))
+    anywhere(me, () => getDocs(query(reqs, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('country', '==', me.country), where('status', '==', 'open'), limit(300))))
   ]);
   return joinDocs(joinDocs(mine, school), far).map((d) => ({ id: d.id, ...d.data() }))
     .filter(isSwap).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
@@ -74,7 +75,7 @@ export async function loadPeople(me) {
   const col = collection(db, 'profiles');
   const [school, far] = await Promise.all([
     getDocs(query(col, where('school', '==', me.school), limit(300))).then((s) => s.docs),
-    anywhere(me, () => getDocs(query(col, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('suggest', '==', true), limit(300))))
+    anywhere(me, () => getDocs(query(col, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('country', '==', me.country), where('suggest', '==', true), limit(300))))
   ]);
   return joinDocs(school, far).map((d) => ({ uid: d.id, ...d.data() })).filter((p) => p.uid !== me.uid);
 }
@@ -85,7 +86,7 @@ export async function loadWants(me) {
   const col = collection(db, 'profileWants');
   const [school, far] = await Promise.all([
     getDocs(query(col, where('school', '==', me.school), where('vis', '==', 'class'), limit(300))).then((s) => s.docs),
-    anywhere(me, () => getDocs(query(col, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('vis', '==', 'class'), limit(300))))
+    anywhere(me, () => getDocs(query(col, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('country', '==', me.country), where('vis', '==', 'class'), limit(300))))
   ]);
   return new Map(joinDocs(school, far).map((d) => [d.id, paired(d.data().wants, d.data().wantLevels)]));
 }
@@ -93,7 +94,7 @@ export async function loadWants(me) {
 // " · Plano West High School" when someone is from another school, '' when they're from mine.
 // Who can see my swap posts, in plain words.
 export const whoSees = (me) => (findsAnywhere(me)
-  ? `Students at your school, and ${{ middle: 'middle school', high: 'high school', college: 'college' }[me.levelKey] || ''} students at other schools, can see it.`.replace('and  students', 'and students')
+  ? `Students at your school, and ${{ middle: 'middle school', high: 'high school', college: 'college' }[me.levelKey] || ''} students at other schools in your country, can see it.`.replace('and  students', 'and students')
   : 'Students at your school can see it.');
 
 export const otherSchool = (p, me) => (p && p.school && p.school !== me.school ? ` · ${p.school}` : '');
@@ -106,6 +107,7 @@ export async function postRequest(me, profile, fields) {
     level: me.levelKey,
     school: me.school,
     reach: me.reach === 'school' ? 'school' : 'anywhere',
+    country: me.country,
     avatarColor: profile.avatarColor || 'blue',
     topic: fields.topic.slice(0, 60),
     topicLevel: levelOk(fields.topicLevel) ? fields.topicLevel : 'any',

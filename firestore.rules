@@ -13,9 +13,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // true if a "YYYY-MM-DD" birthdate means the person is 13+ today (UTC).
-    function isAtLeast13(birthdate) {
+    function isAtLeast13(birthdate) { return ageAtLeast(birthdate, 13); }
+    // true if someone born on `birthdate` is `years` or older today (UTC).
+    function ageAtLeast(birthdate, years) {
       let p = birthdate.split('-');
-      let y = int(p[0]) + 13;
+      let y = int(p[0]) + years;
       let m = int(p[1]);
       let d = int(p[2]);
       let now = request.time;
@@ -60,17 +62,31 @@ service cloud.firestore {
         || after.get('termsAcceptedAt', null) == request.time;
     }
 
+    // Your age has to fit your level of study (checked when you sign up), because matching
+    // with other schools is by level: middle school 13 to 15, high school 13 to 19, college 16+.
+    function ageFitsLevel(d) {
+      return (d.level == 'middle' && !ageAtLeast(d.birthdate, 16))
+        || (d.level == 'high' && !ageAtLeast(d.birthdate, 20))
+        || (d.level == 'college' && ageAtLeast(d.birthdate, 16));
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
         && validProfile(request.resource.data)
+        && ageFitsLevel(request.resource.data)
         && request.resource.data.createdAt == request.time
         && 'termsVersion' in request.resource.data
         && request.resource.data.termsAcceptedAt == request.time;
-      // Updates: same checks, and birthdate + createdAt can't be changed later.
+      // Updates: same checks, and birthdate, createdAt, country, level and school can't be changed
+      // later (matching is by school, or by country + level, so nobody can switch groups).
       allow update: if request.auth != null && request.auth.uid == uid
         && validProfile(request.resource.data)
         && request.resource.data.birthdate == resource.data.birthdate
+        && request.resource.data.country == resource.data.country
+        && request.resource.data.level == resource.data.level
+        && request.resource.data.school == resource.data.school
+        && request.resource.data.schoolFromList == resource.data.schoolFromList
         && request.resource.data.createdAt == resource.data.createdAt
         && termsTimeOk();
       // You can delete your own account (Settings > Account > Delete account).
@@ -115,10 +131,14 @@ service cloud.firestore {
     // ---------- Anywhere: swaps with other schools ----------
     // Your choice lives in users/{uid}: 'anywhere' (default) or 'school'. Your profile parts and
     // swap posts carry a copy (reach) and your level of study (middle/high/college).
-    // You can find a student at ANOTHER school only when you BOTH chose 'anywhere' and you're at
-    // the SAME level, so a 13-year-old is never matched with a stranger in college.
+    // You can find a student at ANOTHER school only when you BOTH chose 'anywhere', you're at
+    // the SAME level, and you live in the SAME country. So a middle schooler in Texas can swap
+    // with one in Florida, but a 13-year-old is never matched with a stranger in college.
     function myReach() { return me().get('reach', 'anywhere'); }
-    function anywhereMatch(d) { return hasAccount() && d.reach == 'anywhere' && myReach() == 'anywhere' && d.level == me().level; }
+    function anywhereMatch(d) {
+      return hasAccount() && d.reach == 'anywhere' && myReach() == 'anywhere'
+        && d.level == me().level && d.country == me().country;
+    }
     // sameSchool, or the "Anywhere" rule above
     function canFind() { return sameSchool() || anywhereMatch(resource.data); }
     function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
@@ -151,10 +171,11 @@ service cloud.firestore {
         && reachCopyOk(request.resource.data)
         && request.resource.data.updatedAt == request.time;
     }
-    // Copies of reach + level must match your private record (as it will be after this write).
+    // Copies of reach, level and country must match your private record (as it will be after this write).
     function reachCopyOk(d) {
       return (!('reach' in d) || d.reach == meAfter(request.auth.uid).get('reach', 'anywhere'))
-        && (!('level' in d) || d.level == meAfter(request.auth.uid).level);
+        && (!('level' in d) || d.level == meAfter(request.auth.uid).level)
+        && (!('country' in d) || d.country == meAfter(request.auth.uid).country);
     }
 
     // true if you and `uid` have an ACCEPTED connection. "Only people I've connected with"
@@ -169,7 +190,7 @@ service cloud.firestore {
       // Connections can always see each other's card (even after someone switches to "Only my school").
       allow read: if isOwner(uid) || canFind() || connectedWith(uid) || isAdmin();
       allow create, update: if writeOkWith(uid, ['firstName', 'lastInitial', 'level', 'school', 'avatarColor',
-                                                 'cover', 'skills', 'suggest', 'updatedAt'], ['skillLevels', 'reach'])
+                                                 'cover', 'skills', 'suggest', 'updatedAt'], ['skillLevels', 'reach', 'country'])
         && levelsOk(request.resource.data, 'skillLevels', 'skills')
         && request.resource.data.firstName == meAfter(uid).firstName
         && request.resource.data.lastInitial is string && request.resource.data.lastInitial.size() <= 1
@@ -183,7 +204,7 @@ service cloud.firestore {
 
     match /profileMore/{uid} {
       allow read: if isOwner(uid) || (resource.data.vis == 'class' && canFind()) || connectedWith(uid);
-      allow create, update: if writeOkWith(uid, ['school', 'headline', 'bio', 'courses', 'vis', 'updatedAt'], ['reach', 'level'])
+      allow create, update: if writeOkWith(uid, ['school', 'headline', 'bio', 'courses', 'vis', 'updatedAt'], ['reach', 'level', 'country'])
         && request.resource.data.headline is string && request.resource.data.headline.size() <= 60
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 160
         && topicList(request.resource.data.courses)
@@ -193,7 +214,7 @@ service cloud.firestore {
 
     match /profileWants/{uid} {
       allow read: if isOwner(uid) || (resource.data.vis == 'class' && canFind()) || connectedWith(uid);
-      allow create, update: if writeOkWith(uid, ['school', 'wants', 'vis', 'updatedAt'], ['wantLevels', 'reach', 'level'])
+      allow create, update: if writeOkWith(uid, ['school', 'wants', 'vis', 'updatedAt'], ['wantLevels', 'reach', 'level', 'country'])
         && topicList(request.resource.data.wants)
         && levelsOk(request.resource.data, 'wantLevels', 'wants')
         && request.resource.data.vis in ['class', 'connections'];
@@ -245,11 +266,12 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
                                                  'topic', 'offers', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt',
-                                                 'topicLevel', 'offerLevels', 'reach'])
+                                                 'topicLevel', 'offerLevels', 'reach', 'country'])
         && request.resource.data.keys().hasAll(['uid', 'firstName', 'lastInitial', 'level', 'school', 'avatarColor',
                                                 'topic', 'offers', 'course', 'deadline', 'details', 'status', 'createdAt', 'updatedAt'])
         && request.resource.data.school == me().school
         && (!('reach' in request.resource.data) || request.resource.data.reach == myReach())
+        && (!('country' in request.resource.data) || request.resource.data.country == me().country)
         && request.resource.data.firstName == me().firstName
         && request.resource.data.level == me().level
         && request.resource.data.lastInitial is string && request.resource.data.lastInitial.size() <= 1
@@ -264,11 +286,12 @@ service cloud.firestore {
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
-      // You change the status, or bring reach in step with your "Anywhere / Only my school" choice.
+      // You change the status, or bring reach + country in step with your private record.
       allow update: if request.auth != null && request.auth.uid == resource.data.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'reach'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'reach', 'country'])
         && request.resource.data.status in ['open', 'solved', 'closed']
         && (!('reach' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.reach == myReach())
+        && (!('country' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.country == me().country)
         && request.resource.data.updatedAt == request.time;
       // When an admin suspends someone, the admin page closes that person's open posts.
       allow update: if isAdmin()

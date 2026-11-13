@@ -235,11 +235,21 @@ function isoToday() {
   return `${t.y}-${String(t.m).padStart(2, '0')}-${String(t.d).padStart(2, '0')}`;
 }
 // Same logic as isAtLeast13() in firestore.rules: has the 13th birthday happened yet?
-function isAtLeast13(iso) {
+function isAtLeast13(iso) { return ageAtLeast(iso, 13); }
+function ageAtLeast(iso, years) {
   const [by, bm, bd] = iso.split('-').map(Number);
   const t = todayLocal();
-  const y = by + 13;
+  const y = by + years;
   return y < t.y || (y === t.y && (bm < t.m || (bm === t.m && bd <= t.d)));
+}
+// Your age has to fit your level (the Security Rules check this too), because students
+// are matched with other schools by level. '' = fits, otherwise the message to show.
+function levelAgeProblem(level, iso) {
+  if (!level || !iso) return '';
+  if (level === 'middle' && ageAtLeast(iso, 16)) return 'Middle school accounts are for ages 13 to 15. Check your birthdate or pick another level.';
+  if (level === 'high' && ageAtLeast(iso, 20)) return 'High school accounts are for ages 13 to 19. Check your birthdate or pick another level.';
+  if (level === 'college' && !ageAtLeast(iso, 16)) return 'College accounts are for ages 16 and up. Check your birthdate or pick another level.';
+  return '';
 }
 $('birthdate').max = isoToday();
 
@@ -420,7 +430,7 @@ function validateStep(n) {
     return setError('birthdate', '');
   }
   if (n === 3) {
-    return setError('level', $('level').value ? '' : 'Choose your level of study.');
+    return setError('level', !$('level').value ? 'Choose your level of study.' : levelAgeProblem($('level').value, $('birthdate').value));
   }
   if (n === 4) {
     let schoolMsg = '';
