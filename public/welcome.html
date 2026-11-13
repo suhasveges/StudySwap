@@ -162,6 +162,14 @@
           <!-- Step 4: school -->
           <fieldset class="auth-step" data-step="4" hidden>
             <legend class="auth-title" tabindex="-1" id="school-title">Which school do you go to?</legend>
+            <!-- Middle/high school only: loads that state's school list (data/schools/XX.json). Not saved. -->
+            <div class="auth-field" id="state-field" hidden>
+              <label class="field-label" for="state">State</label>
+              <select class="auth-input" id="state" name="state" autocomplete="address-level1" required>
+                <option value="" selected disabled>Choose one</option>
+              </select>
+              <p class="auth-error" id="state-err"></p>
+            </div>
             <div class="auth-field">
               <label class="field-label" for="school" id="school-label">School name</label>
               <div class="combo">

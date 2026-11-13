@@ -6,8 +6,10 @@
 //     -> { kind: 'exact', value: 'Plano West Senior High School' }   same school, just written differently
 //   matchSchool('plano wst high', list)
 //     -> { kind: 'suggest', value: 'Plano Wst High School', options: ['Plano West Senior High School', ...] }
-//   matchSchool('st marks school of texas', list)
-//     -> { kind: 'new', value: 'St Marks School of Texas' }          not on the list: one standard spelling
+//   matchSchool('st marks school of texas', list, 'TX')
+//     -> { kind: 'new', value: 'St Marks School of Texas (TX)' }     not on the list: one standard spelling,
+//                                                                    plus the state so it can't clash with
+//                                                                    a school of the same name elsewhere
 //
 // Only formatting differences ("HS" vs "High School", capitals, periods, "Senior") count as the same
 // school automatically. A spelling that is merely CLOSE is only suggested, never merged on its own:
@@ -69,15 +71,19 @@ let indexFor = null, index = null;
 function buildIndex(list) {
   if (indexFor === list) return index;
   const byKey = new Map();
+  const byCity = new Map();
   const entries = list.map((name) => {
     // "Memorial High School (Frisco)": compare without the city, so "Memorial HS" finds every Memorial
     const key = schoolKey(name.replace(/\s*\([^)]*\)\s*$/, ''));
     if (!byKey.has(key)) byKey.set(key, []);
     byKey.get(key).push(name);
+    // ...and with the city too, so "Memorial HS Frisco" finds "Memorial High School (Frisco, TX)"
+    const withCity = schoolKey(name.replace(/,\s*[A-Z]{2}\)\s*$/, ')'));
+    if (withCity !== key) byCity.set(withCity, name);
     return { name, key, core: coreKey(key), words: key.split(' ') };
   });
   indexFor = list;
-  index = { byKey, entries };
+  index = { byKey, byCity, entries };
   return index;
 }
 
@@ -86,13 +92,20 @@ export function listKeys(list) { return buildIndex(list).entries.map((e) => e.ke
 
 const MAX_OPTIONS = 5;
 const perWord = (w) => Math.max(1, allowed(w.length));   // at least 1 typo per word ("wst" -> west)
-export function matchSchool(typed, list) {
-  const key = schoolKey(typed);
-  const value = standardName(typed);
+export function matchSchool(typed, list, tag) {
+  // Typed a list name exactly, with its "(City, ST)"? That's the one.
+  const lower = String(typed || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const typedExactly = (list || []).find((n) => n.toLowerCase() === lower);
+  if (typedExactly) return { kind: 'exact', value: typedExactly };
+  const base = String(typed || '').replace(/\s*\([^)]*\)\s*$/, '');   // drop a typed "(TX)" or "(City)"
+  const key = schoolKey(base);
+  const std = standardName(base);
+  const value = std && tag ? `${std.slice(0, 140)} (${tag})` : std;
   if (!key) return { kind: 'none', value: '' };
-  const { byKey, entries } = buildIndex(list || []);
+  const { byKey, byCity, entries } = buildIndex(list || []);
 
-  // 1. Same school, written differently
+  // 1. Same school, written differently (with or without the city)
+  if (byCity.has(key)) return { kind: 'exact', value: byCity.get(key) };
   const same = byKey.get(key) || [];
   if (same.length === 1) return { kind: 'exact', value: same[0] };
   if (same.length > 1) return { kind: 'suggest', value, options: same.slice(0, MAX_OPTIONS) };
