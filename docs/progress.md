@@ -418,4 +418,10 @@ Update this at the end of every work session, then commit it.
   - js/school-match.js: "plano west hs" / "PLANO WEST H.S." / "Plano West High" all save as "Plano West Senior High School"; close typos get "Did you mean ...?" (must answer); unlisted schools saved in one standard spelling
   - Spelling distance moved to js/spelling.js (shared with the topic box)
   - Not done: grade change in Settings (later), private schools only match if typed the same way after cleanup
+- Settings: change your grade (2026-11-12, PR #62) + README pitch and docs/testing-checklist.md (PR #63)
+- Deployed rules + hosting 2026-11-12 (#60-#63 live). Deploy command: `npx firebase-tools deploy --only firestore:rules,hosting --project studyswap-d0cd1`
+- School lists for every state (2026-11-12, branch feat/us-schools)
+  - Sign-up step 4 asks for your state (middle/high school), loads public/data/schools/XX.json (43,640 schools, 51 files, biggest 134 KB). Old public/data/schools.json removed
+  - Names must be unique in the whole US (same name = same school for matching): repeated names get "(City, ST)"; typed schools get "(ST)"
+  - "Memorial HS Frisco" matches "Memorial High School (Frisco, TX)"
 

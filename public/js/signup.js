@@ -255,15 +255,15 @@ $('level').addEventListener('change', fillGrades);
 
 /* ---------- School picker ---------- */
 // College: must pick a university from the list (free list, about 10,000 worldwide).
-// Middle/high school: we suggest names from data/schools.json (Texas public schools, built by
-// scripts/build-schools.py), but they can type their own. school-match.js makes sure the same
+// Middle/high school: pick your state, then we suggest names from data/schools/XX.json (public
+// schools in that state, built by scripts/build-schools.py), but they can type their own. school-match.js makes sure the same
 // school always gets the same name: "plano west hs" -> Plano West Senior High School.
 let universities = null;   // { "US": ["...", ...], ... } loaded the first time we need it
-let k12Schools = null;
-let schoolOptions = [];    // options for the chosen country + level
+const k12Schools = new Map();   // state -> [names], loaded when that state is picked
+let schoolOptions = [];    // options for the chosen level (+ state)
 let schoolPicked = '';     // the exact name chosen from the dropdown ('' = none)
 let activeIndex = -1;
-let pickerKey = '';        // country + level the picker was set up for
+let pickerKey = '';        // level + state the picker was set up for
 let schoolKept = '';       // typed name they chose to keep after "Did you mean ...?"
 
 async function loadJson(url) {
@@ -274,11 +274,27 @@ async function loadJson(url) {
 
 function isCollege() { return $('level').value === 'college'; }
 
+// 50 states + DC (same list as scripts/build-schools.py). Names come from this list, not the browser.
+const STATES = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut',
+  DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois',
+  IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
+  MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana',
+  NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York',
+  NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania',
+  RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah',
+  VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
+};
+for (const [code, name] of Object.entries(STATES)) $('state').add(new Option(name, code));
+$('state').addEventListener('change', () => { setError('state', ''); setUpSchoolStep(); });
+const schoolState = () => (isCollege() ? '' : $('state').value);
+
 async function setUpSchoolStep() {
   const country = $('country').value;
   const level = $('level').value;
-  const key = country + '|' + level;
+  const key = level + '|' + schoolState();
   const countryName = 'the United States';
+  $('state-field').hidden = isCollege();
 
   $('school-title').textContent = isCollege() ? 'Which college or university do you go to?' : 'Which school do you go to?';
   $('school-label').textContent = isCollege() ? 'College or university' : 'School name';
@@ -298,9 +314,10 @@ async function setUpSchoolStep() {
     if (isCollege()) {
       universities = universities || await loadJson('data/universities.json');
       schoolOptions = universities[country] || [];
-    } else {
-      k12Schools = k12Schools || await loadJson('data/schools.json');
-      schoolOptions = k12Schools[country] || [];
+    } else if (schoolState()) {
+      const st = schoolState();
+      if (!k12Schools.has(st)) k12Schools.set(st, await loadJson(`data/schools/${st}.json`));
+      schoolOptions = k12Schools.get(st);
     }
   } catch (e) {
     $('school-hint').textContent = '';
@@ -313,8 +330,8 @@ async function setUpSchoolStep() {
       ? `Start typing, then pick your college from the list (${schoolOptions.length.toLocaleString()} in ${countryName}).`
       : `We don’t have any colleges listed for ${countryName} yet, so you can’t finish signing up right now.`;
   } else {
-    $('school-hint').textContent = schoolOptions.length
-      ? 'Start typing to see suggestions, or type your school’s full name.'
+    $('school-hint').textContent = !schoolState() ? 'Choose your state first, so we can suggest your school.'
+      : schoolOptions.length ? 'Start typing to see suggestions, or type your school’s full name.'
       : 'Type your school’s full name.';
   }
 }
@@ -408,17 +425,17 @@ $('school-fix').addEventListener('click', (e) => {
   if (e.target.closest('[data-keep]')) {
     schoolKept = typedSchool();
     setError('school', '');
-    schoolNote(`OK. We’ll save it as “${matchSchool(schoolKept, schoolOptions).value}”.`);
+    schoolNote(`OK. We’ll save it as “${matchSchool(schoolKept, schoolOptions, schoolState()).value}”.`);
     $('school').focus();
   }
 });
 const typedSchool = () => $('school').value.trim().replace(/\s+/g, ' ');
 // When they leave the box: fix the name right away, so they see what will be saved.
 function checkTypedSchool() {
-  if (isCollege() || schoolPicked) return;
+  if (isCollege() || schoolPicked || !schoolState()) return;
   const typed = typedSchool();
   if (typed.length < 2 || typed === schoolKept) return;
-  const res = matchSchool(typed, schoolOptions);
+  const res = matchSchool(typed, schoolOptions, schoolState());
   if (res.kind === 'exact') {
     pickSchool(res.value);
     if (res.value !== typed) schoolNote(`Matched to “${res.value}” on our school list.`);
@@ -461,8 +478,8 @@ $('school').addEventListener('keydown', (e) => {
 function schoolValue() {
   const typed = typedSchool();
   if (schoolPicked) return schoolPicked;
-  if (typed.length < 2) return '';
-  const res = matchSchool(typed, schoolOptions);
+  if (typed.length < 2 || (!isCollege() && !schoolState())) return '';
+  const res = matchSchool(typed, schoolOptions, schoolState());
   // College: must be on the list. Typing the exact name (any capitals, "Univ" for "University"...) counts.
   if (isCollege()) return res.kind === 'exact' ? res.value : (schoolOptions.find((n) => n.toLowerCase() === typed.toLowerCase()) || '');
   if (res.kind === 'exact') return res.value;
@@ -497,10 +514,14 @@ function validateStep(n) {
     return levelOk && gradeOk;
   }
   if (n === 4) {
+    // Middle/high school: the state comes first (it picks the school list)
+    const stateOk = isCollege() || setError('state', schoolState() ? '' : 'Choose your state.');
     let schoolMsg = '';
-    if (!schoolValue()) {
+    if (!stateOk) {
+      schoolMsg = '';
+    } else if (!schoolValue()) {
       const pending = !isCollege() && typedSchool().length >= 2;
-      if (pending) askSchool(matchSchool(typedSchool(), schoolOptions));
+      if (pending) askSchool(matchSchool(typedSchool(), schoolOptions, schoolState()));
       schoolMsg = pending ? 'Choose your school from the suggestions, or keep your spelling.'
         : !isCollege() ? 'Enter your school’s name.'
         : schoolOptions.length ? 'Pick your college from the list. Start typing and choose one of the options.'
@@ -509,7 +530,7 @@ function validateStep(n) {
     const schoolOk = setError('school', schoolMsg);
     // You can't make an account without agreeing to the Terms of Service.
     const termsOk = setError('terms', $('terms').checked ? '' : 'You need to agree to the Terms of Service to create an account.');
-    return schoolOk && termsOk;
+    return stateOk && schoolOk && termsOk;
   }
   return true;
 }
