@@ -5,7 +5,7 @@ import {
   updatePassword, sendPasswordResetEmail, deleteUser
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { auth } from './firebase.js';
-import { DEFAULTS, loadMine, saveProfile, saveName, deleteMyData, savePhotoVis } from './profile-data.js';
+import { DEFAULTS, loadMine, saveProfile, saveName, deleteMyData, savePhotoVis, saveReach } from './profile-data.js';
 import { initPhoto } from './photo-editor.js';
 import { deleteMyRequests } from './requests.js';
 import { deleteMySocial } from './social.js';
@@ -48,6 +48,9 @@ function profileValues() { return { ...S.values('profile'), ...S.values('privacy
 
 S.savers.profile = async () => { await saveProfile(me, profileValues()); profileExists = true; };
 S.savers.privacy = async () => {
+  // "Where to find swaps" first: it updates your private record, then saveProfile copies it
+  const reach = S.values('privacy').reach === 'school' ? 'school' : 'anywhere';
+  if (reach !== me.reach) await saveReach(me, reach);
   await saveProfile(me, profileValues());
   profileExists = true;
   await savePhotoVis(me, S.values('privacy').photoVis);
@@ -114,7 +117,7 @@ S.hooks.deleteAccount = async (password) => {
 // "Reset section" puts these back (and saves)
 // (Topics aren't reset here: they're edited on Home now.)
 S.defaults.profile = { avatarColor: DEFAULTS.avatarColor, cover: DEFAULTS.cover, bio: '' };
-S.defaults.privacy = { profileVis: 'class', wantsVis: 'class', photoVis: DEFAULTS.photoVis, suggest: true };
+S.defaults.privacy = { reach: 'anywhere', profileVis: 'class', wantsVis: 'class', photoVis: DEFAULTS.photoVis, suggest: true };
 
 async function start(detail) {
   if (me) return;
@@ -131,6 +134,7 @@ async function start(detail) {
     return;
   }
   profileExists = data.exists;
+  data.reach = me.reach === 'school' ? 'school' : 'anywhere';   // saved in your private record (users/{uid})
   for (const k of ['profile', 'privacy']) {
     if (S.isDirty(k)) continue; // don't overwrite something the person already started editing
     S.fill(k, data);

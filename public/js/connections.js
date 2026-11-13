@@ -1,6 +1,6 @@
 // Connections page: your people AND your chats.
 //   Tabs: Connected / Requests / Sent / Recommended (+ search, press "/" to jump there).
-//   Recommended = mutual swaps at your school (same rules as Home), minus people you already
+//   Recommended = mutual swaps at your school + anywhere at your level (same rules as Home), minus people you already
 //   have a connection or request with.
 //   Upcoming calls (scheduled with js/schedule-ui.js) show above the tabs, and in each chat.
 //   Chat opens next to the list (connections.html?c=<connection id>). Report / Block / Close are in
@@ -12,7 +12,7 @@ import {
 } from './social.js';
 import { loadMine } from './profile-data.js';
 import {
-  loadSchoolRequests, loadSchoolProfiles, loadSchoolWants, findSwaps, swapReason, sidesOf, isSwap, LEVELS
+  loadSwapPosts, loadPeople, loadWants, otherSchool, findSwaps, swapReason, sidesOf, isSwap, LEVELS
 } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 import { placeCall, ICON_PHONE } from './call-ui.js';
@@ -102,7 +102,7 @@ function render() {
   const shownRecs = recs.filter((m) => !taken.has(m.uid) && !hidden.has(m.uid));
   $('conn-recommended').innerHTML = shownRecs.map((m) => personCard(m, {
     search: name(m) + ' ' + m.give.need + ' ' + m.get.need,
-    sub: `<span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span> ${esc(LEVELS[m.level] || levelOf(m.uid))}`,
+    sub: `<span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span> ${esc((LEVELS[m.level] || levelOf(m.uid)) + otherSchool(m, me))}`,
     extra: `<p class="pcard-why">${esc(swapReason(m))}</p>`,
     actions: `<button class="btn btn--primary btn--sm" type="button" data-silent data-connect="${esc(m.uid)}">Connect</button>`
   })).join('');
@@ -495,9 +495,9 @@ document.addEventListener('studyswap:blocked', (e) => {
 async function loadRecommended() {
   const [d, posts, profiles, wants] = await Promise.all([
     loadMine(me.uid),
-    loadSchoolRequests(me.school).catch(() => []),
-    loadSchoolProfiles(me.school, me.uid).catch(() => []),
-    loadSchoolWants(me.school).catch(() => new Map())
+    loadSwapPosts(me).catch(() => []),
+    loadPeople(me).catch(() => []),
+    loadWants(me).catch(() => new Map())
   ]);
   mine = d;
   classmates = new Map(profiles.map((p) => [p.uid, p]));

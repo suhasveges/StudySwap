@@ -2,7 +2,7 @@
 // a live preview, mutual swaps (classmates who fit both ways), and posting the swap.
 import { loadMine, saveProfile } from './profile-data.js';
 import {
-  MAX_OPEN, MAX_OFFERS, postRequest, loadSchoolRequests, loadSchoolProfiles, loadSchoolWants,
+  MAX_OPEN, MAX_OFFERS, postRequest, loadSwapPosts, loadPeople, loadWants, otherSchool,
   findSwaps, swapReason, uniqueTopics, initialsOf, shortName, LEVELS,
   TOPIC_LEVELS, paired, defaultLevel, levelOk, levelLabel, levelTag, levelsOf
 } from './requests.js';
@@ -160,7 +160,7 @@ function showMatches() {
       <div class="helper">
         <span class="avatar av-${esc(m.avatarColor || 'blue')}" data-photo-uid="${esc(m.uid)}" aria-hidden="true">${esc(initialsOf(m))}</span>
         <div class="grow">
-          <p class="person-name"><a class="person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a> <span class="person-sub">${esc(LEVELS[m.level] || '')}</span></p>
+          <p class="person-name"><a class="person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a> <span class="person-sub">${esc((LEVELS[m.level] || '') + otherSchool(m, me))}</span></p>
           <p class="helper-why"><span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span>${esc(swapReason(m))}</p>
         </div>
         <button class="btn btn--secondary btn--sm" type="button" data-silent data-ask="${esc(m.uid)}" aria-label="Swap with ${esc(shortName(m))}">Swap</button>
@@ -204,7 +204,7 @@ form.addEventListener('submit', async (e) => {
   btn.textContent = 'Posting…';
   try {
     await saveLevelsToProfile();   // e.g. levels picked before the topic matched one on my profile
-    const mine = (await loadSchoolRequests(me.school)).filter((r) => r.uid === me.uid && r.status === 'open');
+    const mine = (await loadSwapPosts(me)).filter((r) => r.uid === me.uid && r.status === 'open');
     if (mine.length >= MAX_OPEN) {
       setErr('ask-form-err', `You already have ${MAX_OPEN} open swap posts. Mark one as done or close it on Home first.`);
       return;
@@ -241,9 +241,9 @@ async function start(detail) {
   }
   try {
     const [posts, profiles, wants, blocks, conns] = await Promise.all([
-      loadSchoolRequests(me.school),
-      loadSchoolProfiles(me.school, me.uid),
-      loadSchoolWants(me.school).catch(() => new Map()),
+      loadSwapPosts(me),
+      loadPeople(me),
+      loadWants(me).catch(() => new Map()),
       loadBlocks(me.uid).catch(() => ({ hidden: new Set() })),
       loadConnections(me.uid).catch(() => [])
     ]);

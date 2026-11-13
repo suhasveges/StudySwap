@@ -1,6 +1,7 @@
 // Swap posts and mutual-swap matching (Firestore). Used by Home and the Swap page.
 //   requests/{id}  one swap post: what I need help with (topic) + what I can help with (offers).
-//                  Students at the same school can read it (firestore.rules).
+//                  Students at the same school can read it, and (if both chose "Anywhere")
+//                  students at the same level at other schools (firestore.rules).
 // Matching is plain rules, no scores. Two students are a mutual swap when
 // I can help with something they need AND they can help with something I need.
 // That can come from an open swap post, or from the topics on their profile
@@ -36,11 +37,66 @@ export function matchReason(skill, topic) {
 // (from before swaps) have no "offers", so they're skipped.
 export const isSwap = (r) => Array.isArray(r.offers) && r.offers.length > 0;
 
-// All swap posts at my school, newest first.
-export async function loadSchoolRequests(school) {
-  const snap = await getDocs(query(collection(db, 'requests'), where('school', '==', school), limit(200)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter(isSwap).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+// ---------- Who you can find ----------
+// Two places swaps come from:
+//   1. Your school (always).
+//   2. Anywhere: students at OTHER schools, only when you both chose "Anywhere" (Settings >
+//      Privacy, on by default) and you're at the same level of study (middle, high, college).
+//      A 13-year-old is never matched with a stranger in college. firestore.rules checks this too.
+// me.reach comes from auth-guard: 'anywhere' or 'school'.
+export const findsAnywhere = (me) => me.reach === 'anywhere';
+
+// Run the "anywhere" query, but never let it break the school list: if it fails
+// (offline, or the rules haven't been updated yet), you still see your school.
+async function anywhere(me, run) {
+  if (!findsAnywhere(me) || !me.levelKey) return [];
+  try { return (await run()).docs; } catch (err) { console.warn('Couldn’t load swaps from other schools', err); return []; }
 }
+// Join two lists of documents, each one only once.
+const joinDocs = (a, b) => [...new Map([...a, ...b].map((d) => [d.id, d])).values()];
+
+// Swap posts I can see, newest first: ALL of mine (open or not, for "Your swap posts"),
+// plus the OPEN ones from my school and from anywhere. Only open posts are loaded for
+// other people, so closed posts can never push open ones off the list.
+export async function loadSwapPosts(me) {
+  const reqs = collection(db, 'requests');
+  const [mine, school, far] = await Promise.all([
+    getDocs(query(reqs, where('school', '==', me.school), where('uid', '==', me.uid))).then((s) => s.docs),
+    getDocs(query(reqs, where('school', '==', me.school), where('status', '==', 'open'), limit(300))).then((s) => s.docs),
+    anywhere(me, () => getDocs(query(reqs, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('status', '==', 'open'), limit(300))))
+  ]);
+  return joinDocs(joinDocs(mine, school), far).map((d) => ({ id: d.id, ...d.data() }))
+    .filter(isSwap).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+}
+
+// Other students' public profile cards (not me): my school + anywhere.
+export async function loadPeople(me) {
+  const col = collection(db, 'profiles');
+  const [school, far] = await Promise.all([
+    getDocs(query(col, where('school', '==', me.school), limit(300))).then((s) => s.docs),
+    anywhere(me, () => getDocs(query(col, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('suggest', '==', true), limit(300))))
+  ]);
+  return joinDocs(school, far).map((d) => ({ uid: d.id, ...d.data() })).filter((p) => p.uid !== me.uid);
+}
+
+// "Topics I want help with" that students chose to show (the rules only let me read those),
+// from my school + anywhere. Map: uid -> [{ t, lv }].
+export async function loadWants(me) {
+  const col = collection(db, 'profileWants');
+  const [school, far] = await Promise.all([
+    getDocs(query(col, where('school', '==', me.school), where('vis', '==', 'class'), limit(300))).then((s) => s.docs),
+    anywhere(me, () => getDocs(query(col, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('vis', '==', 'class'), limit(300))))
+  ]);
+  return new Map(joinDocs(school, far).map((d) => [d.id, paired(d.data().wants, d.data().wantLevels)]));
+}
+
+// " · Plano West High School" when someone is from another school, '' when they're from mine.
+// Who can see my swap posts, in plain words.
+export const whoSees = (me) => (findsAnywhere(me)
+  ? `Students at your school, and ${{ middle: 'middle school', high: 'high school', college: 'college' }[me.levelKey] || ''} students at other schools, can see it.`.replace('and  students', 'and students')
+  : 'Students at your school can see it.');
+
+export const otherSchool = (p, me) => (p && p.school && p.school !== me.school ? ` · ${p.school}` : '');
 
 export async function postRequest(me, profile, fields) {
   return addDoc(collection(db, 'requests'), {
@@ -49,6 +105,7 @@ export async function postRequest(me, profile, fields) {
     lastInitial: (me.last || '').charAt(0).toUpperCase(),
     level: me.levelKey,
     school: me.school,
+    reach: me.reach === 'school' ? 'school' : 'anywhere',
     avatarColor: profile.avatarColor || 'blue',
     topic: fields.topic.slice(0, 60),
     topicLevel: levelOk(fields.topicLevel) ? fields.topicLevel : 'any',
@@ -70,19 +127,6 @@ export async function setRequestStatus(id, status) {
 export async function deleteMyRequests(uid, school) {
   const snap = await getDocs(query(collection(db, 'requests'), where('school', '==', school), where('uid', '==', uid)));
   for (const d of snap.docs) await deleteDoc(d.ref);
-}
-
-// Students at my school (public profile part only), not including me.
-export async function loadSchoolProfiles(school, myUid) {
-  const snap = await getDocs(query(collection(db, 'profiles'), where('school', '==', school), limit(300)));
-  return snap.docs.map((d) => ({ uid: d.id, ...d.data() })).filter((p) => p.uid !== myUid);
-}
-
-// "Topics I want help with" of students at my school who show them to their class
-// (the rules only let me read those). Map: uid -> [{ t, lv }].
-export async function loadSchoolWants(school) {
-  const snap = await getDocs(query(collection(db, 'profileWants'), where('school', '==', school), where('vis', '==', 'class'), limit(300)));
-  return new Map(snap.docs.map((d) => [d.id, paired(d.data().wants, d.data().wantLevels)]));
 }
 
 // Does `skill` cover `topic`? (same rules as matchReason)
@@ -159,9 +203,9 @@ export function sidesOf(profile, myOpenPosts) {
   };
 }
 
-// Mutual swaps for me, one per classmate, best first.
+// Mutual swaps for me, one per student, best first.
 //   mine:     { offers, needs } from sidesOf() (or plain topic lists)
-//   posts:    open swap posts from other students at my school
+//   posts:    open swap posts from other students (my school + anywhere)
 //   profiles: other students' public profiles (skills), wants: Map uid -> [{ t, lv }]
 // Each result: { uid, firstName, lastInitial, level, avatarColor, post (or null),
 //   give: { skill, need, skillLv, needLv } = I help them, get: { ... } = they help me }
@@ -171,13 +215,13 @@ export function findSwaps(mine, posts, profiles, wants) {
     if (out.has(r.uid)) continue;                       // newest matching post wins
     const give = firstFit(mine.offers, [{ t: r.topic, lv: r.topicLevel || 'any' }]);
     const get = give && firstFit(paired(r.offers, r.offerLevels), mine.needs);
-    if (give && get) out.set(r.uid, { uid: r.uid, firstName: r.firstName, lastInitial: r.lastInitial, level: r.level, avatarColor: r.avatarColor, post: r, give, get });
+    if (give && get) out.set(r.uid, { uid: r.uid, firstName: r.firstName, lastInitial: r.lastInitial, level: r.level, school: r.school, avatarColor: r.avatarColor, post: r, give, get });
   }
   for (const p of profiles) {
     if (out.has(p.uid) || p.suggest === false) continue;
     const give = firstFit(mine.offers, wants.get(p.uid));
     const get = give && firstFit(paired(p.skills, p.skillLevels), mine.needs);
-    if (give && get) out.set(p.uid, { uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial, level: p.level, avatarColor: p.avatarColor, post: null, give, get });
+    if (give && get) out.set(p.uid, { uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial, level: p.level, school: p.school, avatarColor: p.avatarColor, post: null, give, get });
   }
   const score = (m) => Number(m.give.exact) + Number(m.get.exact);
   const gap = (m) => m.give.gap + m.get.gap;

@@ -15,7 +15,7 @@ import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
 import { TERMS_VERSION } from './terms.js';
-import { paintAvatar, loadPhoto } from './profile-data.js';
+import { paintAvatar, loadPhoto, syncMyReach } from './profile-data.js';
 
 const Prefs = window.StudySwapPrefs;   // from js/prefs.js
 
@@ -69,6 +69,8 @@ function showMe(profile, user) {
   const me = {
     uid: user.uid, name: short, first, last, short, initials, level, levelKey: profile.level,
     school: profile.school || '',
+    // Where to find swaps (Settings > Privacy): 'anywhere' (default) or 'school'
+    reach: profile.reach === 'school' ? 'school' : 'anywhere',
     levelSchool: [level, profile.school].filter(Boolean).join(', '),
     email: user.email || '',
     joined: joinedDate ? joinedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''
@@ -84,6 +86,8 @@ function showMe(profile, user) {
   document.dispatchEvent(new CustomEvent('studyswap:me', { detail: me }));
   showRequestCount(me.uid);
   showMyPhoto(me.uid);
+  // Keep your profile + swap posts in step with your "Anywhere / Only my school" choice
+  syncMyReach(me).catch((err) => console.warn('Couldn’t sync where your swaps show', err));
   watchPhotos();
   // Calls ring on any signed-in page (js/call-ui.js)
   import('./call-ui.js').then((m) => m.initCallUI(me)).catch((err) => console.error('Calls are unavailable', err));
