@@ -54,7 +54,7 @@ function renderBody(p, self) {
   // Can help with (flip cards on your own profile, chips on others)
   const skills = paired(p.skills, p.skillLevels);
   $('know-title').textContent = self ? 'Topics I can help with' : 'Can help with';
-  $('pf-skills-note').textContent = self ? (findsAnywhere(me) ? 'Students at your school and at your level anywhere can find you for these.' : 'Classmates at your school can find you for these.') : '';
+  $('pf-skills-note').textContent = self ? (findsAnywhere(me) ? 'Students at your school, and at your level at other schools in your country, can find you for these.' : 'Classmates at your school can find you for these.') : '';
   $('pf-skills-note').hidden = !self;
   if (self) {
     $('pf-skills').innerHTML = skills.length ? skills.map(({ t, lv }) => `
@@ -194,7 +194,7 @@ async function showSelf() {
   $('pf-privacy-card').hidden = false;
   $('pf-privacy').textContent = (d.profileVis === 'connections'
     ? 'Classmates you aren’t connected with see your name, school and the topics you can help with. Your connections see everything.'
-    : (findsAnywhere(me) ? 'Students at your school, and students at your level at other schools, can see your profile.' : 'Students at your school can see your profile.'))
+    : (findsAnywhere(me) ? 'Students at your school, and students at your level at other schools in your country, can see your profile.' : 'Students at your school can see your profile.'))
     + ' Change this with “Where to find swaps” in Privacy settings.'
     + (d.photo ? (d.photoVis === 'class' ? ' Your photo is visible to your school.' : ' Only your connections see your photo.') : '')
     + ' Your email and birthdate always stay private.';
