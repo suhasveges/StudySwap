@@ -28,7 +28,7 @@ service cloud.firestore {
     function validProfile(data) {
       return data.keys().hasOnly(['firstName', 'lastName', 'country', 'birthdate',
                                   'level', 'school', 'schoolFromList', 'createdAt',
-                                  'termsVersion', 'termsAcceptedAt', 'reach'])
+                                  'termsVersion', 'termsAcceptedAt', 'reach', 'grade'])
         && data.keys().hasAll(['firstName', 'lastName', 'country', 'birthdate',
                                'level', 'school', 'schoolFromList', 'createdAt'])
         && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 50
@@ -39,6 +39,8 @@ service cloud.firestore {
         && data.level in ['middle', 'high', 'college']
         && data.school is string && data.school.size() >= 2 && data.school.size() <= 150
         && data.schoolFromList is bool
+        // Grade within the level (js/grades.js). Optional so older accounts keep working.
+        && (!('grade' in data) || gradeFitsLevel(data))
         // Where to find swaps (Settings > Privacy). Left out = 'anywhere' (the default).
         && (!('reach' in data) || data.reach in ['anywhere', 'school'])
         && data.createdAt is timestamp
@@ -70,11 +72,21 @@ service cloud.firestore {
         || (d.level == 'college' && ageAtLeast(d.birthdate, 16));
     }
 
+    // Same lists as js/grades.js: the grade has to belong to the level.
+    function gradeFitsLevel(d) {
+      return (d.level == 'middle' && d.grade in ['6', '7', '8'])
+        || (d.level == 'high' && d.grade in ['9', '10', '11', '12'])
+        || (d.level == 'college' && d.grade in ['fr', 'so', 'jr', 'sr', 'grad']);
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
         && validProfile(request.resource.data)
         && ageFitsLevel(request.resource.data)
+        // New accounts: US only for now, and the grade is required.
+        && request.resource.data.country == 'US'
+        && 'grade' in request.resource.data
         && request.resource.data.createdAt == request.time
         && 'termsVersion' in request.resource.data
         && request.resource.data.termsAcceptedAt == request.time;
@@ -190,8 +202,10 @@ service cloud.firestore {
       // Connections can always see each other's card (even after someone switches to "Only my school").
       allow read: if isOwner(uid) || canFind() || connectedWith(uid) || isAdmin();
       allow create, update: if writeOkWith(uid, ['firstName', 'lastInitial', 'level', 'school', 'avatarColor',
-                                                 'cover', 'skills', 'suggest', 'updatedAt'], ['skillLevels', 'reach', 'country'])
+                                                 'cover', 'skills', 'suggest', 'updatedAt'], ['skillLevels', 'reach', 'country', 'grade'])
         && levelsOk(request.resource.data, 'skillLevels', 'skills')
+        // The grade on your card must be the one in your private record.
+        && (!('grade' in request.resource.data) || request.resource.data.grade == meAfter(uid).get('grade', ''))
         && request.resource.data.firstName == meAfter(uid).firstName
         && request.resource.data.lastInitial is string && request.resource.data.lastInitial.size() <= 1
         && request.resource.data.level == meAfter(uid).level

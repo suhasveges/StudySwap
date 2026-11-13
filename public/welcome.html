@@ -120,13 +120,9 @@
               <p class="field-hint" id="password-hint">At least 8 characters.</p>
               <p class="auth-error" id="password-err"></p>
             </div>
-            <div class="auth-field">
-              <label class="field-label" for="country">Country or region</label>
-              <select class="auth-input" id="country" name="country" autocomplete="country" required>
-                <option value="" selected disabled>Choose one</option>
-              </select>
-              <p class="auth-error" id="country-err"></p>
-            </div>
+            <!-- StudySwap is US-only for now, so the country is always United States. -->
+            <input type="hidden" id="country" name="country" value="US">
+            <p class="field-hint">Country: <strong>United States</strong>. StudySwap is only open to students in the US for now.</p>
           </fieldset>
 
           <!-- Step 2: birthdate -->
@@ -152,6 +148,14 @@
                 <option value="college">College</option>
               </select>
               <p class="auth-error" id="level-err"></p>
+            </div>
+            <!-- Shown after a level is picked; options are filled from js/grades.js -->
+            <div class="auth-field" id="grade-field" hidden>
+              <label class="field-label" for="grade" id="grade-label">Grade</label>
+              <select class="auth-input" id="grade" name="grade" required>
+                <option value="" selected disabled>Choose one</option>
+              </select>
+              <p class="auth-error" id="grade-err"></p>
             </div>
           </fieldset>
 

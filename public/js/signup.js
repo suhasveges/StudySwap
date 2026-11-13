@@ -5,8 +5,8 @@
 //   - New account: type name, email, password, then the other steps. We create the
 //     login at the very end.
 //   - "Finishing": you already have a login (e.g. you used Google for the first time)
-//     but no StudySwap profile yet. Email/password are hidden; you still do country,
-//     birthdate (13+), level and school before you can get in.
+//     but no StudySwap profile yet. Email/password are hidden; you still do
+//     birthdate (13+), level + grade and school before you can get in.
 import {
   createUserWithEmailAndPassword, sendEmailVerification, updateProfile, signOut, deleteUser,
   signInWithEmailAndPassword, sendPasswordResetEmail,
@@ -15,6 +15,7 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { auth, db } from './firebase.js';
 import { TERMS_VERSION } from './terms.js';
+import { GRADES } from './grades.js';
 
 const $ = (id) => document.getElementById(id);
 const TOTAL_STEPS = 4;
@@ -66,6 +67,7 @@ async function abandonAccount() {
 
 function backToChoose(note) {
   $('signup-form').reset();
+  fillGrades();   // no level after a reset, so hide the grade box again
   say('choose-note', note);
   showView('choose');
 }
@@ -183,26 +185,6 @@ $('forgot-btn').addEventListener('click', async () => {
   }
 });
 
-/* ---------- Country list ---------- */
-// ISO 3166-1 country/region codes. Names come from the browser in English.
-const COUNTRY_CODES = ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ ' +
-  'CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR ' +
-  'GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP ' +
-  'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ ' +
-  'NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW ' +
-  'SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ ' +
-  'UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW').split(' ');
-
-(function fillCountries() {
-  let names;
-  try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { names = null; }
-  const list = COUNTRY_CODES
-    .map((code) => ({ code, name: names ? names.of(code) : code }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const select = $('country');
-  for (const c of list) select.add(new Option(c.name, c.code));
-})();
-
 /* ---------- Errors ---------- */
 function setError(inputId, message) {
   const input = $(inputId);
@@ -253,6 +235,23 @@ function levelAgeProblem(level, iso) {
 }
 $('birthdate').max = isoToday();
 
+/* ---------- Grade (step 3, required) ---------- */
+// Picking a level shows a second dropdown with the grades for that level (js/grades.js).
+function fillGrades() {
+  const level = $('level').value;
+  const select = $('grade');
+  const keep = select.value;
+  select.length = 1;   // keep only "Choose one"
+  for (const [code, label] of GRADES[level] || []) select.add(new Option(label, code));
+  // Keep the old pick if it still fits (e.g. going Back and Next), otherwise start over.
+  select.value = (GRADES[level] || []).some(([c]) => c === keep) ? keep : '';
+  $('grade-label').textContent = level === 'college' ? 'Year in college' : 'Grade';
+  $('grade-field').hidden = !level;
+  setError('grade', '');
+}
+function gradeFits() { return (GRADES[$('level').value] || []).some(([c]) => c === $('grade').value); }
+$('level').addEventListener('change', fillGrades);
+
 /* ---------- School picker ---------- */
 // College: must pick a university from the list (free list, about 10,000 worldwide).
 // Middle/high school: we suggest names from data/schools.json, but they can type their own.
@@ -275,7 +274,7 @@ async function setUpSchoolStep() {
   const country = $('country').value;
   const level = $('level').value;
   const key = country + '|' + level;
-  const countryName = $('country').selectedOptions[0].textContent;
+  const countryName = 'the United States';
 
   $('school-title').textContent = isCollege() ? 'Which college or university do you go to?' : 'Which school do you go to?';
   $('school-label').textContent = isCollege() ? 'College or university' : 'School name';
@@ -418,8 +417,7 @@ function validateStep(n) {
       setError('first-name', $('first-name').value.trim() ? '' : 'Enter your first name.'),
       setError('last-name', $('last-name').value.trim() ? '' : 'Enter your last name.'),
       finishing || setError('email', EMAIL_RE.test($('email').value.trim()) ? '' : 'Enter a valid email address.'),
-      finishing || setError('password', $('password').value.length >= 8 ? '' : 'Use at least 8 characters.'),
-      setError('country', $('country').value ? '' : 'Choose your country or region.')
+      finishing || setError('password', $('password').value.length >= 8 ? '' : 'Use at least 8 characters.')
     ];
     return ok.every(Boolean);
   }
@@ -430,7 +428,10 @@ function validateStep(n) {
     return setError('birthdate', '');
   }
   if (n === 3) {
-    return setError('level', !$('level').value ? 'Choose your level of study.' : levelAgeProblem($('level').value, $('birthdate').value));
+    const levelOk = setError('level', !$('level').value ? 'Choose your level of study.' : levelAgeProblem($('level').value, $('birthdate').value));
+    // The grade only shows once a level is picked, so only check it then.
+    const gradeOk = !$('level').value || setError('grade', gradeFits() ? '' : (isCollege() ? 'Choose your year in college.' : 'Choose your grade.'));
+    return levelOk && gradeOk;
   }
   if (n === 4) {
     let schoolMsg = '';
@@ -565,6 +566,7 @@ async function createAccount() {
       country: $('country').value,
       birthdate: $('birthdate').value,
       level: $('level').value,
+      grade: $('grade').value,
       school,
       schoolFromList: schoolOptions.includes(school),
       termsVersion: TERMS_VERSION,
@@ -588,6 +590,7 @@ async function createAccount() {
   next.disabled = false;
   finishing = false;
   $('signup-form').reset();
+  fillGrades();   // no level after a reset, so hide the grade box again
   if (user.emailVerified) location.replace('index.html');
   else showVerify(user);
 }

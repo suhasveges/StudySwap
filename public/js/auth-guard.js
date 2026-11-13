@@ -16,6 +16,7 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'https://www.gst
 import { auth, db } from './firebase.js';
 import { TERMS_VERSION } from './terms.js';
 import { paintAvatar, loadPhoto, syncMyReach } from './profile-data.js';
+import { gradeLabel } from './grades.js';
 
 const Prefs = window.StudySwapPrefs;   // from js/prefs.js
 
@@ -55,7 +56,8 @@ function showMe(profile, user) {
   const last = profile.lastName || '';
   const short = last ? `${first} ${last[0].toUpperCase()}.` : first;   // "First L."
   const initials = (first[0] + (last[0] || '')).toUpperCase();
-  const level = LEVELS[profile.level] || '';
+  // "High school, 10th grade" (older accounts without a grade just show the level)
+  const level = [LEVELS[profile.level], gradeLabel(profile.level, profile.grade)].filter(Boolean).join(', ');
   const joinedDate = profile.createdAt && profile.createdAt.toDate ? profile.createdAt.toDate() : null;
 
   setText('.me-name, .user-name, #pc-name, #profile-name, #pv-name, [data-me-name]', short);
@@ -68,6 +70,7 @@ function showMe(profile, user) {
   // (short, first, initials, level, school, levelSchool, email, joined).
   const me = {
     uid: user.uid, name: short, first, last, short, initials, level, levelKey: profile.level,
+    grade: profile.grade || '',   // '6'..'12', 'fr', 'so', 'jr', 'sr', 'grad' (see js/grades.js)
     school: profile.school || '',
     // Where to find swaps (Settings > Privacy): 'anywhere' (default) or 'school'
     reach: profile.reach === 'school' ? 'school' : 'anywhere',
