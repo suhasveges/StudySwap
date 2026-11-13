@@ -196,6 +196,15 @@
                     <div><dt>Age check</dt><dd>Confirmed 13 or older</dd></div>
                     <div><dt>Joined</dt><dd data-me="joined"></dd></div>
                   </dl>
+                  <!-- Grade: saves as soon as you pick one (js/settings-account.js). Only grades in your level. -->
+                  <div class="field">
+                    <label class="field-label" for="a-grade" id="a-grade-label">Grade</label>
+                    <select class="input" id="a-grade" data-ignore aria-describedby="a-grade-hint a-grade-err" disabled>
+                      <option value="" disabled selected>Loading…</option>
+                    </select>
+                    <p class="field-hint" id="a-grade-hint">Moved up a grade? Change it here. It shows on your profile card.</p>
+                    <p class="field-error" id="a-grade-err" role="alert"></p>
+                  </div>
                   <p class="field-hint">To change your school or level, contact the StudySwap team. StudySwap never asks for your phone number, address, or location.</p>
                 </section>
 
