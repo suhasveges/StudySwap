@@ -194,6 +194,15 @@ export async function saveName(uid, firstName, lastName, profileExists) {
   await batch.commit();
 }
 
+// Change your grade (Settings > Account): the private record and (if it exists) your profile card, together.
+// The Security Rules check the grade fits your level and that both copies match.
+export async function saveGrade(uid, grade, profileExists) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', uid), { grade });
+  if (profileExists) batch.update(doc(db, 'profiles', uid), { grade, updatedAt: serverTimestamp() });
+  await batch.commit();
+}
+
 // Delete everything this person has stored. (The login itself is deleted separately.)
 export async function deleteMyData(uid) {
   for (const c of ['profilePhotos', 'profiles', 'profileMore', 'profileWants', 'settings', 'prefs', 'users']) {

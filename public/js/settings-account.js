@@ -5,7 +5,8 @@ import {
   updatePassword, sendPasswordResetEmail, deleteUser
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import { auth } from './firebase.js';
-import { DEFAULTS, loadMine, saveProfile, saveName, deleteMyData, savePhotoVis, saveReach } from './profile-data.js';
+import { DEFAULTS, loadMine, saveProfile, saveName, saveGrade, deleteMyData, savePhotoVis, saveReach } from './profile-data.js';
+import { GRADES, gradeLabel } from './grades.js';
 import { initPhoto } from './photo-editor.js';
 import { deleteMyRequests } from './requests.js';
 import { deleteMySocial } from './social.js';
@@ -69,6 +70,45 @@ S.savers.account = async (v) => {
   document.querySelectorAll('.me-name, .user-name, #pv-name').forEach((el) => { el.textContent = short; });
   document.querySelectorAll('.avatar--me').forEach((el) => { el.textContent = (v.firstName.charAt(0) + v.lastName.charAt(0)).toUpperCase(); });
 };
+
+// ---------- Grade (saves right away when you pick one) ----------
+const LEVEL_NAMES = { middle: 'Middle school', high: 'High school', college: 'College' };
+function setUpGrade() {
+  const select = document.getElementById('a-grade');
+  const err = document.getElementById('a-grade-err');
+  const options = GRADES[me.levelKey] || [];
+  document.getElementById('a-grade-label').textContent = me.levelKey === 'college' ? 'Year in college' : 'Grade';
+  select.length = 0;
+  if (!me.grade) select.add(new Option('Choose one', '', true, true));
+  for (const [code, label] of options) select.add(new Option(label, code));
+  if (me.grade) select.value = me.grade;
+  select.disabled = !options.length;
+  select.addEventListener('change', async () => {
+    const grade = select.value;
+    if (!grade || grade === me.grade) return;
+    select.disabled = true;
+    err.textContent = '';
+    try {
+      await saveGrade(me.uid, grade, profileExists);
+    } catch (e) {
+      console.error(e);
+      select.value = me.grade || '';
+      err.textContent = 'Couldn’t save your grade. Check your internet connection and try again.';
+      select.disabled = false;
+      return;
+    }
+    me.grade = grade;
+    if (window.StudySwapMe) window.StudySwapMe.grade = grade;   // so later profile saves keep it
+    const first = select.querySelector('option[value=""]');
+    if (first) first.remove();
+    // Show "High school, 11th grade" around the page right away
+    const level = [LEVEL_NAMES[me.levelKey], gradeLabel(me.levelKey, grade)].filter(Boolean).join(', ');
+    document.querySelectorAll('.me-sub, [data-me-sub], [data-me="level"]').forEach((el) => { el.textContent = level; });
+    document.querySelectorAll('[data-me="levelSchool"]').forEach((el) => { el.textContent = [level, me.school].filter(Boolean).join(', '); });
+    select.disabled = false;
+    S.toast('Grade saved.', 'success');
+  });
+}
 
 S.hooks.usesPassword = usesPassword;
 S.hooks.changePassword = async (current, next) => {
@@ -134,6 +174,7 @@ async function start(detail) {
     return;
   }
   profileExists = data.exists;
+  setUpGrade();
   data.reach = me.reach === 'school' ? 'school' : 'anywhere';   // saved in your private record (users/{uid})
   for (const k of ['profile', 'privacy']) {
     if (S.isDirty(k)) continue; // don't overwrite something the person already started editing
