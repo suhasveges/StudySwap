@@ -12,7 +12,7 @@ import {
 } from './social.js';
 import { loadMine } from './profile-data.js';
 import {
-  loadSwapPosts, loadPeople, loadWants, otherSchool, findSwaps, swapReason, sidesOf, isSwap, LEVELS
+  loadSwapPosts, loadPeople, loadWants, otherSchool, findSwaps, swapRows, sidesOf, isSwap, LEVELS
 } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 import { contactProblem, contactMessage } from './chat-safety.js';
@@ -137,8 +137,8 @@ function render() {
   $('conn-recommended').innerHTML = shownRecs.map((m) => personCard(m, {
     search: name(m) + ' ' + m.give.need + ' ' + m.get.need,
     sub: `<span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span> ${esc((LEVELS[m.level] || levelOf(m.uid)) + otherSchool(m, me))}`,
-    extra: `<p class="pcard-why">${esc(swapReason(m))}</p>`,
-    actions: `<button class="btn btn--primary btn--sm" type="button" data-silent data-connect="${esc(m.uid)}">Connect</button>`
+    extra: `<div class="pcard-why">${swapRows(m, esc, false)}</div>`,
+    actions: `<button class="btn btn--primary btn--swap" type="button" data-silent data-connect="${esc(m.uid)}">Connect</button>`
   })).join('');
 
   $('count-connected').textContent = connected.length;

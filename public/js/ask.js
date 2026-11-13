@@ -3,7 +3,7 @@
 import { loadMine, saveProfile } from './profile-data.js';
 import {
   MAX_OPEN, MAX_OFFERS, postRequest, loadSwapPosts, loadPeople, loadWants, otherSchool,
-  findSwaps, swapReason, uniqueTopics, initialsOf, shortName, LEVELS,
+  findSwaps, swapRows, uniqueTopics, initialsOf, shortName, LEVELS,
   TOPIC_LEVELS, paired, defaultLevel, levelOk, levelLabel, levelTag, levelsOf
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections, otherOf } from './social.js';
@@ -161,9 +161,9 @@ function showMatches() {
         <span class="avatar av-${esc(m.avatarColor || 'blue')}" data-photo-uid="${esc(m.uid)}" aria-hidden="true">${esc(initialsOf(m))}</span>
         <div class="grow">
           <p class="person-name"><a class="person-link" href="profile.html?u=${encodeURIComponent(m.uid)}">${esc(shortName(m))}</a> <span class="person-sub">${esc((LEVELS[m.level] || '') + otherSchool(m, me))}</span></p>
-          <p class="helper-why"><span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span>${esc(swapReason(m))}</p>
+          ${swapRows(m, esc)}
         </div>
-        <button class="btn btn--secondary btn--sm" type="button" data-silent data-ask="${esc(m.uid)}" aria-label="Swap with ${esc(shortName(m))}">Swap</button>
+        <button class="btn btn--primary btn--swap" type="button" data-silent data-ask="${esc(m.uid)}" aria-label="Swap with ${esc(shortName(m))}">Swap</button>
       </div>`).join('')
       : '<p class="empty-note">No mutual swap yet. Post anyway: when a classmate’s post or profile fits both ways, they’ll show up on your Home page.</p>';
   }, 200);

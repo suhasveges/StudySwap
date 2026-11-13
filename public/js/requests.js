@@ -244,6 +244,31 @@ export function swapReason(m) {
 // "Chemistry" + a small level tag, for chips. `esc` = the caller's HTML escaper.
 export const levelTag = (lv, esc) => (levelOk(lv) ? ` <span class="chip-lv">${esc(levelLabel(lv))}</span>` : '');
 
+// The short "why" under the two swap rows. The rows already say what each person
+// teaches and learns, so this only adds what isn't obvious: when the topic names differ.
+export function swapWhy(m) {
+  const name = m.firstName || 'They';
+  const parts = [];
+  if (!m.give.exact) parts.push(`You know “${m.give.skill}”, which covers “${m.give.need}”.`);
+  if (!m.get.exact) parts.push(`${name} knows “${m.get.skill}”, which covers “${m.get.need}”.`);
+  return parts.length ? parts.join(' ') : 'You each listed what the other needs.';
+}
+
+// The swap in two big, easy-to-read rows (used on every swap card):
+//   You teach   Factoring
+//   You learn   Biology
+//   [Swap post] Why: ...
+// `esc` = the caller's HTML escaper. `source` = false hides the Swap post / Profile topics badge.
+export function swapRows(m, esc, source = true) {
+  const badge = source ? `<span class="badge badge--swap">${m.post ? 'Swap post' : 'Profile topics'}</span>` : '';
+  return `
+    <dl class="swap-rows">
+      <div class="swap-row"><dt>You teach</dt><dd>${esc(m.give.need)}${levelTag(m.give.needLv, esc)}</dd></div>
+      <div class="swap-row"><dt>You learn</dt><dd>${esc(m.get.need)}${levelTag(m.get.needLv, esc)}</dd></div>
+    </dl>
+    <p class="swap-why">${badge}${esc(swapWhy(m))}</p>`;
+}
+
 export const LEVELS = { middle: 'Middle school', high: 'High school', college: 'College' };
 export const initialsOf = (p) => ((p.firstName || '?').charAt(0) + (p.lastInitial || '')).toUpperCase();
 export const shortName = (p) => p.firstName + (p.lastInitial ? ' ' + p.lastInitial + '.' : '');
