@@ -10,44 +10,16 @@ import {
   collection, query, where, limit, getDocs, addDoc, doc, updateDoc, deleteDoc, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { db } from './firebase.js';
-import { RELATED_LINES } from './topic-list.js';
+import { norm, base, partsOf, allParts } from './related.js';
 
 export const MAX_OPEN = 5;   // keep it fair: up to 5 open swap posts per person at a time
 export const MAX_OFFERS = 8; // up to 8 "I can help with" skills per post (same as the profile)
 
 const ms = (ts) => (ts && ts.toMillis ? ts.toMillis() : 0);
-const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 const STOP = new Set(['and', 'the', 'of', 'in', 'for', 'to', 'a', 'an', 'with', 'on', 'how', 'i', 'my']);
 // "quadratics" and "quadratic" count as the same word (drop a plural ending)
 const stem = (w) => (w.length > 4 ? w.replace(/(es|s)$/, '') : w);
 const words = (t) => norm(t).split(' ').filter((w) => w.length > 2 && !STOP.has(w)).map(stem);
-
-// ---------- Related topics (the hand-written list in topic-list.js) ----------
-const SAME = new Map();    // "honors geometry" -> "geometry"
-const PARTS = new Map();   // "quadratics" -> Set { "factoring", "graphing", ... }
-for (const line of RELATED_LINES) {
-  if (line.includes('=')) {
-    const [a, b] = line.split('=');
-    SAME.set(norm(a), norm(b));
-  } else if (line.includes(':')) {
-    const [big, parts] = line.split(':');
-    PARTS.set(norm(big), new Set(parts.split(',').map(norm).filter(Boolean)));
-  }
-}
-const base = (t) => SAME.get(t) || t;
-// Everything inside a big topic, parts of parts too (Algebra II -> Quadratics -> Factoring).
-const inside = new Map();
-function allParts(t, seen = new Set()) {
-  if (inside.has(t)) return inside.get(t);
-  const out = new Set();
-  seen.add(t);
-  for (const p of PARTS.get(t) || []) {
-    out.add(p);
-    if (!seen.has(p)) for (const q of allParts(p, seen)) out.add(q);
-  }
-  inside.set(t, out);
-  return out;
-}
 
 // Course numbers: "Algebra I" = 1, "Calculus III" = 3. Knowing Algebra I doesn't cover Algebra II.
 const NUMS = { i: 1, ii: 2, iii: 3, 1: 1, 2: 2, 3: 3 };
@@ -65,7 +37,7 @@ export function matchKind(skill, topic) {
   const bs = base(s);
   const bt = base(t);
   if (bs === bt || allParts(bs).has(bt)) return { kind: 'covers', why: `“${skill}” covers “${topic}”` };
-  if ((PARTS.get(bt) || new Set()).has(bs)) return { kind: 'part', why: `“${skill}” is part of “${topic}”` };
+  if (partsOf(bt).has(bs)) return { kind: 'part', why: `“${skill}” is part of “${topic}”` };
   const ns = courseNum(s);
   const nt = courseNum(t);
   if (ns && nt && ns < nt) return null;                   // Algebra I doesn't cover Algebra II

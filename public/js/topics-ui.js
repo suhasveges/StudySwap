@@ -69,6 +69,7 @@ export function openTopics(me, profile, onSaved, returnFocus) {
     // Checks spelling, nicknames, junk and repeats before adding (topic-input.js)
     const box = attachTopicInput({
       input, errEl: err,
+      kind: key === 'wants' ? 'need' : 'can',
       getExisting: () => lists[key].map((x) => x.t),
       onAdd: (t) => {
         if (lists[key].length >= MAX) return `You can list up to ${MAX} topics. Remove one first.`;
