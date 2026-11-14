@@ -551,6 +551,26 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ---------- Swap ratings (home.js, after "Done") ----------
+    // swapFeedback/{postId_uid}: "How did this swap go?" 1-5 stars + optional note.
+    // Only for YOUR OWN swap post, only once it's marked done, once per post. Only admins read it.
+    match /swapFeedback/{id} {
+      allow read: if isAdmin();
+      allow create: if hasAccount()
+        && request.resource.data.keys().hasOnly(['uid', 'requestId', 'stars', 'note', 'school', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'requestId', 'stars', 'note', 'school', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.requestId is string && request.resource.data.requestId.size() <= 128
+        && id == request.resource.data.requestId + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.status == 'solved'
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.school == me().school
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
     // ---------- Scheduling calls (js/schedule.js) ----------
     // availability/{uid}: your usual free times each week. Only you can change it. Only you and
     // your accepted connections (nobody blocked) can see it.
