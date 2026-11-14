@@ -243,7 +243,7 @@ function askFeedback(call) {
     title: `How was your call with ${n}?`,
     body: `Your rating is private. ${n} won’t see it. It helps us make calls better.`,
     legend: 'Rate the call from 1 to 5 stars',
-    hint: `Did something feel wrong? Use Report on the chat or ${n}’s profile, so a trusted adult sees it.`,
+    hint: `Did something feel wrong? Use Report on the chat or ${n}’s profile, so a StudySwap admin sees it.`,
     send: (stars, note) => sendFeedback(call.id, stars, note),
     thanks: 'Thanks for rating the call.'
   });
