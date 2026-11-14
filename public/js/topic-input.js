@@ -3,14 +3,18 @@
 //   - While typing: a dropdown of matching courses/topics (arrow keys + Enter, or click)
 //   - On Add: fixes capitals and nicknames ("bio" -> "Biology"), asks "Did you mean French?"
 //     for typos, and blocks junk, rude words, contact info and repeats (see topic-check.js)
+//   - After adding: suggests related topics so people don't forget them
+//     ("Quadratics" -> Factoring, Graphing...). Tap to add, or "No thanks" (see related.js)
 import { checkTopic, suggestTopics } from './topic-check.js';
+import { suggestionsFor } from './related.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let uid = 0;
 
 // input: the text box. errEl: where error messages go.
 // getExisting(): topics already on the list. onAdd(topic): adds it; return a message to refuse (e.g. list full).
-export function attachTopicInput({ input, errEl, getExisting, onAdd }) {
+// kind: 'can' (topics I can help with) or 'need' (topics I want help with); changes the suggestion wording.
+export function attachTopicInput({ input, errEl, getExisting, onAdd, kind = 'can' }) {
   const id = `topic-ac-${++uid}`;
   const row = input.parentElement;
   row.classList.add('topic-ac-row');
@@ -34,6 +38,45 @@ export function attachTopicInput({ input, errEl, getExisting, onAdd }) {
   fix.setAttribute('role', 'status');
   fix.hidden = true;
   errEl.before(fix);
+
+  // ---- related-topic suggestions after adding ----
+  const sug = document.createElement('div');
+  sug.className = 'topic-sug';
+  sug.setAttribute('role', 'group');
+  sug.hidden = true;
+  errEl.before(sug);
+  const hideSug = () => { sug.hidden = true; sug.innerHTML = ''; };
+  function showSug(added) {
+    const s = suggestionsFor(added, getExisting());
+    if (!s) { hideSug(); return; }
+    const title = kind === 'need'
+      ? (s.kind === 'parts' ? `Need help with one part of ${s.about}?` : `Also part of ${s.about}. Need any of these?`)
+      : (s.kind === 'parts' ? `You might also know (part of ${s.about}):` : `Also part of ${s.about}. Know any of these?`);
+    sug.setAttribute('aria-label', title);
+    sug.innerHTML = `<p class="topic-sug-title">${esc(title)}</p>
+      <div class="topic-sug-chips">${s.items.map((t) => `<button type="button" class="topic-sug-chip" data-silent data-sug="${esc(t)}" aria-label="Add ${esc(t)}">+ ${esc(t)}</button>`).join('')}
+        <button type="button" class="topic-sug-no" data-silent data-sug-no>No thanks</button></div>`;
+    sug.hidden = false;
+  }
+  sug.addEventListener('click', (e) => {
+    if (e.target.closest('[data-sug-no]')) { hideSug(); input.focus(); return; }
+    const chip = e.target.closest('[data-sug]');
+    if (!chip) return;
+    const t = chip.dataset.sug;
+    const refused = onAdd(t);
+    if (refused) { setErr(refused); return; }
+    setErr('');
+    clearFix();
+    fix.textContent = `Added “${t}”.`;
+    fix.hidden = false;
+    const chips = [...sug.querySelectorAll('[data-sug]')];
+    const next = chips[chips.indexOf(chip) + 1] || chips[chips.indexOf(chip) - 1];
+    chip.remove();
+    if (next) next.focus(); else { hideSug(); input.focus(); }
+  });
+  sug.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hideSug(); input.focus(); }
+  });
 
   const setErr = (msg) => {
     errEl.textContent = msg;
@@ -94,6 +137,7 @@ export function attachTopicInput({ input, errEl, getExisting, onAdd }) {
       fix.textContent = res.note || `Saved as “${res.value}”.`;
       fix.hidden = false;
     }
+    showSug(res.value);
     if (!input.disabled) input.focus();
   }
 

@@ -1224,6 +1224,21 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   font-size: var(--text-sm); color: var(--ink-2);
 }
 .topic-fix[hidden] { display: none; }
+/* Related-topic suggestions after adding a topic ("You might also know ...") */
+.topic-sug { margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); background: var(--blue-50); }
+.topic-sug[hidden] { display: none; }
+.topic-sug-title { margin: 0 0 var(--s-2); font-size: var(--text-sm); font-weight: 700; color: var(--ink); }
+.topic-sug-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.topic-sug-chip {
+  min-height: 40px; padding: 0 var(--s-4); border: 0; border-radius: var(--r-pill);
+  background: var(--surface); color: var(--blue-ink); box-shadow: inset 0 0 0 1.5px var(--blue-200);
+  font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer;
+}
+.topic-sug-chip:hover { box-shadow: inset 0 0 0 1.5px var(--blue-ink); }
+.topic-sug-no {
+  min-height: 40px; padding: 0 var(--s-2); border: 0; background: none; color: var(--ink-2);
+  font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: underline; cursor: pointer;
+}
 .topic-fix--ask { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--blue-50); color: var(--ink); }
 .topic-fix-opt {
   padding: 4px 12px; border: 0; border-radius: var(--r-pill); background: var(--blue-600); color: #fff;
