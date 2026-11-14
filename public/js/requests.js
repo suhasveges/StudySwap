@@ -14,8 +14,16 @@ import { norm, base, partsOf, allParts } from './related.js';
 
 export const MAX_OPEN = 5;   // keep it fair: up to 5 open swap posts per person at a time
 export const MAX_OFFERS = 8; // up to 8 "I can help with" skills per post (same as the profile)
+// Swap posts nobody has touched for 30 days are hidden from classmates (so lists stay fresh).
+// The owner still sees theirs on Home with a Renew button. Renew / Post again resets the 30 days.
+export const POST_DAYS = 30;
 
 const ms = (ts) => (ts && ts.toMillis ? ts.toMillis() : 0);
+// Last time the owner posted, re-posted or renewed it
+const lastActive = (r) => Math.max(ms(r.createdAt), ms(r.updatedAt));
+// An open post older than POST_DAYS. (A post that's still saving has no time yet: not stale.)
+export const isStale = (r, now = Date.now()) => r.status === 'open' && lastActive(r) > 0
+  && now - lastActive(r) > POST_DAYS * 86400000;
 const STOP = new Set(['and', 'the', 'of', 'in', 'for', 'to', 'a', 'an', 'with', 'on', 'how', 'i', 'my']);
 // "quadratics" and "quadratic" count as the same word (drop a plural ending)
 const stem = (w) => (w.length > 4 ? w.replace(/(es|s)$/, '') : w);
@@ -88,7 +96,8 @@ export async function loadSwapPosts(me) {
     anywhere(me, () => getDocs(query(reqs, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('country', '==', me.country), where('status', '==', 'open'), limit(300))))
   ]);
   return joinDocs(joinDocs(mine, school), far).map((d) => ({ id: d.id, ...d.data() }))
-    .filter(isSwap).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+    .filter((r) => isSwap(r) && (r.uid === me.uid || !isStale(r)))   // classmates' old posts are hidden
+    .sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
 }
 
 // Other students' public profile cards (not me): my school + anywhere.

@@ -11,7 +11,7 @@
 //      (js/sessions.js). Charts are drawn by js/ui.js.
 import { loadMine } from './profile-data.js';
 import {
-  loadSwapPosts, loadPeople, loadWants, otherSchool, whoSees, setRequestStatus, findSwaps, swapRows, fits,
+  loadSwapPosts, loadPeople, loadWants, otherSchool, whoSees, setRequestStatus, findSwaps, swapRows, fits, isStale, POST_DAYS,
   initialsOf, shortName, timeAgo, LEVELS, sidesOf, paired, levelOk, levelGap, levelLabel, levelTag
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections, otherOf } from './social.js';
@@ -31,7 +31,7 @@ const visible = (uid) => !hidden.has(uid) && !taken.has(uid);
 const cardOf = (p) => ({ uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial || '', avatarColor: p.avatarColor || 'blue' });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-const myOpenPosts = () => requests.filter((r) => r.uid === me.uid && r.status === 'open');
+const myOpenPosts = () => requests.filter((r) => r.uid === me.uid && r.status === 'open' && !isStale(r));
 const othersOpenPosts = () => requests.filter((r) => r.uid !== me.uid && r.status === 'open' && visible(r.uid));
 const visibleClassmates = () => classmates.filter((p) => visible(p.uid));
 
@@ -108,9 +108,12 @@ function renderMine() {
   const mine = requests.filter((r) => r.uid === me.uid)
     .sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open'));
   $('mine-list').innerHTML = mine.length ? mine.slice(0, 5).map((r) => {
-    const [cls, label] = STATUS[r.status] || STATUS.closed;
-    const open = r.status === 'open';
-    const actions = open
+    const stale = isStale(r);
+    const [cls, label] = stale ? ['status--stale', `Hidden: no changes in ${POST_DAYS} days`] : (STATUS[r.status] || STATUS.closed);
+    const open = r.status === 'open' && !stale;
+    const actions = stale
+      ? `<button class="btn btn--primary btn--sm" type="button" data-silent data-status="open" data-renew data-id="${esc(r.id)}">Renew</button><button class="btn btn--ghost" type="button" data-silent data-status="closed" data-id="${esc(r.id)}">Close</button>`
+      : open
       ? `<button class="btn btn--ghost" type="button" data-silent data-status="solved" data-id="${esc(r.id)}">Done</button><button class="btn btn--ghost" type="button" data-silent data-status="closed" data-id="${esc(r.id)}">Close</button>`
       : `<button class="btn btn--ghost" type="button" data-silent data-status="open" data-id="${esc(r.id)}">Post again</button>`;
     return `<li class="mine-row">
@@ -118,6 +121,7 @@ function renderMine() {
         <p class="mine-topic">Need: ${esc(r.topic)}${levelTag(r.topicLevel, esc)}</p>
         <p class="req-why">Can help with: ${paired(r.offers, r.offerLevels).map((o) => esc(withLevel(o.t, o.lv))).join(', ')}</p>
         <span class="status ${cls}"><span class="status-dot" aria-hidden="true"></span>${label}</span>
+        ${stale ? `<p class="mine-help">Classmates can’t see this post right now. Still need help? Renew it for ${POST_DAYS} more days.</p>` : ''}
       </div>
       <div class="req-actions">${actions}</div>
       ${open ? `<div class="mine-helpers">${matchesForPost(r)}</div>` : ''}
@@ -383,7 +387,8 @@ $('mine-list').addEventListener('click', async (e) => {
   try {
     await setRequestStatus(btn.dataset.id, status);
     await refreshRequests();
-    toast({ solved: 'Marked as done. Nice work!', closed: 'Swap post closed.', open: 'Your swap post is open again.' }[status], 'success');
+    toast('renew' in btn.dataset ? `Renewed. Classmates can see it for ${POST_DAYS} more days.`
+      : { solved: 'Marked as done. Nice work!', closed: 'Swap post closed.', open: 'Your swap post is open again.' }[status], 'success');
   } catch (err) {
     console.error(err);
     btn.disabled = false;

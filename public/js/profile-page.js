@@ -8,7 +8,7 @@ import { loadMine, loadPublicProfile, paintAvatar } from './profile-data.js';
 import {
   loadConnectionWith, loadConnections, requestConnection, answerConnection, removeConnection, loadBlocks
 } from './social.js';
-import { loadSwapPosts, findsAnywhere, findSwaps, swapRows, isSwap, LEVELS, shortName, initialsOf, sidesOf, paired, levelOk, levelLabel, levelTag } from './requests.js';
+import { loadSwapPosts, findsAnywhere, findSwaps, swapRows, isSwap, isStale, LEVELS, shortName, initialsOf, sidesOf, paired, levelOk, levelLabel, levelTag } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 import { gradeLabel } from './grades.js';
 
@@ -215,7 +215,7 @@ async function showOther(uid) {
   renderBody(p, false);
   // Is this a mutual swap? (same rules as Home)
   const posts = await loadSwapPosts(me).catch(() => []);
-  const open = posts.filter((r) => r.status === 'open' && isSwap(r));
+  const open = posts.filter((r) => r.status === 'open' && isSwap(r) && !isStale(r));
   const myPosts = open.filter((r) => r.uid === me.uid);
   swap = findSwaps(sidesOf(d, myPosts), open.filter((r) => r.uid === uid), [{ ...p, suggest: true }], new Map([[uid, paired(p.wants, p.wantLevels)]]))[0] || null;
   renderSwap();
