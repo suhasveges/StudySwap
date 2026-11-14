@@ -724,6 +724,8 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
 .status--waiting .status-dot { animation: breathe 2s var(--ease-in-out) infinite; }
 .status--done { color: var(--green-ink); }
 .status--done .status-dot { background: var(--green); }
+.status--stale { color: var(--coral-ink); }
+.status--stale .status-dot { background: var(--coral); }
 @keyframes breathe { 50% { opacity: .35; transform: scale(.8); } }
 
 .fact { padding: var(--s-3); border-radius: var(--r-md); background: var(--bg); font-size: var(--text-sm); color: var(--ink-2); }

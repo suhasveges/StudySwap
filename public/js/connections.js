@@ -12,7 +12,7 @@ import {
 } from './social.js';
 import { loadMine } from './profile-data.js';
 import {
-  loadSwapPosts, loadPeople, loadWants, otherSchool, findSwaps, swapRows, sidesOf, isSwap, LEVELS
+  loadSwapPosts, loadPeople, loadWants, otherSchool, findSwaps, swapRows, sidesOf, isSwap, isStale, LEVELS
 } from './requests.js';
 import { openReport, confirmBlock, confirmAction } from './safety-ui.js';
 import { contactProblem, contactMessage } from './chat-safety.js';
@@ -558,7 +558,7 @@ async function loadRecommended() {
   ]);
   mine = d;
   classmates = new Map(profiles.map((p) => [p.uid, p]));
-  const open = posts.filter((r) => r.status === 'open' && isSwap(r));
+  const open = posts.filter((r) => r.status === 'open' && isSwap(r) && !isStale(r));
   const myPosts = open.filter((r) => r.uid === me.uid);
   recs = findSwaps(sidesOf(d, myPosts), open.filter((r) => r.uid !== me.uid && !hidden.has(r.uid)), profiles.filter((p) => !hidden.has(p.uid)), wants);
 }
