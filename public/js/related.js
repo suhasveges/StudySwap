@@ -44,27 +44,38 @@ export function allParts(t, seen = new Set()) {
 }
 
 // Topics to suggest after someone adds `topic`, so they don't forget related ones.
-//   A big topic (Quadratics)  -> its parts:                 { about: 'Quadratics', kind: 'parts', items: [...] }
-//   A part (Factoring)        -> the other parts of the FIRST big topic it's listed under
-//                                (so list specific topics first): { about: 'Quadratics', kind: 'siblings', items: [...] }
-// Never suggests the bigger topic: knowing Factoring doesn't mean you know all of Quadratics.
+// Closest first (the screen shows the first few, then "Show more" for the rest):
+//   A big topic (Algebra II) -> its parts, then parts of parts (Quadratics, ..., then Graphing, ...)
+//                               { about: 'Algebra II', kind: 'parts', items: [...] }
+//   A part (Factoring)       -> the other parts of every big topic it's in, first-listed first
+//                               (Quadratics' parts, then Algebra I's, ...)
+//                               { about: 'Quadratics', kind: 'siblings', items: [...] }
+// Never suggests a bigger topic that includes it: knowing Factoring doesn't mean you know Quadratics.
 // `have` = topics already on the list (skipped). Returns null when there's nothing to suggest.
-export function suggestionsFor(topic, have = [], max = 5) {
+export function suggestionsFor(topic, have = [], max = 40) {
   const t = base(norm(topic));
   if (!t) return null;
   const skip = new Set(have.map((h) => base(norm(h))));
   skip.add(t);
-  const left = (pool) => [...pool].filter((p) => !skip.has(base(p))).slice(0, max).map((p) => NAME.get(p));
-  // A big topic: suggest its parts
+  const items = [];
+  const push = (p) => {
+    const b = base(p);
+    if (skip.has(b) || allParts(b).has(t)) return;   // already listed, or a bigger topic
+    skip.add(b);
+    items.push(NAME.get(p));
+  };
+  let about = topic;
+  let kind = 'parts';
   if (partsOf(t).size) {
-    const items = left(partsOf(t));
-    return items.length ? { about: topic, kind: 'parts', items } : null;
+    partsOf(t).forEach(push);
+    allParts(t).forEach(push);
+  } else {
+    kind = 'siblings';
+    for (const [big, parts] of PARTS) {
+      if (!parts.has(t)) continue;
+      if (about === topic) about = NAME.get(big);
+      parts.forEach(push);
+    }
   }
-  // A part: the other parts of the first big topic that still has some to suggest
-  for (const [big, parts] of PARTS) {
-    if (!parts.has(t)) continue;
-    const items = left(parts);
-    if (items.length) return { about: NAME.get(big), kind: 'siblings', items };
-  }
-  return null;
+  return items.length ? { about, kind, items: items.slice(0, max) } : null;
 }

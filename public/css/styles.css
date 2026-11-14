@@ -1229,20 +1229,40 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   font-size: var(--text-sm); color: var(--ink-2);
 }
 .topic-fix[hidden] { display: none; }
-/* Related-topic suggestions after adding a topic ("You might also know ...") */
-.topic-sug { margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); background: var(--blue-50); }
-.topic-sug[hidden] { display: none; }
-.topic-sug-title { margin: 0 0 var(--s-2); font-size: var(--text-sm); font-weight: 700; color: var(--ink); }
-.topic-sug-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
-.topic-sug-chip {
-  min-height: 40px; padding: 0 var(--s-4); border: 0; border-radius: var(--r-pill);
-  background: var(--surface); color: var(--blue-ink); box-shadow: inset 0 0 0 1.5px var(--blue-200);
-  font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer;
+/* Related-topic suggestions after adding a topic: a clear card with big tap-to-add chips */
+.topic-sug {
+  margin-top: var(--s-3); padding: var(--s-4); border-radius: var(--r-md);
+  background: var(--blue-50); box-shadow: inset 0 0 0 1.5px var(--blue-200);
 }
-.topic-sug-chip:hover { box-shadow: inset 0 0 0 1.5px var(--blue-ink); }
-.topic-sug-no {
-  min-height: 40px; padding: 0 var(--s-2); border: 0; background: none; color: var(--ink-2);
-  font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: underline; cursor: pointer;
+.topic-sug[hidden] { display: none; }
+.topic-sug-head { display: flex; align-items: flex-start; gap: var(--s-3); margin-bottom: var(--s-3); }
+.topic-sug-icon {
+  display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--surface); color: var(--blue-ink);
+}
+.topic-sug-text { flex: 1; min-width: 0; }
+.topic-sug-title { margin: 0; font-size: var(--text-base); font-weight: 700; color: var(--ink); }
+.topic-sug-sub { margin: 2px 0 0; font-size: var(--text-sm); color: var(--ink-2); }
+.topic-sug-x {
+  display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer;
+}
+.topic-sug-x:hover { background: var(--surface); color: var(--ink); }
+.topic-sug-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.topic-sug-chips li[hidden] { display: none; }
+.topic-sug-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s-4);
+  border: 0; border-radius: var(--r-pill); background: var(--surface); color: var(--blue-ink);
+  box-shadow: inset 0 0 0 1.5px var(--blue-200), var(--shadow-1);
+  font: inherit; font-size: var(--text-base); font-weight: 700; cursor: pointer;
+  transition: box-shadow var(--t-base) var(--ease-out), background-color var(--t-base) var(--ease-out);
+}
+.topic-sug-chip:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--blue-ink), var(--shadow-1); }
+.topic-sug-chip.is-added { background: var(--green-50); color: var(--green-ink); box-shadow: inset 0 0 0 1.5px var(--green); cursor: default; }
+.topic-sug-more {
+  display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--s-2); padding: 0 var(--s-2);
+  border: 0; background: none; color: var(--blue-ink); font: inherit; font-size: var(--text-base); font-weight: 700;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
 .topic-fix--ask { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--blue-50); color: var(--ink); }
 .topic-fix-opt {
