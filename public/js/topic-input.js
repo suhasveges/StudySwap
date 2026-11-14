@@ -4,7 +4,8 @@
 //   - On Add: fixes capitals and nicknames ("bio" -> "Biology"), asks "Did you mean French?"
 //     for typos, and blocks junk, rude words, contact info and repeats (see topic-check.js)
 //   - After adding: suggests related topics so people don't forget them
-//     ("Quadratics" -> Factoring, Graphing...). Tap to add, or "No thanks" (see related.js)
+//     ("Quadratics" -> Factoring, Graphing...). Tap to add, "Show more" for the rest,
+//     X to hide (see related.js for which topics)
 import { checkTopic, suggestTopics } from './topic-check.js';
 import { suggestionsFor } from './related.js';
 
@@ -40,28 +41,53 @@ export function attachTopicInput({ input, errEl, getExisting, onAdd, kind = 'can
   errEl.before(fix);
 
   // ---- related-topic suggestions after adding ----
-  const sug = document.createElement('div');
+  // A card under the box: title, the closest few topics as big tap-to-add chips,
+  // "Show N more" for the rest, and an X to hide it. Added chips turn into a green check.
+  const SHOW = 6;   // chips shown before "Show more"
+  const PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+  const BULB = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>';
+  const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const sug = document.createElement('section');
   sug.className = 'topic-sug';
-  sug.setAttribute('role', 'group');
+  sug.id = `${id}-sug`;
   sug.hidden = true;
   errEl.before(sug);
   const hideSug = () => { sug.hidden = true; sug.innerHTML = ''; };
+  const chipHtml = (t, i) => `<li${i >= SHOW ? ' data-more hidden' : ''}><button type="button" class="topic-sug-chip" data-silent data-sug="${esc(t)}" aria-label="Add ${esc(t)}">${PLUS}<span>${esc(t)}</span></button></li>`;
   function showSug(added) {
     const s = suggestionsFor(added, getExisting());
     if (!s) { hideSug(); return; }
-    const title = kind === 'need'
-      ? (s.kind === 'parts' ? `Need help with one part of ${s.about}?` : `Also part of ${s.about}. Need any of these?`)
-      : (s.kind === 'parts' ? `You might also know (part of ${s.about}):` : `Also part of ${s.about}. Know any of these?`);
-    sug.setAttribute('aria-label', title);
-    sug.innerHTML = `<p class="topic-sug-title">${esc(title)}</p>
-      <div class="topic-sug-chips">${s.items.map((t) => `<button type="button" class="topic-sug-chip" data-silent data-sug="${esc(t)}" aria-label="Add ${esc(t)}">+ ${esc(t)}</button>`).join('')}
-        <button type="button" class="topic-sug-no" data-silent data-sug-no>No thanks</button></div>`;
+    const title = kind === 'need' ? 'Need help with any of these too?' : 'You might also know these';
+    const extra = s.items.length - SHOW;
+    sug.setAttribute('aria-labelledby', `${id}-sug-title`);
+    sug.innerHTML = `
+      <div class="topic-sug-head">
+        <span class="topic-sug-icon">${BULB}</span>
+        <div class="topic-sug-text">
+          <p class="topic-sug-title" id="${id}-sug-title">${esc(title)}</p>
+          <p class="topic-sug-sub">Related to ${esc(added)}. Tap any that fit you.</p>
+        </div>
+        <button type="button" class="topic-sug-x" data-silent data-sug-no aria-label="Hide suggestions">${X}</button>
+      </div>
+      <ul class="topic-sug-chips" id="${id}-sug-list">${s.items.map(chipHtml).join('')}</ul>
+      ${extra > 0 ? `<button type="button" class="topic-sug-more" data-silent data-sug-more aria-expanded="false" aria-controls="${id}-sug-list">Show ${extra} more</button>` : ''}`;
     sug.hidden = false;
   }
   sug.addEventListener('click', (e) => {
     if (e.target.closest('[data-sug-no]')) { hideSug(); input.focus(); return; }
+    const more = e.target.closest('[data-sug-more]');
+    if (more) {
+      const open = more.getAttribute('aria-expanded') === 'true';
+      const hidden = sug.querySelectorAll('[data-more]');
+      hidden.forEach((li) => { li.hidden = open; });
+      more.setAttribute('aria-expanded', String(!open));
+      more.textContent = open ? `Show ${hidden.length} more` : 'Show fewer';
+      if (!open && hidden[0]) hidden[0].querySelector('button').focus();
+      return;
+    }
     const chip = e.target.closest('[data-sug]');
-    if (!chip) return;
+    if (!chip || chip.disabled) return;
     const t = chip.dataset.sug;
     const refused = onAdd(t);
     if (refused) { setErr(refused); return; }
@@ -69,10 +95,13 @@ export function attachTopicInput({ input, errEl, getExisting, onAdd, kind = 'can
     clearFix();
     fix.textContent = `Added “${t}”.`;
     fix.hidden = false;
-    const chips = [...sug.querySelectorAll('[data-sug]')];
-    const next = chips[chips.indexOf(chip) + 1] || chips[chips.indexOf(chip) - 1];
-    chip.remove();
-    if (next) next.focus(); else { hideSug(); input.focus(); }
+    // Show it was added (a green check) instead of making it vanish
+    chip.disabled = true;
+    chip.classList.add('is-added');
+    chip.setAttribute('aria-label', `${t} added`);
+    chip.innerHTML = `${CHECK}<span>${esc(t)}</span>`;
+    const open = [...sug.querySelectorAll('[data-sug]:not(:disabled)')].filter((b) => !b.closest('[hidden]'));
+    (open[0] || sug.querySelector('[data-sug-more]') || input).focus();
   });
   sug.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hideSug(); input.focus(); }
