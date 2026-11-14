@@ -386,7 +386,7 @@ function askSwapRating(id) {
     title: 'How did this swap go?',
     body: 'Your rating is private. Nobody else sees it. It helps us make StudySwap better.',
     legend: 'Rate the swap from 1 to 5 stars',
-    hint: 'Did someone make you uncomfortable? Use Report on their profile or in the chat, so a trusted adult sees it.',
+    hint: 'Did someone make you uncomfortable? Use Report on their profile or in the chat, so a StudySwap admin sees it.',
     send: (stars, note) => sendSwapFeedback(me, id, stars, note),
     thanks: 'Thanks for the feedback.'
   });

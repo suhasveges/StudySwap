@@ -208,7 +208,7 @@ function showSuspended() {
   dlg.innerHTML = `
     <form method="dialog" novalidate>
       <h2 id="susp-title">Your account is suspended</h2>
-      <p id="susp-body">A StudySwap admin suspended this account after a report. While it’s suspended you can’t post, connect, message, or call. If you think this is a mistake, talk to a trusted adult at your school.</p>
+      <p id="susp-body">A StudySwap admin suspended this account after a report. While it’s suspended you can’t post, connect, message, or call. If you think this is a mistake, email the StudySwap team (addresses in the <a href="privacy.html">Privacy Policy</a>).</p>
       <div class="dialog-actions">
         <button type="button" class="btn btn--primary btn--sm" data-sign-out>Sign out</button>
       </div>

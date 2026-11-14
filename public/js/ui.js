@@ -206,7 +206,7 @@
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('button.btn, button.report');
     if (!btn || btn.hasAttribute('data-silent')) return;
-    showToast(btn.getAttribute('data-toast') || 'Design draft: this button doesn’t do anything yet.');
+    showToast(btn.getAttribute('data-toast') || 'This isn’t available yet.');
   });
 
   /* ---------- 6. Segmented toggles with a sliding thumb ---------- */

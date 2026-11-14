@@ -453,7 +453,7 @@
   var actions = {
     remove: function (who) { return { title: 'Remove ' + who + '?', body: 'Your chat with ' + who + ' will end. They aren’t told, and you can connect again later.', yes: 'Remove', danger: true, done: NOT_READY + ', so ' + who + ' wasn’t removed.' }; },
     block: function (who) { return { title: 'Block ' + who + '?', body: 'You won’t see each other or be able to message. ' + who + ' isn’t told.', yes: 'Block', danger: true, done: NOT_READY + ', so ' + who + ' wasn’t blocked.' }; },
-    report: function (who) { return { title: 'Report ' + who + '?', body: 'A trusted adult at your school will review it. ' + who + ' won’t know who reported them.', yes: 'Report', danger: true, done: 'Design draft: reporting isn’t connected yet.' }; },
+    report: function (who) { return { title: 'Report ' + who + '?', body: 'A StudySwap admin will review it. ' + who + ' won’t know who reported them.', yes: 'Report', danger: true, done: NOT_READY + '. Use Report on their profile or in the chat.' }; },
     unblock: function (who) { return { title: 'Unblock ' + who + '?', body: who + ' will be able to see your profile and send you connection requests again.', yes: 'Unblock', done: NOT_READY + ', so ' + who + ' is still blocked.' }; }
   };
   var runAction = function (btn, returnFocus) {
