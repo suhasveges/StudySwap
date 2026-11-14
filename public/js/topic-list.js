@@ -341,7 +341,8 @@ Leadership
 `.trim().split('\n');
 
 // ---------- Related topics (used by matching in requests.js) ----------
-// Lets a swap match when the topics aren't named the same but one is part of the other.
+// Lets a swap match when the topics aren't named the same but one is part of the other,
+// and suggests related topics when someone adds one ("Quadratics" -> Factoring, Graphing).
 // No AI: we wrote these by hand. To fix a wrong link, edit or delete the line.
 //
 //   "Big topic: part, part"   = the big topic includes those parts.
@@ -349,7 +350,10 @@ Leadership
 //       Knows a part, needs the big topic   -> weaker match, labeled "Related topic"
 //                                              ("Factoring is part of Quadratics"), shown after exact ones.
 //       Parts of parts count for the full match: Algebra II -> Quadratics -> Factoring.
+//   Suggestions for a part come from the FIRST line it's in, so put specific topics
+//   (Quadratics, Cells) before big courses (Algebra I, Biology).
 //   "Same = Other"            = the same topics ("Honors Geometry = Geometry"); levels tell them apart.
+//   A name with a colon is fine ("AP Physics C: Mechanics: Kinematics"): the LAST colon starts the parts.
 // Use names exactly as they appear in TOPIC_LINES above (a test checks this).
 export const RELATED_LINES = `
 Quadratics: Factoring, Graphing, Quadratic Formula, Completing the Square, Radicals
@@ -373,6 +377,48 @@ Honors Geometry = Geometry
 Honors Precalculus = Precalculus
 AP Precalculus = Precalculus
 AP Statistics = Statistics
+Cells: Mitosis, Meiosis, Cellular Respiration, Photosynthesis
+Genetics: DNA and RNA, Punnett Squares, Meiosis, Protein Synthesis
+Biology: Cells, Mitosis, Meiosis, Photosynthesis, Cellular Respiration, DNA and RNA, Protein Synthesis, Genetics, Evolution, Ecology
+Life Science: Cells, Genetics, Evolution, Ecology
+Stoichiometry: Moles, Chemical Reactions
+Chemistry: The Periodic Table, Moles, Stoichiometry, Chemical Bonding, Chemical Reactions, Acids and Bases, Gas Laws, Thermodynamics
+Electricity and Magnetism: Circuits
+Physics: Kinematics, Newton's Laws, Forces and Motion, Energy, Momentum, Waves, Electricity and Magnetism, Circuits, Optics, Thermodynamics
+AP Physics 1: Kinematics, Newton's Laws, Forces and Motion, Energy, Momentum
+AP Physics 2: Thermodynamics, Electricity and Magnetism, Circuits, Optics, Waves
+AP Physics C: Mechanics: Kinematics, Newton's Laws, Forces and Motion, Energy, Momentum
+AP Physics C: E&M: Electricity and Magnetism, Circuits
+Physical Science: Forces and Motion, Energy, Waves, The Periodic Table, Chemical Reactions
+Environmental Science: Ecology, Energy
+Essay Writing: Argumentative Essays, Rhetorical Analysis, Research Papers
+Literature: Poetry, Shakespeare
+Writing: Essay Writing, Grammar, Creative Writing, Research Papers
+AP English Language: Rhetorical Analysis, Argumentative Essays, Essay Writing, Grammar, Vocabulary
+AP English Literature: Literature, Poetry, Shakespeare, Essay Writing
+World War II: The Holocaust
+US History: The American Revolution, The Constitution, The Civil War, World War I, World War II, The Cold War
+World History: Ancient History, The Renaissance, The Industrial Revolution, World War I, World War II, The Holocaust, The Cold War
+European History: The Renaissance, The Industrial Revolution, World War I, World War II, The Holocaust, The Cold War
+Government: The Constitution, Civics
+Computer Science: Programming, Data Structures, Algorithms
+AP Computer Science A: Java, Programming, Data Structures, Algorithms
+AP Computer Science Principles: Programming
+Web Development: HTML and CSS, JavaScript
+Honors Biology = Biology
+AP Biology = Biology
+IB Biology = Biology
+Honors Chemistry = Chemistry
+AP Chemistry = Chemistry
+IB Chemistry = Chemistry
+Honors Physics = Physics
+IB Physics = Physics
+AP Environmental Science = Environmental Science
+AP US History = US History
+AP World History = World History
+AP European History = European History
+AP Government = Government
+AP Psychology = Psychology
 `.trim().split('\n');
 
 // Short forms that stay in capitals when we tidy a topic ("ap calc bc" -> "AP ...").

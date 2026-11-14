@@ -16,7 +16,9 @@ for (const line of RELATED_LINES) {
     const [a, b] = line.split('=');
     SAME.set(named(a), named(b));
   } else if (line.includes(':')) {
-    const [big, parts] = line.split(':');
+    const cut = line.lastIndexOf(':');   // last colon: "AP Physics C: Mechanics: Kinematics, ..."
+    const big = line.slice(0, cut);
+    const parts = line.slice(cut + 1);
     PARTS.set(named(big), new Set(parts.split(',').map(named).filter(Boolean)));
   }
 }
@@ -43,28 +45,26 @@ export function allParts(t, seen = new Set()) {
 
 // Topics to suggest after someone adds `topic`, so they don't forget related ones.
 //   A big topic (Quadratics)  -> its parts:                 { about: 'Quadratics', kind: 'parts', items: [...] }
-//   A part (Factoring)        -> the other parts of the
-//                                smallest big topic it's in: { about: 'Quadratics', kind: 'siblings', items: [...] }
+//   A part (Factoring)        -> the other parts of the FIRST big topic it's listed under
+//                                (so list specific topics first): { about: 'Quadratics', kind: 'siblings', items: [...] }
 // Never suggests the bigger topic: knowing Factoring doesn't mean you know all of Quadratics.
 // `have` = topics already on the list (skipped). Returns null when there's nothing to suggest.
 export function suggestionsFor(topic, have = [], max = 5) {
   const t = base(norm(topic));
   if (!t) return null;
-  let about = topic;
-  let kind = 'parts';
-  let pool = partsOf(t);
-  if (!pool.size) {
-    let best = null;
-    for (const [big, parts] of PARTS) {
-      if (parts.has(t) && (!best || parts.size < PARTS.get(best).size)) best = big;
-    }
-    if (!best) return null;
-    about = NAME.get(best);
-    kind = 'siblings';
-    pool = partsOf(best);
-  }
   const skip = new Set(have.map((h) => base(norm(h))));
   skip.add(t);
-  const items = [...pool].filter((p) => !skip.has(base(p))).slice(0, max).map((p) => NAME.get(p));
-  return items.length ? { about, kind, items } : null;
+  const left = (pool) => [...pool].filter((p) => !skip.has(base(p))).slice(0, max).map((p) => NAME.get(p));
+  // A big topic: suggest its parts
+  if (partsOf(t).size) {
+    const items = left(partsOf(t));
+    return items.length ? { about: topic, kind: 'parts', items } : null;
+  }
+  // A part: the other parts of the first big topic that still has some to suggest
+  for (const [big, parts] of PARTS) {
+    if (!parts.has(t)) continue;
+    const items = left(parts);
+    if (items.length) return { about: NAME.get(big), kind: 'siblings', items };
+  }
+  return null;
 }
