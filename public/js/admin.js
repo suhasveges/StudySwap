@@ -190,13 +190,14 @@ async function renderSuspended() {
   $('adm-suspended').innerHTML = rows.join('');
 }
 
-// ---------- Call ratings ----------
-async function loadRatings() {
-  const snap = await getDocs(query(collection(db, 'callFeedback'), orderBy('createdAt', 'desc'), limit(300)));
+// ---------- Ratings (calls + swaps marked done) ----------
+// col: 'callFeedback' or 'swapFeedback'. sumId / listId: where the average and the notes go.
+async function loadRatings(col = 'callFeedback', sumId = 'adm-rate-sum', listId = 'adm-ratings') {
+  const snap = await getDocs(query(collection(db, col), orderBy('createdAt', 'desc'), limit(300)));
   const list = snap.docs.map((d) => d.data());
   if (!list.length) return;
   const avg = list.reduce((s, r) => s + r.stars, 0) / list.length;
-  $('adm-rate-sum').textContent = `Average ${avg.toFixed(1)} out of 5, from ${list.length} rating${list.length === 1 ? '' : 's'}.`;
+  $(sumId).textContent = `Average ${avg.toFixed(1)} out of 5, from ${list.length} rating${list.length === 1 ? '' : 's'}.`;
   const withNotes = list.filter((r) => r.note);
   const stars = (n) => `<span class="adm-stars" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<span aria-hidden="true" class="adm-stars-off">${'★'.repeat(5 - n)}</span></span>`;
   const rows = await Promise.all(withNotes.map(async (r) => `
@@ -205,7 +206,7 @@ async function loadRatings() {
           <p class="adm-note">“${esc(r.note)}”</p>
           <span class="adm-sub">${esc(nameOf(await person(r.uid)))}${r.school ? ' · ' + esc(r.school) : ''} · ${esc(when(r.createdAt))}</span>
         </div>`));
-  $('adm-ratings').innerHTML = rows.length ? rows.join('') : '<p class="empty-note">No written notes yet.</p>';
+  $(listId).innerHTML = rows.length ? rows.join('') : '<p class="empty-note">No written notes yet.</p>';
 }
 
 // ---------- Buttons ----------
@@ -275,6 +276,10 @@ async function start(meInfo) {
   loadRatings().catch((err) => {
     console.error(err);
     $('adm-rate-sum').textContent = 'Couldn’t load call ratings.';
+  });
+  loadRatings('swapFeedback', 'adm-swaprate-sum', 'adm-swapratings').catch((err) => {
+    console.error(err);
+    $('adm-swaprate-sum').textContent = 'Couldn’t load swap ratings.';
   });
 }
 

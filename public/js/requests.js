@@ -7,7 +7,7 @@
 // That can come from an open swap post, or from the topics on their profile
 // ("Topics I can help with" + "Topics I want help with"). Every match says why.
 import {
-  collection, query, where, limit, getDocs, addDoc, doc, updateDoc, deleteDoc, serverTimestamp
+  collection, query, where, limit, getDocs, addDoc, doc, setDoc, updateDoc, deleteDoc, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { db } from './firebase.js';
 import { norm, base, partsOf, allParts } from './related.js';
@@ -154,6 +154,14 @@ export async function postRequest(me, profile, fields) {
 
 export async function setRequestStatus(id, status) {
   await updateDoc(doc(db, 'requests', id), { status, updatedAt: serverTimestamp() });
+}
+// "How did this swap go?" after marking a post done. Saved to swapFeedback/{postId_uid},
+// once per post. Private: only admins can read it (admin.html). firestore.rules checks
+// that the post is yours and marked done.
+export async function sendSwapFeedback(me, requestId, stars, note) {
+  await setDoc(doc(db, 'swapFeedback', requestId + '_' + me.uid), {
+    uid: me.uid, requestId, stars, note: (note || '').slice(0, 500), school: me.school, createdAt: serverTimestamp()
+  });
 }
 
 export async function deleteMyRequests(uid, school) {

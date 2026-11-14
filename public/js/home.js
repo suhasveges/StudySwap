@@ -11,12 +11,13 @@
 //      (js/sessions.js). Charts are drawn by js/ui.js.
 import { loadMine } from './profile-data.js';
 import {
-  loadSwapPosts, loadPeople, loadWants, otherSchool, whoSees, setRequestStatus, findSwaps, swapRows, fits, isStale, POST_DAYS,
+  loadSwapPosts, loadPeople, loadWants, otherSchool, whoSees, setRequestStatus, findSwaps, swapRows, fits, isStale, POST_DAYS, sendSwapFeedback,
   initialsOf, shortName, timeAgo, LEVELS, sidesOf, paired, levelOk, levelGap, levelLabel, levelTag
 } from './requests.js';
 import { requestConnection, loadBlocks, loadConnections, otherOf } from './social.js';
 import { openReport } from './safety-ui.js';
 import { openTopics } from './topics-ui.js';
+import { askRating } from './rating-ui.js';
 import { watchTimer, startTimer, stopTimer, deleteSession, loadSessions, MAX_MINUTES, KINDS } from './sessions.js';
 import { mountCalendarPreview } from './calendar-ui.js';
 
@@ -379,6 +380,18 @@ async function refreshRequests() {
 
 $('need-more').addEventListener('click', () => { showAll = !showAll; renderSwaps(); });
 
+// After "Done": a quick, private 1 to 5 star rating (Skip is fine). Same pop-up as after calls.
+function askSwapRating(id) {
+  askRating({
+    title: 'How did this swap go?',
+    body: 'Your rating is private. Nobody else sees it. It helps us make StudySwap better.',
+    legend: 'Rate the swap from 1 to 5 stars',
+    hint: 'Did someone make you uncomfortable? Use Report on their profile or in the chat, so a trusted adult sees it.',
+    send: (stars, note) => sendSwapFeedback(me, id, stars, note),
+    thanks: 'Thanks for the feedback.'
+  });
+}
+
 $('mine-list').addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-status]');
   if (!btn || btn.disabled) return;
@@ -389,6 +402,7 @@ $('mine-list').addEventListener('click', async (e) => {
     await refreshRequests();
     toast('renew' in btn.dataset ? `Renewed. Classmates can see it for ${POST_DAYS} more days.`
       : { solved: 'Marked as done. Nice work!', closed: 'Swap post closed.', open: 'Your swap post is open again.' }[status], 'success');
+    if (status === 'solved') askSwapRating(btn.dataset.id);
   } catch (err) {
     console.error(err);
     btn.disabled = false;
