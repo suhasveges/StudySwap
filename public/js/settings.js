@@ -195,6 +195,41 @@
     render();
   });
 
+  /* ---------- Share StudySwap (Help & Support) ----------
+     Only here in Settings, so it never pops up at students. The link is the plain
+     welcome page: no name, no code, no tracking. On phones the Share button opens
+     the phone's own share sheet; on computers it copies the link instead. */
+  var shareLinkBox = document.getElementById('share-link');
+  if (shareLinkBox) {
+    var shareStatus = document.getElementById('share-status');
+    var shareUrl = shareLinkBox.value;
+    var shareText = 'I use StudySwap to trade study help with classmates: I help you with what I know, you help me with what you know. Join here:';
+    var said = function (msg) { shareStatus.textContent = msg; };
+    var copyLink = function () {
+      var fallback = function () {
+        shareLinkBox.focus();
+        shareLinkBox.select();
+        said('Link selected. Press Cmd+C or Ctrl+C to copy it.');
+      };
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { fallback(); return; }
+      navigator.clipboard.writeText(shareUrl).then(function () {
+        said('Link copied. Paste it in a message to a classmate.');
+        toast('Link copied.', 'success');
+      }, fallback);
+    };
+    document.getElementById('share-copy').addEventListener('click', copyLink);
+    document.getElementById('share-btn').addEventListener('click', function () {
+      if (!navigator.share) { copyLink(); return; }
+      navigator.share({ title: 'StudySwap', text: shareText, url: shareUrl }).then(function () {
+        said('Thanks for sharing StudySwap!');
+      }, function (err) {
+        if (err && err.name === 'AbortError') return;   // they closed the share sheet: that's fine
+        copyLink();
+      });
+    });
+    shareLinkBox.addEventListener('focus', function () { shareLinkBox.select(); });
+  }
+
   /* ---------- Profile preview ("View as" a classmate or a connection) ---------- */
   var acc = panels.account.elements;
   var pro = panels.profile.elements;
