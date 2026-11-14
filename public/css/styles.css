@@ -1049,6 +1049,9 @@ fieldset.set-sec:first-child { border-top: 0; }
 .notify-groups.is-muted { opacity: .45; }
 
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5); }
+/* Share StudySwap: the link + Copy button on one line */
+.share-copy { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+.share-copy .input { flex: 1; min-width: 0; min-height: 40px; }
 .set-row + .set-row { border-top: 1px solid var(--line); padding-top: var(--s-4); }
 .set-row-text { flex: 1; min-width: 0; }
 .set-label { display: block; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
