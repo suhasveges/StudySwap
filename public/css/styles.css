@@ -743,9 +743,19 @@ html:not(.js) .seg-btn[aria-pressed="true"] { background: var(--surface); }
 .go--placeholder, .go--placeholder:hover { cursor: default; background: transparent; transform: none; opacity: .6; }
 button.go { width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 /* "Adjust your topics" pop-up (Home) */
-.dialog--topics { width: min(560px, calc(100vw - 32px)); }
-.topics-sec { padding-top: var(--s-4); border-top: 1px solid var(--line); }
-.topics-sec .field-hint { margin: 2px 0 var(--s-3); }
+/* "Your topics" pop-up: the two sides next to each other, stacked on phones */
+.dialog--topics { width: min(1040px, calc(100vw - 32px)); }
+.dialog--topics h2 { margin-bottom: 2px; }
+.topics-lead { margin-bottom: var(--s-4); }
+.topics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
+@media (max-width: 720px) { .topics-grid { grid-template-columns: 1fr; } }
+.topics-sec { padding: var(--s-4); border-radius: var(--r-md); background: var(--bg); }
+.topics-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.topics-title { font-size: var(--text-lg); font-weight: 700; color: var(--ink); }
+.topics-count { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.topics-hint { margin: 2px 0 var(--s-3); font-size: var(--text-sm); color: var(--ink-2); }
+.topics-sec .chips:has(.chip) { margin-bottom: var(--s-1); }
+.dialog--topics .dialog-actions { margin-top: var(--s-4); }
 .go-icon { width: 44px; height: 44px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--blue-600); color: #fff; flex-shrink: 0; }
 .go-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .go-text strong { font-size: var(--text-base); }
@@ -1300,6 +1310,8 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { accent-color: var(--b
   font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
 }
 .chip-lvsel:focus-visible { outline: 2px solid var(--blue-600); outline-offset: 1px; }
+/* Size the small level dropdown to its text where the browser can (keeps topic chips compact) */
+@supports (field-sizing: content) { .chip-lvsel { field-sizing: content; max-width: none; } }
 @media (max-width: 480px) {
   .chip-add:has(.select--lv) { flex-wrap: wrap; }
   .chip-add:has(.select--lv) .input { flex-basis: 100%; }

@@ -14,20 +14,23 @@ const levelOptions = (sel) => (levelOk(sel) ? '' : '<option value="any" selected
   + TOPIC_LEVELS.map(([k, label]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${label}</option>`).join('');
 const xIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
+// One side of the pop-up (the two sides sit next to each other, or stack on phones)
 function editor(key, title, hint, placeholder, want, lvl) {
   return `
     <section class="topics-sec chip-editor${want ? ' chip-editor--want' : ''}" data-key="${key}">
-      <h3 class="field-label" id="tp-${key}-title">${title}</h3>
-      <p class="field-hint">${hint}</p>
+      <div class="topics-head">
+        <h3 class="topics-title" id="tp-${key}-title">${title}</h3>
+        <span class="topics-count" data-count></span>
+      </div>
+      <p class="topics-hint" id="tp-${key}-hint">${hint}</p>
       <ul class="chips" aria-labelledby="tp-${key}-title"></ul>
       <div class="chip-add">
         <label class="sr-only" for="tp-${key}-add">Add a topic: ${title}</label>
-        <input class="input" id="tp-${key}-add" maxlength="40" placeholder="${placeholder}" autocomplete="off" aria-describedby="tp-${key}-lv-hint tp-${key}-err">
+        <input class="input" id="tp-${key}-add" maxlength="40" placeholder="${placeholder}" autocomplete="off" aria-describedby="tp-${key}-hint tp-${key}-err">
         <label class="sr-only" for="tp-${key}-lv">Level</label>
         <select class="select select--lv" id="tp-${key}-lv" data-lv>${levelOptions(lvl)}</select>
         <button class="btn btn--secondary btn--sm" type="button" data-silent data-add>Add</button>
       </div>
-      <p class="field-hint" id="tp-${key}-lv-hint">${want ? 'Level: the level you’re at, so helpers teach at your level.' : 'Level: the highest level you can teach it at.'}</p>
       <p class="field-error" id="tp-${key}-err" role="alert"></p>
     </section>`;
 }
@@ -44,9 +47,11 @@ export function openTopics(me, profile, onSaved, returnFocus) {
   dlg.innerHTML = `
     <form novalidate>
       <h2 id="tp-title">Your topics</h2>
-      <p>We use these to find mutual swaps: classmates who need what you know and know what you need.</p>
-      ${editor('skills', 'I can help with', 'Your class can always see these. That’s how classmates find you.', 'Add a topic, like Factoring', false, lvl)}
-      ${editor('wants', 'I need help with', 'Who sees these is up to you in <a class="text-link" href="settings.html#privacy">Settings &gt; Privacy</a>.', 'Add a topic, like Genetics', true, lvl)}
+      <p class="topics-lead">Add both sides. You’re matched when you can help each other.</p>
+      <div class="topics-grid">
+        ${editor('skills', 'I can help with', 'Classmates see these. Level = the highest you can teach.', 'Like Factoring', false, lvl)}
+        ${editor('wants', 'I need help with', 'Level = the level you’re at. Who sees these: <a class="text-link" href="settings.html#privacy">Privacy</a>.', 'Like Genetics', true, lvl)}
+      </div>
       <p class="field-error" id="tp-err" role="alert"></p>
       <div class="dialog-actions">
         <button class="btn btn--ghost" type="button" data-silent data-cancel>Cancel</button>
@@ -65,6 +70,7 @@ export function openTopics(me, profile, onSaved, returnFocus) {
     const render = () => {
       list.innerHTML = lists[key].length ? lists[key].map(({ t, lv }, i) => `<li><span class="${cls} chip--edit">${esc(t)}<select class="chip-lvsel" data-i="${i}" aria-label="Level for ${esc(t)}">${levelOptions(lv)}</select><button class="chip-x" type="button" data-silent data-i="${i}" aria-label="Remove ${esc(t)}">${xIcon}</button></span></li>`).join('')
         : '<li class="empty-note">No topics yet.</li>';
+      sec.querySelector('[data-count]').textContent = `${lists[key].length} / ${MAX}`;
     };
     // Checks spelling, nicknames, junk and repeats before adding (topic-input.js)
     const box = attachTopicInput({
