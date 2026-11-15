@@ -6,6 +6,7 @@
 //   - After adding: suggests related topics so people don't forget them
 //     ("Quadratics" -> Factoring, Graphing...). Tap to add, "Show more" for the rest,
 //     X to hide (see related.js for which topics)
+import { textProblem } from './text-safety.js';
 import { checkTopic, suggestTopics } from './topic-check.js';
 import { suggestionsFor } from './related.js';
 
@@ -150,6 +151,8 @@ export function attachTopicInput({ input, errEl, getExisting, onAdd, kind = 'can
     const res = checkTopic(typed, getExisting(), { keep });
     clearFix();
     if (res.kind === 'error') { setErr(res.message); input.focus(); return; }
+    const unsafe = textProblem(typed);   // contact info or a rude word (js/text-safety.js)
+    if (unsafe) { setErr(unsafe); input.focus(); return; }
     setErr('');
     if (res.kind === 'suggest') {
       fix.classList.add('topic-fix--ask');

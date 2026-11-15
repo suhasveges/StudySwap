@@ -70,11 +70,15 @@ export const isSwap = (r) => Array.isArray(r.offers) && r.offers.length > 0;
 // Two places swaps come from:
 //   1. Your school (always).
 //   2. Anywhere: students at OTHER schools in YOUR COUNTRY, only when you both chose "Anywhere"
-//      (Settings > Privacy, on by default) and you're at the same level of study (middle, high,
-//      college). Middle school in Texas <-> middle school in Florida, yes; a 13-year-old and a
-//      stranger in college, never. firestore.rules checks all of this too.
-// me.reach comes from auth-guard: 'anywhere' or 'school'.
-export const findsAnywhere = (me) => me.reach === 'anywhere';
+//      (Settings > Privacy, OFF by default: students turn it on) and you're at the same level of
+//      study (middle, high, college). Middle school in Texas <-> middle school in Florida, yes; a
+//      13-year-old and a stranger in college, never. firestore.rules checks all of this too.
+// me.reach comes from auth-guard: ANYWHERE or 'school'.
+// The saved value for "Anywhere" is 'all-schools'. (Before Nov 2026 it was 'anywhere' and on by
+// default. Those old records now count as "Only my school", so nobody is shown to other schools
+// unless they turned it on themselves.)
+export const ANYWHERE = 'all-schools';
+export const findsAnywhere = (me) => me.reach === ANYWHERE;
 
 // Run the "anywhere" query, but never let it break the school list: if it fails
 // (offline, or the rules haven't been updated yet), you still see your school.
@@ -82,6 +86,33 @@ async function anywhere(me, run) {
   if (!findsAnywhere(me) || !me.levelKey || !me.country) return [];
   try { return (await run()).docs; } catch (err) { console.warn('Couldn’t load swaps from other schools', err); return []; }
 }
+// ---------- A short cache (fewer database reads) ----------
+// Home, Swap, Connections and Profile all load the same lists of classmates. Without a cache,
+// every page change re-reads up to hundreds of documents, and the free plan allows 50,000 reads
+// a day for the WHOLE app. So other people's lists are kept in this tab for 2 minutes.
+// (Your own posts are never cached, so a new post or a status change shows right away.)
+const CACHE_MS = 2 * 60000;
+const toPlain = (v) => (v && typeof v.toMillis === 'function' ? { __ts: v.toMillis() }
+  : Array.isArray(v) ? v.map(toPlain)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toPlain(x)])) : v);
+const fromPlain = (v) => (v && typeof v === 'object' && '__ts' in v ? { toMillis: () => v.__ts, toDate: () => new Date(v.__ts) }
+  : Array.isArray(v) ? v.map(fromPlain)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fromPlain(x)])) : v);
+async function cached(me, name, load) {
+  const key = `studyswap-cache:${name}:${me.uid}:${me.reach}:${me.school}`;
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (hit && Date.now() - hit.at < CACHE_MS) return fromPlain(hit.rows);
+  } catch (e) { /* storage blocked or broken: just load */ }
+  const rows = await load();
+  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), rows: toPlain(rows) })); } catch (e) { /* full or blocked */ }
+  return rows;
+}
+// Forget the cached lists (after blocking someone, or changing who can find you).
+export function clearListCache() {
+  try { Object.keys(sessionStorage).filter((k) => k.startsWith('studyswap-cache:')).forEach((k) => sessionStorage.removeItem(k)); } catch (e) { /* blocked */ }
+}
+
 // Join two lists of documents, each one only once.
 const joinDocs = (a, b) => [...new Map([...a, ...b].map((d) => [d.id, d])).values()];
 
@@ -90,22 +121,29 @@ const joinDocs = (a, b) => [...new Map([...a, ...b].map((d) => [d.id, d])).value
 // other people, so closed posts can never push open ones off the list.
 export async function loadSwapPosts(me) {
   const reqs = collection(db, 'requests');
-  const [mine, school, far] = await Promise.all([
-    getDocs(query(reqs, where('school', '==', me.school), where('uid', '==', me.uid))).then((s) => s.docs),
-    getDocs(query(reqs, where('school', '==', me.school), where('status', '==', 'open'), limit(300))).then((s) => s.docs),
-    anywhere(me, () => getDocs(query(reqs, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('country', '==', me.country), where('status', '==', 'open'), limit(300))))
+  const plain = (docs) => docs.map((d) => ({ id: d.id, ...d.data() }));
+  const [mine, others] = await Promise.all([
+    getDocs(query(reqs, where('school', '==', me.school), where('uid', '==', me.uid))).then((s) => plain(s.docs)),
+    cached(me, 'posts', async () => {
+      const [school, far] = await Promise.all([
+        getDocs(query(reqs, where('school', '==', me.school), where('status', '==', 'open'), limit(300))).then((s) => s.docs),
+        anywhere(me, () => getDocs(query(reqs, where('reach', '==', ANYWHERE), where('level', '==', me.levelKey), where('country', '==', me.country), where('status', '==', 'open'), limit(300))))
+      ]);
+      return plain(joinDocs(school, far)).filter((r) => r.uid !== me.uid);
+    })
   ]);
-  return joinDocs(joinDocs(mine, school), far).map((d) => ({ id: d.id, ...d.data() }))
+  return [...mine, ...others]
     .filter((r) => isSwap(r) && (r.uid === me.uid || !isStale(r)))   // classmates' old posts are hidden
     .sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
 }
 
 // Other students' public profile cards (not me): my school + anywhere.
-export async function loadPeople(me) {
+export const loadPeople = (me) => cached(me, 'people', () => loadPeopleNow(me));
+async function loadPeopleNow(me) {
   const col = collection(db, 'profiles');
   const [school, far] = await Promise.all([
     getDocs(query(col, where('school', '==', me.school), limit(300))).then((s) => s.docs),
-    anywhere(me, () => getDocs(query(col, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('country', '==', me.country), where('suggest', '==', true), limit(300))))
+    anywhere(me, () => getDocs(query(col, where('reach', '==', ANYWHERE), where('level', '==', me.levelKey), where('country', '==', me.country), where('suggest', '==', true), limit(300))))
   ]);
   return joinDocs(school, far).map((d) => ({ uid: d.id, ...d.data() })).filter((p) => p.uid !== me.uid);
 }
@@ -113,12 +151,15 @@ export async function loadPeople(me) {
 // "Topics I want help with" that students chose to show (the rules only let me read those),
 // from my school + anywhere. Map: uid -> [{ t, lv }].
 export async function loadWants(me) {
+  return new Map(await cached(me, 'wants', () => loadWantsNow(me)));
+}
+async function loadWantsNow(me) {
   const col = collection(db, 'profileWants');
   const [school, far] = await Promise.all([
     getDocs(query(col, where('school', '==', me.school), where('vis', '==', 'class'), limit(300))).then((s) => s.docs),
-    anywhere(me, () => getDocs(query(col, where('reach', '==', 'anywhere'), where('level', '==', me.levelKey), where('country', '==', me.country), where('vis', '==', 'class'), limit(300))))
+    anywhere(me, () => getDocs(query(col, where('reach', '==', ANYWHERE), where('level', '==', me.levelKey), where('country', '==', me.country), where('vis', '==', 'class'), limit(300))))
   ]);
-  return new Map(joinDocs(school, far).map((d) => [d.id, paired(d.data().wants, d.data().wantLevels)]));
+  return joinDocs(school, far).map((d) => [d.id, paired(d.data().wants, d.data().wantLevels)]);
 }
 
 // " · Plano West High School" when someone is from another school, '' when they're from mine.
@@ -136,7 +177,7 @@ export async function postRequest(me, profile, fields) {
     lastInitial: (me.last || '').charAt(0).toUpperCase(),
     level: me.levelKey,
     school: me.school,
-    reach: me.reach === 'school' ? 'school' : 'anywhere',
+    reach: findsAnywhere(me) ? ANYWHERE : 'school',
     country: me.country,
     avatarColor: profile.avatarColor || 'blue',
     topic: fields.topic.slice(0, 60),
@@ -158,9 +199,12 @@ export async function setRequestStatus(id, status) {
 // "How did this swap go?" after marking a post done. Saved to swapFeedback/{postId_uid},
 // once per post. Private: only admins can read it (admin.html). firestore.rules checks
 // that the post is yours and marked done.
-export async function sendSwapFeedback(me, requestId, stars, note) {
+// extra (optional): { canExplain: 'yes' | 'partly' | 'no', noShow: true/false }
+export async function sendSwapFeedback(me, requestId, stars, note, extra = {}) {
   await setDoc(doc(db, 'swapFeedback', requestId + '_' + me.uid), {
-    uid: me.uid, requestId, stars, note: (note || '').slice(0, 500), school: me.school, createdAt: serverTimestamp()
+    uid: me.uid, requestId, stars, note: (note || '').slice(0, 500), school: me.school, createdAt: serverTimestamp(),
+    ...(['yes', 'partly', 'no'].includes(extra.canExplain) ? { canExplain: extra.canExplain } : {}),
+    ...(extra.noShow ? { noShow: true } : {})
   });
 }
 

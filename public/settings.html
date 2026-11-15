@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings | StudySwap</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="description" content="StudySwap helps classmates help each other. Post what you're stuck on and a classmate who knows it can help.">
   <meta name="theme-color" content="#EDF2FA">
   <meta name="color-scheme" content="light dark">
@@ -205,7 +207,13 @@
                     <p class="field-hint" id="a-grade-hint">Moved up a grade? Change it here. It shows on your profile card.</p>
                     <p class="field-error" id="a-grade-err" role="alert"></p>
                   </div>
-                  <p class="field-hint">To change your school or level, contact the StudySwap team. StudySwap never asks for your phone number, address, or location.</p>
+                  <div class="set-row">
+                    <div class="set-row-text">
+                      <p class="set-hint">Moved up to high school or college, or changed schools?</p>
+                    </div>
+                    <button class="btn btn--secondary btn--sm" type="button" data-silent id="change-school">Change school or level</button>
+                  </div>
+                  <p class="field-hint">StudySwap never asks for your phone number, address, or location.</p>
                 </section>
 
                 <section class="set-sec" aria-labelledby="g-out" data-keywords="sign out log out logout">
@@ -215,6 +223,18 @@
                       <p class="set-hint">Sign out of StudySwap on this device.</p>
                     </div>
                     <button class="btn btn--secondary btn--sm" type="button" data-silent data-sign-out>Sign out</button>
+                  </div>
+                </section>
+              </div>
+
+              <div class="set-card">
+                <section class="set-sec" aria-labelledby="g-export" data-keywords="download export my data copy privacy json">
+                  <div class="set-row">
+                    <div class="set-row-text">
+                      <h3 id="g-export">Download my data</h3>
+                      <p class="set-hint">A copy of everything StudySwap keeps about you (profile, posts, connections, messages you sent, study sessions, scheduled calls) as one file.</p>
+                    </div>
+                    <button class="btn btn--secondary btn--sm" type="button" id="export-data" data-silent>Download</button>
                   </div>
                 </section>
               </div>
@@ -343,14 +363,14 @@
 
               <div class="always-private">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
-                <p><strong>Always private:</strong> your email, birthdate and school account. Students at other schools only see you if you both pick “Anywhere”, you’re at the same level (middle school, high school or college), and you live in the same country. StudySwap never collects your phone number, address, or location.</p>
+                <p><strong>Always private:</strong> your email, birthdate and school account. Students at other schools only see you if you both turn on “Anywhere” (it’s off unless you choose it), you’re at the same level (middle school, high school or college), and you live in the same country. StudySwap never collects your phone number, address, or location.</p>
               </div>
 
               <div class="set-card">
                 <fieldset class="set-sec" data-keywords="where find swaps anywhere other schools only my school reach">
                   <legend><h3>Where to find swaps</h3></legend>
-                  <label class="radio-row"><input type="radio" name="reach" value="anywhere" checked><span><strong>Anywhere</strong><span class="set-hint">Swap with students at your school and at other schools in your country. Only students at your level (middle school, high school or college) who also picked Anywhere.</span></span></label>
-                  <label class="radio-row"><input type="radio" name="reach" value="school"><span><strong>Only my school</strong><span class="set-hint">Only students at your school can find you, and you only see them. People you’re already connected with stay connected.</span></span></label>
+                  <label class="radio-row"><input type="radio" name="reach" value="school" checked><span><strong>Only my school</strong> <span class="chip-lv">Default</span><span class="set-hint">Only students at your school can find you, and you only see them. People you’re already connected with stay connected.</span></span></label>
+                  <label class="radio-row"><input type="radio" name="reach" value="anywhere"><span><strong>Anywhere</strong><span class="set-hint">Also swap with students at other schools in your country. Only students at your level (middle school, high school or college) who also turned on Anywhere. They’ll see your first name, last initial, grade and school. Calls stay between students at the same school.</span></span></label>
                 </fieldset>
 
                 <fieldset class="set-sec" data-keywords="profile visibility who can see">
@@ -389,6 +409,11 @@
                   <h3 id="g-blocked">Blocked people</h3>
                   <p class="field-hint">Blocking works right away and both ways: you can’t see or message each other. They aren’t told.</p>
                   <ul class="people" id="blocked-list"><li class="empty-note">Loading…</li></ul>
+                </section>
+                <section class="set-sec" aria-labelledby="g-reports" data-keywords="reports reported report status reviewed safety">
+                  <h3 id="g-reports">Your reports</h3>
+                  <p class="field-hint">Reports you sent and whether a StudySwap admin has looked at them. Who you reported stays private.</p>
+                  <ul class="people" id="my-reports"><li class="empty-note">Loading…</li></ul>
                 </section>
               </div>
             </form>
@@ -526,7 +551,7 @@
                   <div class="faq">
                     <details>
                       <summary>How does StudySwap suggest swaps?</summary>
-                      <p>It uses simple rules, not AI or secret scores. A classmate is suggested only when it works both ways: you can help with something they need, and they can help with something you need (from their swap posts or their profile topics). They must be at your school, or at another US school at your level if you both chose “Anywhere” in Privacy, and not blocked. Related topics count too: if you know Factoring, you can match someone who needs Quadratics, marked “Related topic”. Every match shows the reason, like “You can help Sam with factoring. Sam can help you with quadratics.”</p>
+                      <p>It uses simple rules, not AI or secret scores. A classmate is suggested only when it works both ways: you can help with something they need, and they can help with something you need (from their swap posts or their profile topics). They must be at your school, or at another US school at your level if you both turned on “Anywhere” in Privacy (it’s off unless you choose it), and not blocked. Related topics count too: if you know Factoring, you can match someone who needs Quadratics, marked “Related topic”. Every match shows the reason, like “You can help Sam with factoring. Sam can help you with quadratics.”</p>
                     </details>
                     <details>
                       <summary>Who can message me?</summary>
@@ -534,7 +559,7 @@
                     </details>
                     <details>
                       <summary>How do calls work?</summary>
-                      <p>In a chat, press the phone button to make an audio call. It rings only if your classmate has StudySwap open; otherwise they’ll see a missed-call note. On a computer, either of you can share your screen (one at a time). There’s no video of your face, and calls are never recorded. Use Report on the call if anything feels wrong. Some school networks block calls; if one won’t connect, keep chatting instead.</p>
+                      <p>Calls are only between students at the same school (a call connects your two devices directly, which shares each other’s internet address). In a chat, press the phone button to make an audio call. It rings only if your classmate has StudySwap open; otherwise they’ll see a missed-call note. On a computer, either of you can share your screen (one at a time). There’s no video of your face, and calls are never recorded. Use Report on the call if anything feels wrong. Some school networks block calls; if one won’t connect, keep chatting instead.</p>
                     </details>
                     <details>
                       <summary>How do I schedule a call?</summary>
@@ -554,9 +579,31 @@
                     </details>
                     <details>
                       <summary>What does StudySwap store about me?</summary>
-                      <p>Your display name, level, bio, topics, swap posts, and chats. No phone number, address, or location, and no ads or selling data.</p>
+                      <p>Your display name, level, bio, topics, swap posts, and chats. No phone number, address, or location, and no ads or selling data. You can download a copy any time in Account → Download my data.</p>
                     </details>
                   </div>
+                </section>
+
+                <section class="set-sec" aria-labelledby="g-guide" data-keywords="guide how to run swap session tips study learn">
+                  <h3 id="g-guide">How to run a great 30-minute swap</h3>
+                  <ol class="guide-list">
+                    <li><strong>Plan 2 turns (2 min).</strong> Agree who goes first. About 15 minutes each, so both of you learn.</li>
+                    <li><strong>Start with one question (1 min).</strong> “What part is confusing?” beats “explain everything.”</li>
+                    <li><strong>Show, then let them try (10 min).</strong> Do one example together, then they do the next one while you watch. Don’t just give answers.</li>
+                    <li><strong>Explain it back (2 min).</strong> The learner explains the idea in their own words. Teaching something is one of the best ways to remember it.</li>
+                    <li><strong>Switch and repeat.</strong> Then tick “they helped me” in your chat and plan a quick review in about a week.</li>
+                  </ol>
+                </section>
+
+                <section class="set-sec" aria-labelledby="g-safety" data-keywords="safety center safe block report personal info meet stranger">
+                  <h3 id="g-safety">Staying safe</h3>
+                  <ul class="guide-list">
+                    <li><strong>Keep it on StudySwap.</strong> Never share your phone number, address, social media, or passwords. StudySwap blocks contact info in bios, posts, and chats with other schools.</li>
+                    <li><strong>Don’t meet up alone</strong> with someone you only know from StudySwap. Study together at school, in the library, or here.</li>
+                    <li><strong>Block anyone, any time.</strong> In a chat or on a profile, open ⋯ → Block. They aren’t told.</li>
+                    <li><strong>Report what feels wrong.</strong> Use Report on a profile, post, chat, or call. An admin reviews every report, and you can see its status in Privacy → Your reports.</li>
+                    <li><strong>Tell a trusted adult</strong> if anything worries you. In danger? Call 911.</li>
+                  </ul>
                 </section>
 
                 <section class="set-sec" aria-labelledby="g-keys" data-keywords="keyboard shortcuts keys hotkeys">
@@ -587,6 +634,10 @@
                   <div class="set-row">
                     <div class="set-row-text"><p class="set-label">Report a problem</p><p class="set-hint">Something broken or confusing? Email the StudySwap team. To report a person, use Report on their profile or in the chat instead.</p></div>
                     <a class="btn btn--secondary btn--sm" href="mailto:suhasveges@gmail.com,shlokckansara@gmail.com?subject=StudySwap%20problem&amp;body=What%20happened%3F%0A%0AWhat%20page%20were%20you%20on%3F%0A%0A(Please%20don%E2%80%99t%20include%20passwords%20or%20personal%20info.)">Report a problem<span class="sr-only"> (opens your email app)</span></a>
+                  </div>
+                  <div class="set-row">
+                    <div class="set-row-text"><p class="set-label">Share an idea</p><p class="set-hint">What would make StudySwap better for you? We read every message.</p></div>
+                    <a class="btn btn--secondary btn--sm" href="mailto:suhasveges@gmail.com,shlokckansara@gmail.com?subject=StudySwap%20idea&amp;body=My%20idea%3A%0A%0AWhy%20it%20would%20help%3A%0A%0A(Please%20don%E2%80%99t%20include%20passwords%20or%20personal%20info.)">Share an idea<span class="sr-only"> (opens your email app)</span></a>
                   </div>
                   <div class="set-row">
                     <div class="set-row-text"><p class="set-label">Community guidelines</p><p class="set-hint">Be kind, keep it about school, and never share personal info.</p></div>
@@ -697,5 +748,7 @@
   <script src="js/settings.js"></script>
   <script type="module" src="js/settings-account.js"></script>
   <script type="module" src="js/settings-social.js"></script>
+  <script type="module" src="js/my-data.js"></script>
+  <script type="module" src="js/change-school.js"></script>
 </body>
 </html>

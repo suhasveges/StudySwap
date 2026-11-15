@@ -72,8 +72,9 @@ function showMe(profile, user) {
     uid: user.uid, name: short, first, last, short, initials, level, levelKey: profile.level,
     grade: profile.grade || '',   // '6'..'12', 'fr', 'so', 'jr', 'sr', 'grad' (see js/grades.js)
     school: profile.school || '',
-    // Where to find swaps (Settings > Privacy): 'anywhere' (default) or 'school'
-    reach: profile.reach === 'school' ? 'school' : 'anywhere',
+    // Where to find swaps (Settings > Privacy): 'school' (default) or 'all-schools' ("Anywhere",
+    // only if the student turned it on; the old value 'anywhere' counts as 'school')
+    reach: profile.reach === 'all-schools' ? 'all-schools' : 'school',
     country: profile.country || '',   // 2-letter code; Anywhere only matches inside your country
     levelSchool: [level, profile.school].filter(Boolean).join(', '),
     email: user.email || '',
@@ -88,7 +89,8 @@ function showMe(profile, user) {
   // Let page scripts (like Settings) know who's signed in.
   window.StudySwapMe = me;
   document.dispatchEvent(new CustomEvent('studyswap:me', { detail: me }));
-  showRequestCount(me.uid);
+  // Connections badge + "(2) StudySwap" in the tab: requests waiting + unread chats (js/unread.js)
+  import('./unread.js').then((m) => m.initUnread(me)).catch((err) => console.warn('Unread counts are unavailable', err));
   showMyPhoto(me.uid);
   // Keep your profile + swap posts in step with your "Anywhere / Only my school" choice
   syncMyReach(me).catch((err) => console.warn('Couldn’t sync where your swaps show', err));
@@ -130,22 +132,6 @@ async function showMyPhoto(uid) {
     const snap = await getDoc(doc(db, 'profilePhotos', uid));
     if (snap.exists()) paint(snap.data().photo);
   } catch (err) { /* no photo shown; the initials stay */ }
-}
-
-// The number on the Connections menu item: requests waiting for you.
-async function showRequestCount(uid) {
-  const badges = document.querySelectorAll('[data-conn-badge]');
-  if (!badges.length) return;
-  try {
-    const { loadConnections, loadBlocks } = await import('./social.js');
-    const [list, blocks] = await Promise.all([loadConnections(uid), loadBlocks(uid).catch(() => ({ hidden: new Set() }))]);
-    const n = list.filter((c) => c.status === 'pending' && c.addressee === uid && !blocks.hidden.has(c.requester)).length;
-    badges.forEach((b) => {
-      b.hidden = !n;
-      b.textContent = n > 9 ? '9+' : n;
-      b.setAttribute('aria-label', n + (n === 1 ? ' new request' : ' new requests'));
-    });
-  } catch (err) { /* the badge is a nice-to-have; skip it if this fails */ }
 }
 
 // Popup: "Please accept the Terms of Service". It can't be closed with Escape;
@@ -241,6 +227,12 @@ onAuthStateChanged(auth, async (user) => {
     location.replace('welcome.html');
     return;
   }
+  // The Security Rules only let verified emails post, connect and chat. A login made before the
+  // email was verified still carries the old "not verified" pass, so get a fresh one once.
+  try {
+    const t = await user.getIdTokenResult();
+    if (!t.claims.email_verified) await user.getIdToken(true);
+  } catch (e) { /* offline: the rules will say no, and the page shows its usual error */ }
   let snap;
   try {
     snap = await getDoc(doc(db, 'users', user.uid));

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Connections | StudySwap</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="description" content="StudySwap helps classmates help each other. Post what you're stuck on and a classmate who knows it can help.">
   <meta name="theme-color" content="#EDF2FA">
   <meta name="color-scheme" content="light dark">
@@ -160,12 +162,25 @@
             <!-- Call invites with this person (js/schedule-ui.js): Accept / Decline / Cancel -->
             <section class="cx-plans" id="cx-plans" aria-label="Scheduled calls" hidden><ul class="plans" id="cx-plans-list"></ul></section>
 
+            <!-- One pinned message (a key link, a plan). Either person can pin or unpin. -->
+            <section class="cx-pin" id="cx-pin" aria-label="Pinned message" hidden>
+              <span class="cx-pin-icon" aria-hidden="true">📌</span>
+              <p class="cx-pin-text" id="cx-pin-text"></p>
+              <button class="btn btn--ghost btn--sm" type="button" data-silent id="cx-unpin">Unpin</button>
+            </section>
+
+            <!-- The two halves of a swap: each person ticks "X helped me" -->
+            <section class="cx-halves" id="cx-halves" aria-label="Your swap" hidden>
+              <label class="cx-half"><input type="checkbox" id="cx-got-help"> <span id="cx-got-help-label">They helped me</span></label>
+              <span class="cx-half" id="cx-gave-help"></span>
+            </section>
+
             <!-- Chats with students from another school: a one-time safety notice (js/chat-safety.js) -->
             <section class="cx-safety" id="cx-safety" aria-label="Staying safe" hidden>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
               <div>
                 <p><strong id="cx-safety-title">From another school</strong></p>
-                <p>You only know each other through StudySwap, so keep it here: study, share links, call with audio and screen share. Don’t share your phone number, address, or social media, and never meet up alone. If anything feels off, use Report in the ⋯ menu.</p>
+                <p>You only know each other through StudySwap, so keep it here: study and share links in this chat. (Calls are only between students at the same school.) Don’t share your phone number, address, or social media, and never meet up alone. If anything feels off, use Report in the ⋯ menu.</p>
                 <button class="btn btn--secondary btn--sm" type="button" data-silent id="cx-safety-ok">Got it, let’s study</button>
               </div>
             </section>
@@ -173,6 +188,15 @@
             <div class="messages" id="messages" role="log" aria-live="polite" aria-labelledby="thread-title"></div>
             <button class="btn btn--primary btn--sm cx-jump" type="button" data-silent id="cx-jump" hidden>New messages ↓</button>
 
+            <!-- Quick replies: fill the message box (you still press Send) -->
+            <div class="cx-quick" id="cx-quick" role="group" aria-label="Quick replies">
+              <button class="chip chip--btn" type="button" data-silent data-quick="Sounds good!">Sounds good!</button>
+              <button class="chip chip--btn" type="button" data-silent data-quick="What time works for you?">What time works?</button>
+              <button class="chip chip--btn" type="button" data-silent data-quick="Can we do tomorrow after school?">Tomorrow after school?</button>
+              <button class="chip chip--btn" type="button" data-silent data-quick="Can you explain that part again?">Explain again?</button>
+              <button class="chip chip--btn" type="button" data-silent data-quick="Thanks, that really helped!">Thanks!</button>
+            </div>
+            <p class="cx-notify" id="cx-notify" hidden>Get a pop-up when a message arrives while StudySwap is open. <button class="text-link-btn" type="button" data-silent id="cx-notify-on">Turn on</button> <button class="text-link-btn" type="button" data-silent id="cx-notify-no">No thanks</button></p>
             <form class="composer" id="composer" novalidate>
               <label class="sr-only" for="message" id="message-label">Message</label>
               <textarea class="textarea" id="message" maxlength="1000" rows="1" placeholder="Write a message…"></textarea>

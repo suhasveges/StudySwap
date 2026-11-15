@@ -1,5 +1,6 @@
 // Post a swap page: what you need help with + what you can help with in return,
 // a live preview, mutual swaps (classmates who fit both ways), and posting the swap.
+import { textProblem } from './text-safety.js';
 import { loadMine, saveProfile } from './profile-data.js';
 import {
   MAX_OPEN, MAX_OFFERS, postRequest, loadSwapPosts, loadPeople, loadWants, otherSchool,
@@ -192,6 +193,8 @@ form.addEventListener('submit', async (e) => {
     details.focus();
     return;
   }
+  const unsafe = textProblem(details.value);   // other students read this: no contact info or rude words
+  if (unsafe) { setErr('details-err', unsafe); details.focus(); return; }
   if (offerInput.value.trim()) {                // typed but didn't press Add: count it
     addOffer();
     if (offerInput.value.trim()) return;         // not added: a "Did you mean" question or an error is showing

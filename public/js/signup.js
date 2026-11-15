@@ -7,6 +7,8 @@
 //   - "Finishing": you already have a login (e.g. you used Google for the first time)
 //     but no StudySwap profile yet. Email/password are hidden; you still do
 //     birthdate (13+), level + grade and school before you can get in.
+import { STATES } from './states.js';
+import { nameProblem } from './text-safety.js';
 import {
   createUserWithEmailAndPassword, sendEmailVerification, updateProfile, signOut, deleteUser,
   signInWithEmailAndPassword, sendPasswordResetEmail,
@@ -274,17 +276,7 @@ async function loadJson(url) {
 
 function isCollege() { return $('level').value === 'college'; }
 
-// 50 states + DC (same list as scripts/build-schools.py). Names come from this list, not the browser.
-const STATES = {
-  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut',
-  DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois',
-  IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
-  MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana',
-  NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York',
-  NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania',
-  RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah',
-  VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
-};
+// 50 states + DC: js/states.js (same list as scripts/build-schools.py)
 for (const [code, name] of Object.entries(STATES)) $('state').add(new Option(name, code));
 $('state').addEventListener('change', () => { setError('state', ''); setUpSchoolStep(); });
 const schoolState = () => (isCollege() ? '' : $('state').value);
@@ -494,8 +486,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function validateStep(n) {
   if (n === 1) {
     const ok = [
-      setError('first-name', $('first-name').value.trim() ? '' : 'Enter your first name.'),
-      setError('last-name', $('last-name').value.trim() ? '' : 'Enter your last name.'),
+      setError('first-name', $('first-name').value.trim() ? nameProblem($('first-name').value) : 'Enter your first name.'),
+      setError('last-name', $('last-name').value.trim() ? nameProblem($('last-name').value) : 'Enter your last name.'),
       finishing || setError('email', EMAIL_RE.test($('email').value.trim()) ? '' : 'Enter a valid email address.'),
       finishing || setError('password', $('password').value.length >= 8 ? '' : 'Use at least 8 characters.')
     ];
@@ -701,7 +693,11 @@ $('verify-continue').addEventListener('click', async () => {
       : 'We couldn’t check your email just now. Please press Continue again.';
     return;
   }
-  if (auth.currentUser.emailVerified) await routeSignedIn(auth.currentUser);
+  if (auth.currentUser.emailVerified) {
+    // A fresh login pass that says "verified", so the Security Rules let you post and chat
+    await auth.currentUser.getIdToken(true).catch(() => {});
+    await routeSignedIn(auth.currentUser);
+  }
   else $('verify-note').textContent = 'Your email isn’t verified yet. Open the link we sent you, then press Continue again.';
 });
 $('verify-resend').addEventListener('click', async () => {
