@@ -219,6 +219,18 @@
                 </section>
               </div>
 
+              <div class="set-card">
+                <section class="set-sec" aria-labelledby="g-export" data-keywords="download export my data copy privacy json">
+                  <div class="set-row">
+                    <div class="set-row-text">
+                      <h3 id="g-export">Download my data</h3>
+                      <p class="set-hint">A copy of everything StudySwap keeps about you (profile, posts, connections, messages you sent, study sessions, scheduled calls) as one file.</p>
+                    </div>
+                    <button class="btn btn--secondary btn--sm" type="button" id="export-data" data-silent>Download</button>
+                  </div>
+                </section>
+              </div>
+
               <div class="set-card set-card--danger">
                 <section class="set-sec" aria-labelledby="g-delete" data-keywords="delete remove erase close account">
                   <div class="set-row">
@@ -389,6 +401,11 @@
                   <h3 id="g-blocked">Blocked people</h3>
                   <p class="field-hint">Blocking works right away and both ways: you can’t see or message each other. They aren’t told.</p>
                   <ul class="people" id="blocked-list"><li class="empty-note">Loading…</li></ul>
+                </section>
+                <section class="set-sec" aria-labelledby="g-reports" data-keywords="reports reported report status reviewed safety">
+                  <h3 id="g-reports">Your reports</h3>
+                  <p class="field-hint">Reports you sent and whether a StudySwap admin has looked at them. Who you reported stays private.</p>
+                  <ul class="people" id="my-reports"><li class="empty-note">Loading…</li></ul>
                 </section>
               </div>
             </form>
@@ -697,5 +714,6 @@
   <script src="js/settings.js"></script>
   <script type="module" src="js/settings-account.js"></script>
   <script type="module" src="js/settings-social.js"></script>
+  <script type="module" src="js/my-data.js"></script>
 </body>
 </html>
