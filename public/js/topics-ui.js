@@ -35,7 +35,9 @@ function editor(key, title, hint, placeholder, want, lvl) {
     </section>`;
 }
 
-// me = auth-guard info, profile = loadMine() result. onSaved(newProfile) runs after saving.
+// me = auth-guard info, profile = loadMine() result. onSaved(newProfile) runs after each save.
+// Every change (add, remove, new level) is saved right away, so Home (swaps, roadmap) updates
+// behind the pop-up and nothing is lost if it's closed with Esc.
 export function openTopics(me, profile, onSaved, returnFocus) {
   // Older topics were saved as typed ("ap bio"): show them with tidy capitals ("AP Bio")
   const tidyAll = (list) => list.map((x) => ({ ...x, t: tidy(x.t) || x.t }));
@@ -47,18 +49,38 @@ export function openTopics(me, profile, onSaved, returnFocus) {
   dlg.innerHTML = `
     <form novalidate>
       <h2 id="tp-title">Your topics</h2>
-      <p class="topics-lead">Add both sides. You’re matched when you can help each other.</p>
+      <p class="topics-lead">Add both sides. You’re matched when you can help each other. Changes save right away.</p>
       <div class="topics-grid">
         ${editor('skills', 'I can help with', 'Classmates see these. Level = the highest you can teach.', 'Like Factoring', false, lvl)}
         ${editor('wants', 'I need help with', 'Level = the level you’re at. Who sees these: <a class="text-link" href="settings.html#privacy">Privacy</a>.', 'Like Genetics', true, lvl)}
       </div>
       <p class="field-error" id="tp-err" role="alert"></p>
       <div class="dialog-actions">
-        <button class="btn btn--ghost" type="button" data-silent data-cancel>Cancel</button>
-        <button class="btn btn--primary btn--sm" type="submit" data-silent>Save topics</button>
+        <button class="btn btn--primary btn--sm" type="submit" data-silent>Done</button>
       </div>
     </form>`;
   document.body.appendChild(dlg);
+
+  // ---------- Save each change right away ----------
+  // Saves run one after another (never two at once), each with the lists as they are now.
+  const errEl = dlg.querySelector('#tp-err');
+  let saving = Promise.resolve(), failed = false, changed = false;
+  const save = () => {
+    changed = true;
+    const next = { ...profile, skills: topicsOf(lists.skills), skillLevels: levelsOf(lists.skills),
+      wants: topicsOf(lists.wants), wantLevels: levelsOf(lists.wants) };
+    saving = saving.then(() => saveProfile(me, next)).then(() => {
+      failed = false;
+      errEl.textContent = '';
+      onSaved(next);
+    }, (err) => {
+      console.error(err);
+      failed = true;
+      const msg = 'Couldn’t save your topics. Check your internet connection and try again.';
+      if (dlg.open) errEl.textContent = msg; else toast(msg, 'error');
+    });
+    return saving;
+  };
 
   dlg.querySelectorAll('.topics-sec').forEach((sec) => {
     const key = sec.dataset.key;
@@ -81,13 +103,16 @@ export function openTopics(me, profile, onSaved, returnFocus) {
         if (lists[key].length >= MAX) return `You can list up to ${MAX} topics. Remove one first.`;
         lists[key].push({ t, lv: lvSel.value });
         render();
+        save();
         return '';
       },
     });
     sec.querySelector('[data-add]').addEventListener('click', box.add);
     list.addEventListener('change', (e) => {
       const sel = e.target.closest('.chip-lvsel');
-      if (sel) lists[key][Number(sel.dataset.i)].lv = sel.value;
+      if (!sel) return;
+      lists[key][Number(sel.dataset.i)].lv = sel.value;
+      save();
     });
     list.addEventListener('click', (e) => {
       const x = e.target.closest('.chip-x');
@@ -95,13 +120,13 @@ export function openTopics(me, profile, onSaved, returnFocus) {
       const i = Number(x.dataset.i);
       lists[key].splice(i, 1);
       render();
+      save();
       const next = list.querySelectorAll('.chip-x')[Math.min(i, lists[key].length - 1)];
       (next || input).focus();
     });
     render();
   });
 
-  dlg.querySelector('[data-cancel]').addEventListener('click', () => dlg.close());
   dlg.addEventListener('close', () => { dlg.remove(); if (returnFocus) returnFocus.focus(); });
   const form = dlg.querySelector('form');
   form.addEventListener('submit', async (e) => {
@@ -114,19 +139,11 @@ export function openTopics(me, profile, onSaved, returnFocus) {
     const btn = form.querySelector('[type=submit]');
     btn.disabled = true;
     btn.textContent = 'Saving…';
-    try {
-      const next = { ...profile, skills: topicsOf(lists.skills), skillLevels: levelsOf(lists.skills),
-        wants: topicsOf(lists.wants), wantLevels: levelsOf(lists.wants) };
-      await saveProfile(me, next);
-      dlg.close();
-      toast('Topics saved. Your mutual swaps are updated.', 'success');
-      onSaved(next);
-    } catch (err) {
-      console.error(err);
-      dlg.querySelector('#tp-err').textContent = 'Couldn’t save your topics. Check your internet connection and try again.';
-      btn.disabled = false;
-      btn.textContent = 'Save topics';
-    }
+    await saving;
+    if (failed) await save();   // the last save didn't go through: try once more
+    if (failed) { btn.disabled = false; btn.textContent = 'Done'; return; }
+    dlg.close();
+    if (changed) toast('Topics saved. Your mutual swaps are updated.', 'success');
   });
   dlg.showModal();
   dlg.querySelector('#tp-skills-add').focus();

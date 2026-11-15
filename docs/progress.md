@@ -380,6 +380,11 @@ Update this at the end of every work session, then commit it.
   - Checked: rules compiled (dry run). Terminal tests: country + level matching (3), age vs level (9), chat filter (16 blocked, 13 normal study messages allowed), earlier matching tests still pass
   - Deploy rules together with the site (the new site saves a country field the old rules reject)
 
+- Fix: removed topics came back (2026-11-14, branch fix/topics-autosave)
+  - Bug: in the "Your topics" pop-up, removing a topic only changed the pop-up. Nothing saved until "Save topics", so the Skills roadmap didn't change and closing with Cancel / Esc / clicking outside lost it (it was back after a refresh)
+  - Now every change (add, remove, level) saves right away, one save at a time, and Home (roadmap, mutual swaps, topic count) redraws behind the pop-up. Cancel + "Save topics" replaced by one "Done" button (it retries a failed save). If a save fails after the pop-up is closed, an error toast shows
+  - Note: a topic you still have an open swap post for stays on the roadmap ("Posted, waiting") until you close that post. That's on purpose
+
 ## Known draft limits
 - Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)
