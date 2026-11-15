@@ -28,7 +28,7 @@ service cloud.firestore {
     function validProfile(data) {
       return data.keys().hasOnly(['firstName', 'lastName', 'country', 'birthdate',
                                   'level', 'school', 'schoolFromList', 'createdAt',
-                                  'termsVersion', 'termsAcceptedAt', 'reach', 'grade'])
+                                  'termsVersion', 'termsAcceptedAt', 'reach', 'grade', 'schoolChangedAt'])
         && data.keys().hasAll(['firstName', 'lastName', 'country', 'birthdate',
                                'level', 'school', 'schoolFromList', 'createdAt'])
         && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 50
@@ -45,6 +45,7 @@ service cloud.firestore {
         // Left out, 'school', or the old 'anywhere' = only my school (the default since Nov 2026).
         && (!('reach' in data) || data.reach in ['anywhere', 'school', 'all-schools'])
         && data.createdAt is timestamp
+        && (!('schoolChangedAt' in data) || data.schoolChangedAt is timestamp)
         && validTerms(data);
     }
 
@@ -80,6 +81,27 @@ service cloud.firestore {
         || (d.level == 'college' && d.grade in ['fr', 'so', 'jr', 'sr', 'grad']);
     }
 
+    // School + level unchanged (the normal case: name, grade, Anywhere, terms...)
+    function sameSchoolAndLevel() {
+      let a = request.resource.data;
+      let b = resource.data;
+      return a.level == b.level && a.school == b.school && a.schoolFromList == b.schoolFromList
+        && a.get('schoolChangedAt', null) == b.get('schoolChangedAt', null);
+    }
+    // Moving to a new school or up a level (8th grade -> high school, senior -> college, transfers).
+    // Only UP one level or the same level (never college -> middle school), your age must fit the new
+    // level, a grade is required, and only once every 90 days (schoolChangedAt = now).
+    function schoolChangeOk() {
+      let a = request.resource.data;
+      let b = resource.data;
+      return notSuspended()
+        && (a.level == b.level || (b.level == 'middle' && a.level == 'high') || (b.level == 'high' && a.level == 'college'))
+        && ageFitsLevel(a)
+        && 'grade' in a
+        && a.schoolChangedAt == request.time
+        && (!('schoolChangedAt' in b) || request.time > b.schoolChangedAt + duration.value(90, 'd'));
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
@@ -91,17 +113,15 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && 'termsVersion' in request.resource.data
         && request.resource.data.termsAcceptedAt == request.time;
-      // Updates: same checks, and birthdate, createdAt, country, level and school can't be changed
-      // later (matching is by school, or by country + level, so nobody can switch groups).
+      // Updates: same checks. Birthdate, createdAt and country never change. School and level only
+      // change through "Change school or level" in Settings (see schoolChangeOk below).
       allow update: if request.auth != null && request.auth.uid == uid
         && validProfile(request.resource.data)
         && request.resource.data.birthdate == resource.data.birthdate
         && request.resource.data.country == resource.data.country
-        && request.resource.data.level == resource.data.level
-        && request.resource.data.school == resource.data.school
-        && request.resource.data.schoolFromList == resource.data.schoolFromList
         && request.resource.data.createdAt == resource.data.createdAt
-        && termsTimeOk();
+        && termsTimeOk()
+        && (sameSchoolAndLevel() || schoolChangeOk());
       // You can delete your own account (Settings > Account > Delete account).
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
