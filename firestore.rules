@@ -311,7 +311,8 @@ service cloud.firestore {
       // (Not while suspended: the admin page closes a suspended person's posts, and they stay closed.)
       allow update: if request.auth != null && request.auth.uid == resource.data.uid && notSuspended()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'reach', 'country'])
-        && request.resource.data.status in ['open', 'solved', 'closed']
+        // 'paused' = "Pause my swaps" on Home: hidden from everyone until you resume
+        && request.resource.data.status in ['open', 'solved', 'closed', 'paused']
         && (!('reach' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.reach == myReach())
         && (!('country' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.country == me().country)
         && request.resource.data.updatedAt == request.time;
@@ -346,6 +347,13 @@ service cloud.firestore {
       let card = /databases/$(database)/documents/profiles/$(uid);
       return c.firstName == firstName
         && (c.lastInitial == '' || (exists(card) && c.lastInitial == get(card).data.lastInitial));
+    }
+
+    // A pinned message: a copy of its text, who pinned it, and when (server time).
+    function pinOk(p) {
+      return p is map && p.keys().hasOnly(['text', 'by', 'at']) && p.keys().hasAll(['text', 'by', 'at'])
+        && p.text is string && p.text.size() >= 1 && p.text.size() <= 1000
+        && p.by == request.auth.uid && p.at == request.time;
     }
 
     match /connections/{id} {
@@ -383,6 +391,22 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && notSuspended()
         && !blockedEitherWay(resource.data.requester, resource.data.addressee);
+      // Either person, once connected, can: mark the newest message time (for unread dots, saved with
+      // every message), pin one message to the top of the chat, or tick "they helped me".
+      allow update: if request.auth != null && request.auth.uid in resource.data.members
+        && resource.data.status == 'accepted' && notSuspended()
+        && !blockedEitherWay(resource.data.members[0], resource.data.members[1])
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMsgAt', 'lastFrom'])
+            && request.resource.data.lastMsgAt == request.time && request.resource.data.lastFrom == request.auth.uid)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin'])
+            && (!('pin' in request.resource.data) || pinOk(request.resource.data.pin)))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gotHelp'])
+            && request.resource.data.gotHelp is map
+            && request.resource.data.gotHelp.keys().hasOnly(resource.data.members)
+            && request.resource.data.gotHelp.diff(resource.data.get('gotHelp', {})).affectedKeys().hasOnly([request.auth.uid])
+            && (!(request.auth.uid in request.resource.data.gotHelp) || request.resource.data.gotHelp[request.auth.uid] is bool))
+        );
       // Either person can remove it, EXCEPT a declined request: only the person who declined can
       // remove that. Otherwise the asker could delete it and ask again, over and over.
       allow delete: if request.auth != null && request.auth.uid in resource.data.members
@@ -402,7 +426,13 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
           && request.resource.data.sentAt == request.time;
-        allow update: if false;
+        // 👍 on a message: thumbs = { uid: true }. You can only add or take away your own.
+        allow update: if request.auth != null && request.auth.uid in conn().members && conn().status == 'accepted'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['thumbs'])
+          && request.resource.data.thumbs is map
+          && request.resource.data.thumbs.keys().hasOnly(conn().members)
+          && request.resource.data.thumbs.diff(resource.data.get('thumbs', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.thumbs) || request.resource.data.thumbs[request.auth.uid] == true);
         // You can delete messages YOU sent (used when you delete your account, so they don't stay behind).
         allow delete: if request.auth != null && resource.data.from == request.auth.uid;
       }
@@ -588,9 +618,12 @@ service cloud.firestore {
     match /swapFeedback/{id} {
       allow read: if isAdmin();
       allow create: if hasAccount()
-        && request.resource.data.keys().hasOnly(['uid', 'requestId', 'stars', 'note', 'school', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'requestId', 'stars', 'note', 'school', 'createdAt', 'canExplain', 'noShow'])
         && request.resource.data.keys().hasAll(['uid', 'requestId', 'stars', 'note', 'school', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
+        // Optional: "Could you explain it to someone else now?" and "My partner didn't show up"
+        && (!('canExplain' in request.resource.data) || request.resource.data.canExplain in ['yes', 'partly', 'no'])
+        && (!('noShow' in request.resource.data) || request.resource.data.noShow is bool)
         && request.resource.data.requestId is string && request.resource.data.requestId.size() <= 128
         && id == request.resource.data.requestId + '_' + request.auth.uid
         && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.uid == request.auth.uid

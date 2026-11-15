@@ -89,7 +89,8 @@ function showMe(profile, user) {
   // Let page scripts (like Settings) know who's signed in.
   window.StudySwapMe = me;
   document.dispatchEvent(new CustomEvent('studyswap:me', { detail: me }));
-  showRequestCount(me.uid);
+  // Connections badge + "(2) StudySwap" in the tab: requests waiting + unread chats (js/unread.js)
+  import('./unread.js').then((m) => m.initUnread(me)).catch((err) => console.warn('Unread counts are unavailable', err));
   showMyPhoto(me.uid);
   // Keep your profile + swap posts in step with your "Anywhere / Only my school" choice
   syncMyReach(me).catch((err) => console.warn('Couldn’t sync where your swaps show', err));
@@ -131,22 +132,6 @@ async function showMyPhoto(uid) {
     const snap = await getDoc(doc(db, 'profilePhotos', uid));
     if (snap.exists()) paint(snap.data().photo);
   } catch (err) { /* no photo shown; the initials stay */ }
-}
-
-// The number on the Connections menu item: requests waiting for you.
-async function showRequestCount(uid) {
-  const badges = document.querySelectorAll('[data-conn-badge]');
-  if (!badges.length) return;
-  try {
-    const { loadConnections, loadBlocks } = await import('./social.js');
-    const [list, blocks] = await Promise.all([loadConnections(uid), loadBlocks(uid).catch(() => ({ hidden: new Set() }))]);
-    const n = list.filter((c) => c.status === 'pending' && c.addressee === uid && !blocks.hidden.has(c.requester)).length;
-    badges.forEach((b) => {
-      b.hidden = !n;
-      b.textContent = n > 9 ? '9+' : n;
-      b.setAttribute('aria-label', n + (n === 1 ? ' new request' : ' new requests'));
-    });
-  } catch (err) { /* the badge is a nice-to-have; skip it if this fails */ }
 }
 
 // Popup: "Please accept the Terms of Service". It can't be closed with Escape;

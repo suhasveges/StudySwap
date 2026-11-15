@@ -7,9 +7,10 @@
 //   the chat's "⋯" menu; their photo or name opens their profile. On phones the chat is full screen with Back.
 // Every name opens that person's profile (profile.html?u=...).
 import {
-  watchConnections, answerConnection, removeConnection, requestConnection, loadBlocks, otherOf,
-  watchMessages, sendMessage
+  answerConnection, removeConnection, requestConnection, loadBlocks, otherOf,
+  watchMessages, sendMessage, setThumb, setPin, setGotHelp
 } from './social.js';
+import { onConnections, setOpenChat, isUnread } from './unread.js';
 import { loadMine } from './profile-data.js';
 import {
   loadSwapPosts, loadPeople, loadWants, otherSchool, findSwaps, swapRows, sidesOf, isSwap, isStale, LEVELS
@@ -44,6 +45,8 @@ let me = null, mine = null, conns = [], hidden = new Set(), classmates = new Map
 let view = ['connected', 'requests', 'sent', 'recommended'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'connected';
 let chatId = new URLSearchParams(location.search).get('c'), stopMessages = null, sending = false, firstLoad = true;
 
+// Newest of: last message, or last change (accepted, pinned...). Chats with new messages go to the top.
+const lastActive = (c) => Math.max(c.lastMsgAt && c.lastMsgAt.toMillis ? c.lastMsgAt.toMillis() : 0, ms(c.updatedAt));
 const cardFor = (c) => { const uid = otherOf(c, me.uid); return { uid, ...(c.cards && c.cards[uid]) }; };
 const levelOf = (uid) => (classmates.get(uid) && LEVELS[classmates.get(uid).level]) || '';
 
@@ -96,7 +99,7 @@ function personCard(p, { search, sub, extra = '', actions, active = false, ring 
 function lists() {
   const visible = conns.filter((c) => !hidden.has(otherOf(c, me.uid)));
   return {
-    connected: visible.filter((c) => c.status === 'accepted').sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt)),
+    connected: visible.filter((c) => c.status === 'accepted').sort((a, b) => lastActive(b) - lastActive(a)),
     incoming: visible.filter((c) => c.status === 'pending' && c.addressee === me.uid),
     // declined still looks "sent" (they aren't told), until you cancel it (then it's hidden on this device)
     sent: visible.filter((c) => c.status !== 'accepted' && c.requester === me.uid && !hiddenSent().includes(c.id))
@@ -111,7 +114,7 @@ function render() {
     const active = c.id === chatId;
     return personCard(p, {
       search: name(p) + ' ' + (c.topic || ''),
-      sub: (c.topic ? `About <strong>${esc(c.topic)}</strong>` : 'Study partner') + schoolNote(c),
+      sub: (isUnread(c) && !active ? '<span class="badge badge--new">New message</span> ' : '') + (c.topic ? `About <strong>${esc(c.topic)}</strong>` : 'Study partner') + schoolNote(c),
       active,
       actions: `<button class="btn ${active ? 'btn--secondary' : 'btn--primary'} btn--sm" type="button" data-silent data-chat="${esc(c.id)}"${active ? ' aria-current="true"' : ''}>${active ? 'Chatting' : 'Message'}</button>`   // Remove / Block / Report are in the chat's ⋯ menu
     });
@@ -149,7 +152,6 @@ function render() {
   $('count-requests').textContent = incoming.length;
   $('count-sent').textContent = sent.length;
   $('count-recommended').textContent = shownRecs.length;
-  document.querySelectorAll('[data-conn-badge]').forEach((b) => { b.hidden = !incoming.length; b.textContent = incoming.length > 9 ? '9+' : incoming.length; });
   filter();
 }
 
@@ -217,13 +219,26 @@ function linkify(text) {
 }
 const nearBottom = () => msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 80;
 
-let lastMsgs = [];   // the open chat's messages (a copy of the last 10 goes with a report)
+let lastMsgs = [], starterText = '';   // the open chat's messages (a copy of the last 10 goes with a report)
 function renderMessages(list, other) {
   lastMsgs = list;
   const stick = nearBottom() || firstLoad;
   const before = msgBox.querySelectorAll('.msg').length;
   let html = '', lastDay = '';
-  if (!list.length) html = `<p class="empty-note chat-empty">You and ${esc(name(other))} are connected. Say hi and share what you’re working on.</p>`;
+  if (!list.length) {
+    const c = chatConn();
+    const about = c && c.topic ? c.topic.replace(' ⇄ ', ' and ') : '';
+    starterText = `Hi ${other.firstName}! ${about ? `I saw we could swap ${about}. ` : ''}Want to find a time to study together this week?`;
+    html = `<div class="chat-start">
+      <p class="empty-note">You and ${esc(name(other))} are connected. Not sure what to say? Start with this:</p>
+      <button class="chip chip--btn chat-starter" type="button" data-silent data-starter>“${esc(starterText)}”</button>
+      <ul class="chat-rules">
+        <li><strong>Both sides help.</strong> Plan time for each of you to learn.</li>
+        <li><strong>Be on time,</strong> or say so early if plans change.</li>
+        <li><strong>Be kind.</strong> Everyone is still learning.</li>
+      </ul>
+    </div>`;
+  }
   list.forEach((m, i) => {
     const t = ms(m.sentAt);
     const day = dayLabel(t);
@@ -234,7 +249,14 @@ function renderMessages(list, other) {
       html += `<p class="msg-call${m.call === 'missed' && !mineMsg ? ' msg-call--missed' : ''}">${ICON_PHONE}<span>${esc(text)} · ${timeFmt.format(new Date(t))}</span></p>`;
       return;
     }
-    html += `<p class="msg ${mineMsg ? 'msg--me' : 'msg--them'}">${linkify(m.text)}</p>`;
+    const thumbs = Object.keys(m.thumbs || {});
+    const iThumbed = thumbs.includes(me.uid);
+    html += `<p class="msg ${mineMsg ? 'msg--me' : 'msg--them'}" data-mid="${esc(m.id)}" tabindex="0">${linkify(m.text)}</p>`;
+    // 👍 and Pin: show when you hover or tap the message (and 👍 always shows once someone used it)
+    html += `<div class="msg-acts ${mineMsg ? 'msg-acts--me' : ''}${thumbs.length ? ' has-thumbs' : ''}">
+      <button class="msg-act${iThumbed ? ' is-on' : ''}" type="button" data-silent data-thumb="${esc(m.id)}" aria-pressed="${iThumbed}" aria-label="Thumbs up${thumbs.length ? ', ' + thumbs.length : ''}">👍${thumbs.length ? ` <span>${thumbs.length}</span>` : ''}</button>
+      <button class="msg-act msg-act--pin" type="button" data-silent data-pin="${esc(m.id)}" aria-label="Pin this message to the top of the chat">Pin</button>
+    </div>`;
     const next = list[i + 1];
     if (!next || next.call || next.from !== m.from || ms(next.sentAt) - t > 5 * 60000) {
       html += `<p class="msg-time${mineMsg ? ' msg-time--me' : ''}">${mineMsg ? 'You, ' : ''}${timeFmt.format(new Date(t))}</p>`;
@@ -262,6 +284,7 @@ function closeChat(focusBack) {
   if (stopMessages) { stopMessages(); stopMessages = null; }
   const was = chatId;
   chatId = null;
+  setOpenChat(null);
   $('cx-chat').hidden = true;
   setLayout();
   updateUrl();
@@ -275,6 +298,7 @@ function openChat(id, focus) {
   saveDraft();
   if (stopMessages) { stopMessages(); stopMessages = null; }
   chatId = id;
+  setOpenChat(id);
   firstLoad = true;
   const p = cardFor(c);
   $('cx-chat').hidden = false;
@@ -295,6 +319,7 @@ function openChat(id, focus) {
   paintPlans();
   paintSafety();
   paintCallBtn();
+  paintExtras();
   showSendError('');
   input.value = store.get('studyswap-draft:' + id) || '';
   growInput();
@@ -388,6 +413,83 @@ $('thread-block').addEventListener('click', async () => {
   const x = current();
   if (x) await confirmBlock(me, x.p, name(x.p), $('thread-more'));
 });
+
+// ---------- Pinned message, the two halves of the swap, quick replies, 👍 ----------
+function paintExtras() {
+  const c = chatConn();
+  if (!c) return;
+  const p = cardFor(c);
+  $('cx-pin').hidden = !c.pin;
+  if (c.pin) $('cx-pin-text').innerHTML = linkify(c.pin.text);
+  // "Maya helped me" (I tick it) and "You helped Maya" (she ticks it)
+  const got = c.gotHelp || {};
+  $('cx-halves').hidden = false;
+  $('cx-got-help-label').textContent = `${p.firstName} helped me`;
+  $('cx-got-help').checked = !!got[me.uid];
+  $('cx-gave-help').textContent = got[p.uid] ? `✓ ${p.firstName} says you helped` : `${p.firstName} hasn’t ticked that you helped yet`;
+  $('cx-gave-help').classList.toggle('is-done', !!got[p.uid]);
+}
+$('cx-got-help').addEventListener('change', async (e) => {
+  const c = chatConn();
+  if (!c) return;
+  try {
+    await setGotHelp(c.id, me.uid, e.target.checked);
+    if (e.target.checked && !(c.gotHelp || {})[otherOf(c, me.uid)]) toast(`Nice! Now plan the other half: help ${cardFor(c).firstName} with what they need.`, 'success');
+  } catch (err) { console.error(err); e.target.checked = !e.target.checked; toast('Couldn’t save that. Check your internet connection.', 'error'); }
+});
+$('cx-unpin').addEventListener('click', async () => {
+  try { await setPin(chatId, me.uid, ''); } catch (err) { console.error(err); toast('Couldn’t unpin. Check your internet connection.', 'error'); }
+});
+document.getElementById('cx-quick').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-quick]');
+  if (!b) return;
+  input.value = input.value.trim() ? input.value.trim() + ' ' + b.dataset.quick : b.dataset.quick;
+  growInput(); saveDraft(); input.focus();
+});
+msgBox.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-starter]')) { input.value = starterText; growInput(); saveDraft(); input.focus(); return; }
+  const thumb = e.target.closest('[data-thumb]');
+  if (thumb) {
+    try { await setThumb(chatId, thumb.dataset.thumb, me.uid, thumb.getAttribute('aria-pressed') !== 'true'); }
+    catch (err) { console.error(err); toast('Couldn’t add that. Check your internet connection.', 'error'); }
+    return;
+  }
+  const pin = e.target.closest('[data-pin]');
+  if (pin) {
+    const m = lastMsgs.find((x) => x.id === pin.dataset.pin);
+    if (!m) return;
+    try { await setPin(chatId, me.uid, m.text); toast('Pinned to the top of this chat.', 'success'); }
+    catch (err) { console.error(err); toast('Couldn’t pin. Check your internet connection.', 'error'); }
+    return;
+  }
+  // Links in chats with another school: say where it goes first
+  const link = e.target.closest('a[href]');
+  const c = chatConn();
+  if (link && c && fromOtherSchool(c) !== false) {
+    e.preventDefault();
+    let host = link.href;
+    try { host = new URL(link.href).hostname; } catch (err) { /* keep the full link */ }
+    if (await confirmAction({ title: 'Leaving StudySwap', body: `This link goes to ${host}. Only open links you trust, and never type your password or personal info on a site someone sent you.`, yes: 'Open link' }, link)) {
+      window.open(link.href, '_blank', 'noopener,noreferrer');
+    }
+    return;
+  }
+  // Phones (no hover): tap a message to show its 👍 / Pin buttons
+  const bubble = e.target.closest('.msg[data-mid]');
+  if (bubble) bubble.classList.toggle('show-acts');
+});
+
+// Pop-ups for new messages while StudySwap is open (js/unread.js shows them). Asked once.
+function paintNotifyAsk() {
+  $('cx-notify').hidden = !('Notification' in window) || Notification.permission !== 'default' || store.get('studyswap-notify-asked') === '1';
+}
+$('cx-notify-on').addEventListener('click', async () => {
+  store.set('studyswap-notify-asked', '1');
+  try { await Notification.requestPermission(); } catch (e) { /* not supported */ }
+  paintNotifyAsk();
+  if (Notification.permission === 'granted') toast('Pop-ups are on. You’ll see one when a message arrives while StudySwap is open.', 'success');
+});
+$('cx-notify-no').addEventListener('click', () => { store.set('studyswap-notify-asked', '1'); paintNotifyAsk(); });
 
 // Audio call (js/call-ui.js). The button is off while you're already on a call.
 // Calls (and scheduled calls) are only between students at the same school: a call connects the
@@ -581,8 +683,9 @@ async function start(detail) {
   try { hidden = (await loadBlocks(me.uid)).hidden; } catch (err) { console.error(err); }
   try { await loadRecommended(); } catch (err) { console.error('Could not load recommendations', err); }
   onInvites(paintPlans);
-  watchConnections(me.uid, (list) => {
+  onConnections((list) => {
     conns = list;
+    if (chatId) paintExtras();
     lookUpSchools();
     const live = chatId && conns.some((c) => c.id === chatId && c.status === 'accepted' && !hidden.has(otherOf(c, me.uid)));
     if (chatId && live && !stopMessages) openChat(chatId, false);   // opened from a link (?c=...)
@@ -591,10 +694,8 @@ async function start(detail) {
       closeChat(false);                                              // removed or blocked meanwhile
       if (wasOpen) toast('That chat has ended.', 'info');
     } else render();
-  }, (err) => {
-    console.error(err);
-    $('conn-connected').innerHTML = '<li class="empty-note">Couldn’t load your connections. Check your connection and reload.</li>';
   });
+  paintNotifyAsk();
 }
 if (window.StudySwapMe) start(window.StudySwapMe);
 else document.addEventListener('studyswap:me', (e) => start(e.detail), { once: true });

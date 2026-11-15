@@ -5,7 +5,7 @@
 //   reports/{id}                 a report; only admins can read these (admin.html)
 import {
   collection, query, where, orderBy, limit, startAfter, getDocs, getDoc, setDoc, addDoc, doc, updateDoc, deleteDoc,
-  onSnapshot, serverTimestamp
+  onSnapshot, serverTimestamp, writeBatch, deleteField
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { db } from './firebase.js';
 
@@ -81,7 +81,24 @@ export function watchMessages(connId, since, onChange, onError) {
 export async function sendMessage(connId, uid, text, call) {
   const msg = { from: uid, text: text.slice(0, 1000), sentAt: serverTimestamp() };
   if (call) msg.call = call;
-  await addDoc(collection(db, 'connections', connId, 'messages'), msg);
+  // The message, plus "newest message: now, from me" on the connection, together. That's how the
+  // other person's app knows there's something unread, without reading every chat.
+  const batch = writeBatch(db);
+  batch.set(doc(collection(db, 'connections', connId, 'messages')), msg);
+  batch.update(doc(db, 'connections', connId), { lastMsgAt: serverTimestamp(), lastFrom: uid });
+  await batch.commit();
+}
+// 👍 on a message (on = add mine, off = take mine away)
+export async function setThumb(connId, msgId, uid, on) {
+  await updateDoc(doc(db, 'connections', connId, 'messages', msgId), { ['thumbs.' + uid]: on ? true : deleteField() });
+}
+// Pin one message's text to the top of the chat (text = '' unpins)
+export async function setPin(connId, uid, text) {
+  await updateDoc(doc(db, 'connections', connId), { pin: text ? { text: text.slice(0, 1000), by: uid, at: serverTimestamp() } : deleteField() });
+}
+// "They helped me": the two halves of a swap (gotHelp = { uid: true })
+export async function setGotHelp(connId, uid, on) {
+  await updateDoc(doc(db, 'connections', connId), { ['gotHelp.' + uid]: !!on });
 }
 
 // Blocks: who I blocked, and who blocked me (so both sides stay hidden)
