@@ -49,6 +49,7 @@ function paint() {
     b.setAttribute('aria-label', [requests && `${requests} new request${requests > 1 ? 's' : ''}`, unread && `${unread} unread chat${unread > 1 ? 's' : ''}`].filter(Boolean).join(', '));
   });
   document.title = n ? `(${n > 9 ? '9+' : n}) ${baseTitle}` : baseTitle;
+  window.StudySwapUnread = { requests, unread };   // for scripts that start later (js/home-extras.js)
   document.dispatchEvent(new CustomEvent('studyswap:unread', { detail: { requests, unread } }));
 }
 

@@ -199,9 +199,12 @@ export async function setRequestStatus(id, status) {
 // "How did this swap go?" after marking a post done. Saved to swapFeedback/{postId_uid},
 // once per post. Private: only admins can read it (admin.html). firestore.rules checks
 // that the post is yours and marked done.
-export async function sendSwapFeedback(me, requestId, stars, note) {
+// extra (optional): { canExplain: 'yes' | 'partly' | 'no', noShow: true/false }
+export async function sendSwapFeedback(me, requestId, stars, note, extra = {}) {
   await setDoc(doc(db, 'swapFeedback', requestId + '_' + me.uid), {
-    uid: me.uid, requestId, stars, note: (note || '').slice(0, 500), school: me.school, createdAt: serverTimestamp()
+    uid: me.uid, requestId, stars, note: (note || '').slice(0, 500), school: me.school, createdAt: serverTimestamp(),
+    ...(['yes', 'partly', 'no'].includes(extra.canExplain) ? { canExplain: extra.canExplain } : {}),
+    ...(extra.noShow ? { noShow: true } : {})
   });
 }
 

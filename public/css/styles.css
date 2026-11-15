@@ -2429,3 +2429,21 @@ label.cx-half { color: var(--ink); font-weight: 600; cursor: pointer; }
   .cx-pin, .cx-halves { padding-left: var(--s-4); padding-right: var(--s-4); }
   .cx-quick, .cx-notify { padding-left: var(--s-4); padding-right: var(--s-4); }
 }
+
+/* ---------- Home notes (js/home-extras.js) + swap rating extras ---------- */
+.home-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s-4); margin-bottom: var(--s-6); }
+.note-card { position: relative; padding: var(--s-4) var(--s-5); padding-right: 48px; border-radius: var(--r-lg, 16px); background: var(--surface); box-shadow: var(--shadow-1); }
+.note-card--invite { background: var(--blue-50); }
+.note-title { margin: 0 0 var(--s-2); font-size: var(--text-base); }
+.note-card p { margin: 0 0 var(--s-3); color: var(--ink-2); font-size: var(--text-sm); }
+.note-list { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; font-size: var(--text-sm); }
+.note-list--check { list-style: none; padding: 0; }
+.note-list--check li { display: flex; gap: var(--s-2); align-items: baseline; }
+.note-list--check .check { display: inline-grid; place-items: center; flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-strong); font-size: 12px; font-weight: 700; }
+.note-list--check .is-done { color: var(--ink-2); }
+.note-list--check .is-done .check { background: var(--green-50); border-color: var(--green-ink); color: var(--green-ink); }
+.note-x { position: absolute; top: 8px; right: 8px; font-size: 20px; line-height: 1; }
+.mine-help--soon { color: var(--coral-ink); }
+.rate-extra { border: 0; padding: 0; margin: var(--s-3) 0 var(--s-2); }
+.rate-choices { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+.rate-choices .radio-row { margin: 0; }
