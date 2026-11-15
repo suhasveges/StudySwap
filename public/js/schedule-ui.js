@@ -162,7 +162,7 @@ export function inviteCard(inv, { withName = true } = {}) {
   const btn = (act, label, kind = 'ghost') => `<button class="btn btn--${kind}${kind === 'ghost' ? '' : ' btn--sm'}" type="button" data-silent data-plan="${act}" data-id="${id}">${label}</button>`;
   let actions = '';
   if (st === 'invited') actions = btn('accept', 'Accept', 'primary') + btn('decline', 'Decline');
-  else if (st === 'waiting' || st === 'confirmed' || st === 'soon') actions = btn('cancel', st === 'waiting' ? 'Cancel invite' : 'Cancel call');
+  else if (st === 'waiting' || st === 'confirmed' || st === 'soon') actions = btn('resched', 'Reschedule') + btn('cancel', st === 'waiting' ? 'Cancel invite' : 'Cancel call');
   else if (st === 'now') actions = inv.from === me.uid && canCall() ? btn('call', ICON_PHONE + '<span>Call now</span>', 'primary') : '';
   else if (st === 'declined') actions = btn('again', 'Pick another time', 'secondary') + btn('dismiss', 'Dismiss');
   else actions = btn('dismiss', 'Dismiss');
@@ -205,6 +205,13 @@ document.addEventListener('click', async (e) => {
       toast(`Call cancelled. ${first} will see it.`, 'success');
     } else if (act === 'dismiss') {
       await dismissInvite(inv.id);
+    } else if (act === 'resched') {
+      // Reschedule = cancel this one (they see it was cancelled) and send a new invite
+      const c = conns.get(inv.connId);
+      if (!c) { b.disabled = false; return; }
+      await cancelInvite(inv.id, me.uid);
+      toast(`Pick a new time. ${first} will see the old one was cancelled.`, 'info');
+      openScheduler(c, p, b);
     }
   } catch (err) {
     console.error(err);
@@ -390,7 +397,18 @@ export async function openScheduler(conn, other, returnFocus, tab = 'pick', star
     sched.destroy();              // a minimized window for someone else: replace it
   }
   opening = true;
+  theirZone = null;
+  // Their time zone (from their free times) so a Texas + Florida pair sees both clocks
+  loadAvailability(other.uid).then((a) => { theirZone = a && a.tz ? { tz: a.tz, first: firstOf(other) } : null; }).catch(() => {});
   try { sched = buildScheduler(conn, other, returnFocus, startMs); } finally { opening = false; }
+}
+let theirZone = null;
+function theirTime(t) {
+  if (!theirZone || theirZone.tz === myZone()) return '';
+  try {
+    const hm2 = new Intl.DateTimeFormat('en-US', { timeZone: theirZone.tz, hour: 'numeric', minute: '2-digit' }).format(new Date(t));
+    return ` · ${hm2} for ${theirZone.first} (${zoneName(theirZone.tz, t)})`;
+  } catch (e) { return ''; }
 }
 
 function buildScheduler(conn, other, returnFocus, startMs) {
@@ -476,8 +494,9 @@ function buildScheduler(conn, other, returnFocus, startMs) {
       </div>
 
       <div class="field sc-topic">
-        <label class="field-label" for="sched-topic">What will you study? <span class="field-opt">(optional)</span></label>
-        <input class="input" id="sched-topic" maxlength="60" autocomplete="off" placeholder="e.g. Practice problems for Friday’s quiz">
+        <label class="field-label" for="sched-topic">What will you cover? <span class="field-opt">(optional)</span></label>
+        <input class="input" id="sched-topic" maxlength="60" autocomplete="off" placeholder="e.g. 20 min factoring, then 20 min bio flashcards">
+        <p class="field-hint">Tip: split the time so you each get a turn. Explaining something out loud is one of the best ways to learn it.</p>
       </div>
     </div>
     <footer class="sched-foot">
@@ -556,7 +575,7 @@ function buildScheduler(conn, other, returnFocus, startMs) {
   function paintSummary() {
     const t = startAt();
     const bad = problem();
-    q('#sched-summary').innerHTML = `<strong>${esc(dayWord(t, true))}</strong> · ${esc(range(t, t + len * 60000))}`;
+    q('#sched-summary').innerHTML = `<strong>${esc(dayWord(t, true))}</strong> · ${esc(range(t, t + len * 60000))}${esc(theirTime(t))}`;
     q('#sched-err').textContent = bad;
     q('#sched-send').disabled = !!bad;
     q('.alarm').classList.toggle('is-bad', !!bad);
