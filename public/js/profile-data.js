@@ -10,16 +10,16 @@
 //                       are no longer used; they are always saved empty.)
 //   profileWants/{uid}  topics you want help with (+ wantLevels) + who can see them.
 //   profilePhotos/{uid} your profile photo (a small JPEG saved as text, '' = none) + who can see it.
-//   reach (on profiles, profileMore, profileWants and swap posts): 'anywhere' = students at
+//   reach (on profiles, profileMore, profileWants and swap posts): 'all-schools' = students at
 //                       your level at other schools in your country can find you too, 'school' =
-//                       only your school. Each also carries a copy of your country (and level).
+//                       only your school (the default; the old value 'anywhere' also means this). Each also carries a copy of your country (and level).
 //                       Your choice is saved in users/{uid}; these copies must match it (rules).
 //   settings/{uid}      old notification choices (no longer used; still deleted with the account).
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, collection, query, where, getDocs
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { db } from './firebase.js';
-import { paired, levelsOf } from './requests.js';
+import { paired, levelsOf, ANYWHERE, clearListCache } from './requests.js';
 
 export const DEFAULTS = {
   avatarColor: 'blue', cover: 'graph', skills: [], skillLevels: [], suggest: true,
@@ -103,12 +103,13 @@ export async function saveProfile(me, data) {
 }
 
 // ---------- Where to find swaps: "Anywhere" or "Only my school" ----------
-export const reachOf = (me) => (me.reach === 'school' ? 'school' : 'anywhere');
+export const reachOf = (me) => (me.reach === ANYWHERE ? ANYWHERE : 'school');
 
 // Change it: your private record first (the rules check every copy against it), then the copies.
 export async function saveReach(me, reach) {
-  const next = reach === 'school' ? 'school' : 'anywhere';
+  const next = reach === ANYWHERE ? ANYWHERE : 'school';
   await updateDoc(doc(db, 'users', me.uid), { reach: next });
+  clearListCache();
   me.reach = next;
   if (window.StudySwapMe) window.StudySwapMe.reach = next;
   await syncMyReach(me);

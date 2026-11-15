@@ -7,6 +7,7 @@
 //   - "Finishing": you already have a login (e.g. you used Google for the first time)
 //     but no StudySwap profile yet. Email/password are hidden; you still do
 //     birthdate (13+), level + grade and school before you can get in.
+import { nameProblem } from './text-safety.js';
 import {
   createUserWithEmailAndPassword, sendEmailVerification, updateProfile, signOut, deleteUser,
   signInWithEmailAndPassword, sendPasswordResetEmail,
@@ -494,8 +495,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function validateStep(n) {
   if (n === 1) {
     const ok = [
-      setError('first-name', $('first-name').value.trim() ? '' : 'Enter your first name.'),
-      setError('last-name', $('last-name').value.trim() ? '' : 'Enter your last name.'),
+      setError('first-name', $('first-name').value.trim() ? nameProblem($('first-name').value) : 'Enter your first name.'),
+      setError('last-name', $('last-name').value.trim() ? nameProblem($('last-name').value) : 'Enter your last name.'),
       finishing || setError('email', EMAIL_RE.test($('email').value.trim()) ? '' : 'Enter a valid email address.'),
       finishing || setError('password', $('password').value.length >= 8 ? '' : 'Use at least 8 characters.')
     ];
@@ -701,7 +702,11 @@ $('verify-continue').addEventListener('click', async () => {
       : 'We couldn’t check your email just now. Please press Continue again.';
     return;
   }
-  if (auth.currentUser.emailVerified) await routeSignedIn(auth.currentUser);
+  if (auth.currentUser.emailVerified) {
+    // A fresh login pass that says "verified", so the Security Rules let you post and chat
+    await auth.currentUser.getIdToken(true).catch(() => {});
+    await routeSignedIn(auth.currentUser);
+  }
   else $('verify-note').textContent = 'Your email isn’t verified yet. Open the link we sent you, then press Continue again.';
 });
 $('verify-resend').addEventListener('click', async () => {

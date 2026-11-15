@@ -682,7 +682,9 @@ function buildScheduler(conn, other, returnFocus, startMs) {
       toast(`Invite sent for ${dayWord(t)}, ${hm(t)}. ${first} can accept it in your chat.`, 'success');
     } catch (e2) {
       console.error(e2);
-      q('#sched-err').textContent = 'Couldn’t send the invite. Check your internet connection, or this chat may have ended.';
+      q('#sched-err').textContent = e2.code === 'permission-denied'
+        ? 'Calls (and scheduled calls) are only between students at the same school, or this chat ended. You can still chat.'
+        : 'Couldn’t send the invite. Check your internet connection, or this chat may have ended.';
       btn.disabled = false;
       btn.textContent = 'Send invite';
     }

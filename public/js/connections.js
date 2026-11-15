@@ -36,6 +36,9 @@ const store = {   // small per-device conveniences (list hidden, unsent drafts);
   set(k, v) { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
 };
 const phone = window.matchMedia('(max-width: 767px)');
+// Declined requests can only be removed by the person who declined (the rules stop the asker from
+// asking again and again). "Cancel request" on one just hides it here, so you still aren't told.
+const hiddenSent = () => (store.get('studyswap-hidden-sent') || '').split(',').filter(Boolean);
 
 let me = null, mine = null, conns = [], hidden = new Set(), classmates = new Map(), recs = [];
 let view = ['connected', 'requests', 'sent', 'recommended'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'connected';
@@ -70,7 +73,7 @@ async function lookUpSchools() {
     } catch (err) { schools.set(uid, ''); }
   }));
   render();
-  if (chatId) paintSafety();
+  if (chatId) { paintSafety(); paintCallBtn(); }
 }
 // " · From Plano West High School" for someone at another school
 const schoolNote = (c) => (fromOtherSchool(c) === true ? ` · <span class="pcard-school">From ${esc(schoolOf(c))}</span>` : '');
@@ -95,7 +98,8 @@ function lists() {
   return {
     connected: visible.filter((c) => c.status === 'accepted').sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt)),
     incoming: visible.filter((c) => c.status === 'pending' && c.addressee === me.uid),
-    sent: visible.filter((c) => c.status !== 'accepted' && c.requester === me.uid)   // declined still looks "sent" (they aren't told)
+    // declined still looks "sent" (they aren't told), until you cancel it (then it's hidden on this device)
+    sent: visible.filter((c) => c.status !== 'accepted' && c.requester === me.uid && !hiddenSent().includes(c.id))
   };
 }
 
@@ -286,11 +290,11 @@ function openChat(id, focus) {
   $('message-label').textContent = 'Message ' + name(p);
   $('thread-call').setAttribute('aria-label', 'Audio call with ' + name(p));
   $('thread-call').title = 'Audio call with ' + name(p);
-  paintCallBtn();
   $('thread-sched').setAttribute('aria-label', 'Schedule a call with ' + name(p));
   $('thread-sched').title = 'Schedule a call with ' + name(p);
   paintPlans();
   paintSafety();
+  paintCallBtn();
   showSendError('');
   input.value = store.get('studyswap-draft:' + id) || '';
   growInput();
@@ -386,10 +390,15 @@ $('thread-block').addEventListener('click', async () => {
 });
 
 // Audio call (js/call-ui.js). The button is off while you're already on a call.
+// Calls (and scheduled calls) are only between students at the same school: a call connects the
+// two browsers directly, which shares each person's internet address. Chat still works.
 function paintCallBtn() {
   const btn = $('thread-call');
-  btn.hidden = !canCall();
+  const c = chatConn();
+  const sameSchool = !!c && fromOtherSchool(c) === false;
+  btn.hidden = !canCall() || !sameSchool;
   btn.disabled = !!currentCall();
+  $('thread-sched').hidden = !sameSchool;
 }
 $('thread-call').addEventListener('click', () => {
   const x = current();
@@ -523,7 +532,8 @@ document.addEventListener('click', async (e) => {
       } else toast('Request declined. They aren’t told.', 'success');
     } else if (btn.dataset.do === 'cancel') {
       btn.disabled = true;
-      await removeConnection(c.id);
+      if (c.status === 'declined') { store.set('studyswap-hidden-sent', [...hiddenSent(), c.id].join(',')); render(); }
+      else await removeConnection(c.id);
       toast('Request canceled.', 'success');
     } else if (btn.dataset.do === 'remove') {
       if (!(await confirmAction({ title: `Remove ${who}?`, body: `Your chat with ${who} ends, and any calls you scheduled are cancelled. They aren’t told, and you can connect again later.`, yes: 'Remove', danger: true }, menuBtn))) return;

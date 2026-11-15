@@ -91,7 +91,8 @@ export async function placeCall(connId, other) {
   try {
     await startCall(connId, other);
   } catch (err) {
-    if (err.code === 'mic') toast('StudySwap needs your microphone for calls. Allow it in your browser’s address bar, then try again.', 'error');
+    if (err.code === 'permission-denied') toast('Calls are only between students at the same school. You can still chat.', 'error');
+    else if (err.code === 'mic') toast('StudySwap needs your microphone for calls. Allow it in your browser’s address bar, then try again.', 'error');
     else if (err.code !== 'busy') toast('Couldn’t start the call. Check your internet connection and try again.', 'error');
   }
 }

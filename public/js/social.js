@@ -4,20 +4,24 @@
 //   blocks/{blocker_blocked}     a block (hides both people from each other)
 //   reports/{id}                 a report; only admins can read these (admin.html)
 import {
-  collection, query, where, orderBy, limit, getDocs, getDoc, setDoc, addDoc, doc, updateDoc, deleteDoc,
+  collection, query, where, orderBy, limit, startAfter, getDocs, getDoc, setDoc, addDoc, doc, updateDoc, deleteDoc,
   onSnapshot, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 import { db } from './firebase.js';
 
 export const pairId = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
 export const otherOf = (c, uid) => c.members.find((m) => m !== uid);
-const card = (p) => ({ firstName: p.firstName, lastInitial: (p.lastInitial || '').slice(0, 1), avatarColor: p.avatarColor || 'blue' });
+// The rules check that names match the real ones (last initial = the one on the profile card, in capitals).
+const card = (p) => ({ firstName: p.firstName, lastInitial: (p.lastInitial || '').slice(0, 1).toUpperCase(), avatarColor: p.avatarColor || 'blue' });
 
 // me = auth-guard info, myCard = { firstName, lastInitial, avatarColor }, them = a profile ({ uid, firstName, lastInitial, avatarColor })
 export async function requestConnection(me, myCard, them, topic) {
   const id = pairId(me.uid, them.uid);
   const existing = await getDoc(doc(db, 'connections', id)).catch(() => null);
   if (existing && existing.exists()) return { already: existing.data().status, id };
+  // My own last initial only counts if my profile card has it (the rules compare the two)
+  const mineCard = await getDoc(doc(db, 'profiles', me.uid)).catch(() => null);
+  myCard = { ...myCard, lastInitial: mineCard && mineCard.exists() ? (mineCard.data().lastInitial || '') : '' };
   await setDoc(doc(db, 'connections', id), {
     members: [me.uid, them.uid].sort(),
     requester: me.uid,
@@ -52,6 +56,20 @@ export async function answerConnection(id, accept) {
   await updateDoc(doc(db, 'connections', id), { status: accept ? 'accepted' : 'declined', updatedAt: serverTimestamp() });
 }
 export async function removeConnection(id) { await deleteDoc(doc(db, 'connections', id)); }
+
+// Every message I sent in one chat (read in pages of 300; the rules only show messages since the
+// connection started, which is also the only chat I can still see).
+async function deleteMyMessages(c, uid) {
+  const col = collection(db, 'connections', c.id, 'messages');
+  let last = null;
+  for (;;) {
+    const parts = [where('sentAt', '>=', c.createdAt), orderBy('sentAt', 'asc'), ...(last ? [startAfter(last)] : []), limit(300)];
+    const snap = await getDocs(query(col, ...parts));
+    for (const d of snap.docs) if (d.data().from === uid) await deleteDoc(d.ref);
+    if (snap.size < 300) return;
+    last = snap.docs[snap.size - 1];
+  }
+}
 
 // Chat
 // `since` = the connection's createdAt (the rules only allow reading messages from then on)
@@ -112,7 +130,12 @@ export async function fileReport(me, target) {
 
 export async function deleteMySocial(uid) {
   const conns = await loadConnections(uid).catch(() => []);
-  for (const c of conns) await deleteDoc(doc(db, 'connections', c.id)).catch(() => {});
+  for (const c of conns) {
+    // Delete the messages I sent first, so they don't stay behind after my account is gone.
+    // (Messages from the other person are theirs, so they stay with them until the chat is removed.)
+    if (c.status === 'accepted') await deleteMyMessages(c, uid).catch((err) => console.warn('Couldn’t delete some messages', err));
+    await deleteDoc(doc(db, 'connections', c.id)).catch(() => {});
+  }
   const { iBlocked } = await loadBlocks(uid).catch(() => ({ iBlocked: [] }));
   for (const b of iBlocked) await deleteDoc(doc(db, 'blocks', b.id)).catch(() => {});
 }

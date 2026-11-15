@@ -72,8 +72,9 @@ function showMe(profile, user) {
     uid: user.uid, name: short, first, last, short, initials, level, levelKey: profile.level,
     grade: profile.grade || '',   // '6'..'12', 'fr', 'so', 'jr', 'sr', 'grad' (see js/grades.js)
     school: profile.school || '',
-    // Where to find swaps (Settings > Privacy): 'anywhere' (default) or 'school'
-    reach: profile.reach === 'school' ? 'school' : 'anywhere',
+    // Where to find swaps (Settings > Privacy): 'school' (default) or 'all-schools' ("Anywhere",
+    // only if the student turned it on; the old value 'anywhere' counts as 'school')
+    reach: profile.reach === 'all-schools' ? 'all-schools' : 'school',
     country: profile.country || '',   // 2-letter code; Anywhere only matches inside your country
     levelSchool: [level, profile.school].filter(Boolean).join(', '),
     email: user.email || '',
@@ -241,6 +242,12 @@ onAuthStateChanged(auth, async (user) => {
     location.replace('welcome.html');
     return;
   }
+  // The Security Rules only let verified emails post, connect and chat. A login made before the
+  // email was verified still carries the old "not verified" pass, so get a fresh one once.
+  try {
+    const t = await user.getIdTokenResult();
+    if (!t.claims.email_verified) await user.getIdToken(true);
+  } catch (e) { /* offline: the rules will say no, and the page shows its usual error */ }
   let snap;
   try {
     snap = await getDoc(doc(db, 'users', user.uid));
