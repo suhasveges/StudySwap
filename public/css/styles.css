@@ -2453,3 +2453,6 @@ label.cx-half { color: var(--ink); font-weight: 600; cursor: pointer; }
 .impact-tile { display: grid; gap: 2px; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--blue-50); }
 .impact-num { font-size: 1.6rem; font-weight: 800; color: var(--blue-ink); line-height: 1.1; }
 .impact-label { font-size: var(--text-xs); color: var(--ink-2); font-weight: 600; }
+
+/* Help: swap guide + safety list */
+.guide-list { margin: var(--s-2) 0 0; padding-left: 1.3em; display: grid; gap: var(--s-2); font-size: var(--text-sm); line-height: 1.5; max-width: 70ch; }
