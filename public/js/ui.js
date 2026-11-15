@@ -515,3 +515,10 @@
     segHandlers.hours = function (key) { studyKey = key; if (studyData) { hideTip(); renderChart(); renderDonut(); } };
   }
 })();
+
+// Offline / back online: say so, so nobody thinks their message or post was lost.
+(function () {
+  var say = function (m, k) { if (window.StudySwapToast) window.StudySwapToast(m, k); };
+  window.addEventListener('offline', function () { say('You’re offline. Things you save will finish when you’re back online.', 'info'); });
+  window.addEventListener('online', function () { say('You’re back online.', 'success'); });
+})();
