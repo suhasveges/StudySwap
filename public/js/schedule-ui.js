@@ -14,7 +14,8 @@ import {
   DAYS, SLOTS, FIRST_HOUR, LENGTHS, MAX_OPEN, DAYS_AHEAD, SOONEST_MS, myZone, emptyDays, bookable,
   loadAvailability, saveAvailability, watchInvites, sendInvite, answerInvite, cancelInvite, dismissInvite, tidyOld
 } from './schedule.js';
-import { watchConnections, loadBlocks } from './social.js';
+import { loadBlocks } from './social.js';
+import { onConnections } from './unread.js';   // the one shared live list of connections (fewer reads)
 import { placeCall } from './call-ui.js';
 import { canCall, current as currentCall } from './calls.js';
 
@@ -350,7 +351,7 @@ export async function initScheduleUI(who) {
     firstInv = false;
     changed();
   }, (err) => console.error('Could not load call invites', err));
-  watchConnections(me.uid, (list) => {
+  onConnections((list) => {
     conns = new Map(list.map((c) => [c.id, c]));
     if (!gotConns) {
       gotConns = true;
@@ -359,7 +360,7 @@ export async function initScheduleUI(who) {
       if (queued.length) noteChanges(queued.map(({ type, invite, first }) => ({ type, invite, first })), false);
     }
     changed();
-  }, (err) => console.error('Could not load connections for invites', err));
+  });
 }
 
 // ---------- The "Schedule a call" window ----------
