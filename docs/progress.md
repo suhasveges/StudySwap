@@ -430,3 +430,5 @@ Update this at the end of every work session, then commit it.
   - Names must be unique in the whole US (same name = same school for matching): repeated names get "(City, ST)"; typed schools get "(ST)"
   - "Memorial HS Frisco" matches "Memorial High School (Frisco, TX)"
 
+- Docs: nationwide matching (2026-12-01, branch docs/nationwide-matching)
+  - CLAUDE.md and docs/spec.md now say students match at the same level anywhere in the US by default ("Only my school" is optional), matching what the app already does since feat/swap-anywhere
