@@ -37,7 +37,6 @@ Students leave class with gaps in specific topics. The classmate who could expla
 - **Same school, same name:** "plano west hs", "PLANO WEST H.S." and "Plano West High" all match the same school. Typos get a "Did you mean…?" School lists cover public middle and high schools in every state (free government data).
 - **Topic autocorrect:** "bio" becomes Biology and "fwench" asks "Did you mean French?". Each topic has a level (middle school, high school, AP, college).
 - **Grade levels:** every student picks their grade (6th to 12th, Freshman to Graduate), so matches are never vague.
-- **No AI needed:** everything runs on clear rules you can check.
 
 ## Tech
 
