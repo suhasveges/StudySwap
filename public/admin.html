@@ -6,6 +6,8 @@
   <title>Admin | StudySwap</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="description" content="StudySwap helps classmates swap help. Say what you can help with and what you need, and find a classmate who fits both ways.">
   <meta name="theme-color" content="#EDF2FA">
   <meta name="color-scheme" content="light dark">
@@ -83,6 +85,14 @@
         <p class="empty-note" id="adm-status" role="status">Checking your access…</p>
 
         <div class="stack" id="adm-body" hidden>
+          <!-- Impact: totals only, no names (js/admin-impact.js). Good evidence for a competition or a school. -->
+          <section class="card reveal" style="--i:0" aria-labelledby="impact-head">
+            <div class="card-head">
+              <h2 class="card-title" id="impact-head">Impact so far</h2>
+              <p class="card-note">Totals only, no names.</p>
+            </div>
+            <div class="impact-grid" id="adm-impact"><p class="empty-note">Counting…</p></div>
+          </section>
           <section class="card reveal" style="--i:1" aria-labelledby="rep-head">
             <div class="card-head">
               <h2 class="card-title" id="rep-head">Reports</h2>
@@ -124,5 +134,6 @@
 
   <script src="js/ui.js"></script>
   <script type="module" src="js/admin.js"></script>
+  <script type="module" src="js/admin-impact.js"></script>
 </body>
 </html>

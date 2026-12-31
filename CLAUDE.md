@@ -5,7 +5,7 @@ Peer-to-peer study app built on mutual swaps. Students post a swap ("I need help
 ## Product rules (from Spec v0.1, do not break these)
 - Lead with mutual swap posts, not profile browsing. Every post lists what you need help with AND what you can help with in return.
 - Only suggest mutual swaps (both people can help each other), from swap posts or profile topics. No one-way "ask for help" / "offer to help".
-- Open sign-up (no invite code) for middle school, high school, and college students. Students are matched with others at the same level (middle school, high school, or college) anywhere in their country (US for now), by default. A student can switch to "Only my school" in Settings.
+- Open sign-up (no invite code) for middle school, high school, and college students. Students are matched within their own school by default ("Only my school"). A student can turn on "Anywhere" in Settings > Privacy; students at different schools only see each other when BOTH turned it on, are at the same level (middle school, high school or college) and live in the same country (US for now). Calls stay between students at the same school.
 - 13+ only.
 - Chat is restricted: text and links only, no file uploads in the MVP. Exception: audio calls with screen sharing between accepted connections (no camera video, never recorded, Report on the call, 1-5 star rating after). Calls ring only when the other person has StudySwap open. Calls can be scheduled: weekly free times (connections only) + invites the other person accepts; reminders only while the app is open.
 - Matching is transparent and rule-based. No fake match percentages. Explain why someone matched.

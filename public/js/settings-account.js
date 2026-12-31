@@ -1,5 +1,6 @@
 // Settings <-> your account (Firebase). The page itself (forms, save bar, dialogs)
 // is js/settings.js; this file loads your saved choices into it and saves them back.
+import { textProblem, nameProblem } from './text-safety.js';
 import {
   EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup,
   updatePassword, sendPasswordResetEmail, deleteUser
@@ -47,16 +48,24 @@ async function confirmItsYou(password) {
 // so reading them from the page gives their saved values.
 function profileValues() { return { ...S.values('profile'), ...S.values('privacy') }; }
 
-S.savers.profile = async () => { await saveProfile(me, profileValues()); profileExists = true; };
+// Your bio can be read by other students, so contact info and rude words stay out (js/text-safety.js)
+function checkBio() {
+  const problem = textProblem(S.values('profile').bio || '');
+  if (problem) throw friendly('Your bio wasn’t saved. ' + problem);
+}
+S.savers.profile = async () => { checkBio(); await saveProfile(me, profileValues()); profileExists = true; };
 S.savers.privacy = async () => {
+  checkBio();
   // "Where to find swaps" first: it updates your private record, then saveProfile copies it
-  const reach = S.values('privacy').reach === 'school' ? 'school' : 'anywhere';
+  const reach = S.values('privacy').reach === 'anywhere' ? 'all-schools' : 'school';   // the form says 'anywhere'; the saved value is 'all-schools'
   if (reach !== me.reach) await saveReach(me, reach);
   await saveProfile(me, profileValues());
   profileExists = true;
   await savePhotoVis(me, S.values('privacy').photoVis);
 };
 S.savers.account = async (v) => {
+  const bad = nameProblem(v.firstName) || nameProblem(v.lastName);
+  if (bad) throw friendly(bad);
   try {
     await saveName(me.uid, v.firstName, v.lastName, profileExists);
   } catch (err) {
@@ -157,7 +166,7 @@ S.hooks.deleteAccount = async (password) => {
 // "Reset section" puts these back (and saves)
 // (Topics aren't reset here: they're edited on Home now.)
 S.defaults.profile = { avatarColor: DEFAULTS.avatarColor, cover: DEFAULTS.cover, bio: '' };
-S.defaults.privacy = { reach: 'anywhere', profileVis: 'class', wantsVis: 'class', photoVis: DEFAULTS.photoVis, suggest: true };
+S.defaults.privacy = { reach: 'school', profileVis: 'class', wantsVis: 'class', photoVis: DEFAULTS.photoVis, suggest: true };
 
 async function start(detail) {
   if (me) return;
@@ -175,7 +184,7 @@ async function start(detail) {
   }
   profileExists = data.exists;
   setUpGrade();
-  data.reach = me.reach === 'school' ? 'school' : 'anywhere';   // saved in your private record (users/{uid})
+  data.reach = me.reach === 'all-schools' ? 'anywhere' : 'school';   // saved in your private record (users/{uid})
   for (const k of ['profile', 'privacy']) {
     if (S.isDirty(k)) continue; // don't overwrite something the person already started editing
     S.fill(k, data);

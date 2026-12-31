@@ -385,6 +385,19 @@ Update this at the end of every work session, then commit it.
   - Now every change (add, remove, level) saves right away, one save at a time, and Home (roadmap, mutual swaps, topic count) redraws behind the pop-up. Cancel + "Save topics" replaced by one "Done" button (it retries a failed save). If a save fails after the pop-up is closed, an error toast shows
   - Note: a topic you still have an open swap post for stays on the roadmap ("Posted, waiting") until you close that post. That's on purpose
 
+- Safety + experience update (2026-11-15, branch feat/safety-and-experience, one big branch by owner's choice)
+  - Expert review (child-safety security engineer + ed-tech designer) found 28 security items and 58 improvements; this branch builds the ones that fit the spec and $0
+  - Rules: verified email needed to post/connect/chat/call; real names on connection requests; suspended can't reopen posts; declined requests can't be re-sent; delete your own messages (account deletion removes them); reporters see report status; calls + scheduled calls same school only; one session per timer; school/level change (up only, age fits, every 90 days); 👍, pin, "they helped me", lastMsgAt, paused posts, explain-back/no-show feedback
+  - Owner decisions: "Anywhere" OFF by default (new value 'all-schools'; old 'anywhere' = Only my school, so old accounts are hidden from other schools right away); calls same-school only; helping-hours log + Spanish approved
+  - Contact info + rude words blocked in bios, posts, topics, names (js/text-safety.js, tested on real topics like "Emily Dickinson")
+  - Security headers (firebase.json); installable app (manifest + icons); 2-minute list cache (fewer reads)
+  - Chat: starter message, rules card, quick replies, 👍, pin, swap halves, unread badge + tab count (js/unread.js, one shared connections listener), pop-ups, "Leaving StudySwap" for other-school links
+  - Home: since-last-visit, setup checklist, invite card, pause/resume, renew + 1-week review nudges, Hide suggestions, share posts, helping-hours CSV
+  - Settings: Download my data, Your reports, Change school or level, swap guide, Staying safe, Share an idea
+  - Scheduler: Reschedule, agenda tip, partner's time zone. Admin: Impact so far tiles. parents-es.html (Spanish)
+  - Checked: rules compile (dry run), all JS passes a syntax check, text filter tested in the terminal. NOT tested in a browser yet: run the new section in docs/testing-checklist.md
+  - Not done: Spanish for the whole app (only the parents page), rate limits, TURN relay, App Check, Lighthouse, console settings (API key restriction, Auth settings, admin 2-step)
+
 ## Known draft limits
 - Browsers now re-check files on every visit (firebase.json Cache-Control: no-cache), so updates show without a hard refresh
 - The sidebar is copied into all 4 pages. Changing it means editing 4 files (fix later with a shared component)
@@ -430,5 +443,13 @@ Update this at the end of every work session, then commit it.
   - Names must be unique in the whole US (same name = same school for matching): repeated names get "(City, ST)"; typed schools get "(ST)"
   - "Memorial HS Frisco" matches "Memorial High School (Frisco, TX)"
 
-- Docs: nationwide matching (2026-12-01, branch docs/nationwide-matching)
-  - CLAUDE.md and docs/spec.md now say students match at the same level anywhere in the US by default ("Only my school" is optional), matching what the app already does since feat/swap-anywhere
+
+- Repo ready for judging (2026-12-30, branch repo-standard-files)
+  - GitHub repo made **public** (secret scan of all history first: no keys found; the only emails are the contact ones already on the live site). Homepage, description and topics set; private vulnerability reporting on
+  - Added LICENSE (MIT), SECURITY.md, CONTRIBUTING.md, PR template, bug and idea issue forms
+  - README: links row, "Where things are in the code" table, "How it's tested" section
+  - Root `npm run test:rules` runs the 52 rules tests (52 pass, fail 0). Mac needs Java on PATH, see tests/rules/README.md
+  - Still to do (owner): screenshots or demo GIF and the demo video link in the README; ConstructED's judging rules couldn't be read automatically (Devpost blocks bots)
+
+- Docs: how matching is scoped (2026-12-30, branch docs/nationwide-matching, PR #81)
+  - CLAUDE.md and docs/spec.md now say what the app and rules do: "Only my school" is the default; students at different schools only match when BOTH turn on "Anywhere", at the same level and in the same country. Calls stay same-school. (The PR first said nationwide was the default; firestore.rules, auth-guard.js and Settings show it isn't.)

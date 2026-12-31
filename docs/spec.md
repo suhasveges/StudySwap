@@ -25,14 +25,14 @@ The team decided to open sign-up instead of starting invite-only:
 - **Sign-up steps:** (1) first name, last name, email, password (country is always United States: StudySwap is US-only for now); (2) birthdate, which must make them 13+ today; (3) level of study (middle school, high school, college) and a required grade (6th-8th, 9th-12th, or Freshman/Sophomore/Junior/Senior/Graduate); (4) school. College students must pick their college from the US list (free public university list, stored in `public/data/universities.json`). Middle and high school students pick their state, then pick from our own list (`public/data/schools/XX.json`: about 43,600 open public middle/high schools in all 50 states + DC from the free NCES data, built by `scripts/build-schools.py`; a name used in more than one place gets "(City, ST)") or type their school's full name. Names written differently count as the same school ("plano west hs" = Plano West Senior High School); close spellings get a "Did you mean ...?" the student must answer; names not on the list are saved in one standard spelling plus the state, e.g. "St Marks School of Texas (TX)" (`public/js/school-match.js`). Then email verification.
 - **Every page needs an account.** Signed-out visitors are sent to the welcome page.
 - **Birthdate:** the full date is stored (not just the year), so we can check age reliably. It is private: only the account owner can read it.
-- **Matching is nationwide by default:** students are matched with people at the same level (middle school, high school, college) anywhere in their country (US for now). "Where to find swaps" in Settings > Privacy is "Anywhere" by default; students can choose "Only my school". Swaps from another school show the school name.
+- **Matching is scoped to your school by default:** "Where to find swaps" in Settings > Privacy is "Only my school" by default. A student can turn on "Anywhere": students at different schools only see each other when BOTH turned it on, are at the same level (middle school, high school, college) and live in the same country (US for now). Swaps from another school show the school name. Calls stay between students at the same school. Firestore Security Rules enforce this (`anywhereMatch` in `firestore.rules`, tested in `tests/rules/`).
 
 Sections below are updated to match. Where older text still says "invite-only", this section wins.
 
 ## Where this spec disagrees with the brief
 
 - **Lead with help requests, not profile browsing.** The origin story is "I have a test tomorrow and don't get this." That is an urgent, specific request, not a browsing session. The core loop: post "I need help with quadratics, test Friday" → StudySwap finds the 3 best helpers → one accepts → you study. Profiles, strengths, and swap matching feed that loop.
-- **Cold start is the biggest product risk.** Matching only works if several students share your course and are on the app. Launch with open sign-up and match students at the same level anywhere in the country, so even a student who is the only one at their school can find swaps.
+- **Cold start is the biggest product risk.** Matching only works if several students share your course and are on the app. Launch with open sign-up, match within each school by default, and focus early promotion on one or two schools so each has enough students. Students who both opt in to "Anywhere" can also swap with students at their level at other US schools, so a student who is the only one at their school can still find swaps.
 - **Direct messaging between students, many of them minors, is the biggest safety risk.** With a $0 budget there is no moderation team, so the MVP chat must be heavily restricted (see Moderation).
 - **File uploads should wait.** Uploads bring copyright problems, malware, inappropriate images, and storage limits. For the MVP, share text notes and links only.
   - Exception (decided 2026-11-07): an optional **profile photo**. It is cropped and shrunk in the browser to a 256 x 256 JPEG and saved in Firestore (no Firebase Storage, stays $0). The owner chooses who sees it (class, or only connections; default connections). Others see colored initials. It can be reported ("Inappropriate profile photo") and removed by the owner or an admin in the Firebase console. Chat stays text only.
@@ -51,7 +51,7 @@ Students often leave class with gaps in specific concepts. Peers could fill thos
 
 ## C. Target users
 
-- **First:** middle school, high school, and college students (13+), matched at the same level anywhere in their country (or only their own school, if they choose).
+- **First:** middle school, high school, and college students (13+), matched within their own school by default (or, if both students turn on "Anywhere", with students at the same level at other US schools).
 - **Two roles, same person:** seekers (stuck now) and helpers (strong on a topic).
 - **Not yet:** teachers, parents.
 

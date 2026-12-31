@@ -30,6 +30,12 @@ let swaps = [];   // my mutual swaps (from findSwaps), refreshed by renderAll
 let taken = new Set();   // people I already have a connection with (requested, accepted or declined): not suggested again
 const visible = (uid) => !hidden.has(uid) && !taken.has(uid);
 const cardOf = (p) => ({ uid: p.uid, firstName: p.firstName, lastInitial: p.lastInitial || '', avatarColor: p.avatarColor || 'blue' });
+// "Hide" on a suggested swap: not shown again on this device (Undo in the toast brings it back)
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+};
+const notInterested = () => (store.get('studyswap-hide-swaps') || '').split(',').filter(Boolean);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 const myOpenPosts = () => requests.filter((r) => r.uid === me.uid && r.status === 'open' && !isStale(r));
@@ -62,6 +68,7 @@ function swapCard(m) {
       ${r && r.deadline ? `<p class="req-text">Needs it before ${esc(r.deadline)}</p>` : ''}
       <div class="req-foot">
         <button class="btn btn--primary btn--swap" type="button" data-silent data-swap="${esc(m.uid)}">${r ? 'Accept swap' : 'Suggest swap'}</button>
+        <button class="report" type="button" data-silent data-hide-swap="${esc(m.uid)}" aria-label="Hide ${esc(shortName(m))} from your suggestions">Hide</button>
         <button class="report" type="button" data-silent data-report="${esc(m.uid)}">Report</button>
       </div>
     </article>`;
@@ -88,8 +95,10 @@ function renderSwaps() {
 const STATUS = {
   open: ['status--waiting', 'Looking for a swap'],
   solved: ['status--done', 'Done'],
-  closed: ['', 'Closed']
+  closed: ['', 'Closed'],
+  paused: ['status--stale', 'Paused: hidden until you resume']
 };
+const lastTouched = (r) => Math.max(r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : 0, r.updatedAt && r.updatedAt.toMillis ? r.updatedAt.toMillis() : 0);
 
 function matchesForPost(r) {
   const list = swapsFor(postSides(r)).slice(0, 3);
@@ -106,6 +115,11 @@ function matchesForPost(r) {
 }
 
 function renderMine() {
+  const openMine = requests.filter((r) => r.uid === me.uid && r.status === 'open' && !isStale(r));
+  const pausedMine = requests.filter((r) => r.uid === me.uid && r.status === 'paused');
+  $('pause-all').hidden = !openMine.length && !pausedMine.length;
+  $('pause-all').textContent = openMine.length ? 'Pause all' : 'Resume all';
+  $('pause-all').title = openMine.length ? 'Busy with exams or away? Hide all your open posts until you come back.' : 'Show your paused posts again';
   const mine = requests.filter((r) => r.uid === me.uid)
     .sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open'));
   $('mine-list').innerHTML = mine.length ? mine.slice(0, 5).map((r) => {
@@ -115,14 +129,26 @@ function renderMine() {
     const actions = stale
       ? `<button class="btn btn--primary btn--sm" type="button" data-silent data-status="open" data-renew data-id="${esc(r.id)}">Renew</button><button class="btn btn--ghost" type="button" data-silent data-status="closed" data-id="${esc(r.id)}">Close</button>`
       : open
-      ? `<button class="btn btn--ghost" type="button" data-silent data-status="solved" data-id="${esc(r.id)}">Done</button><button class="btn btn--ghost" type="button" data-silent data-status="closed" data-id="${esc(r.id)}">Close</button>`
+      ? `<button class="btn btn--ghost" type="button" data-silent data-status="solved" data-id="${esc(r.id)}">Done</button><button class="btn btn--ghost" type="button" data-silent data-share-post="${esc(r.id)}">Share</button><button class="btn btn--ghost" type="button" data-silent data-status="closed" data-id="${esc(r.id)}">Close</button>`
+      : r.status === 'paused'
+      ? `<button class="btn btn--primary btn--sm" type="button" data-silent data-status="open" data-renew data-id="${esc(r.id)}">Resume</button><button class="btn btn--ghost" type="button" data-silent data-status="closed" data-id="${esc(r.id)}">Close</button>`
       : `<button class="btn btn--ghost" type="button" data-silent data-status="open" data-id="${esc(r.id)}">Post again</button>`;
+    // Reminders: a post about to hide, and a review a week after a swap was done (spacing out
+    // reviews helps you remember)
+    const age = Date.now() - lastTouched(r);
+    const daysLeft = Math.ceil(POST_DAYS - age / DAY);
+    const nudge = open && daysLeft <= 5
+      ? `<p class="mine-help mine-help--soon">Hides from classmates in ${plural(Math.max(daysLeft, 1), 'day', 'days')}. Still need help? <button class="text-link-btn" type="button" data-silent data-status="open" data-renew data-id="${esc(r.id)}">Renew</button></p>`
+      : r.status === 'solved' && age > 7 * DAY && age < 21 * DAY
+      ? `<p class="mine-help">It’s been about a week since this swap. A quick review helps it stick: message your study partner in <a class="text-link" href="connections.html">Connections</a>.</p>`
+      : '';
     return `<li class="mine-row">
       <div class="mine-main">
         <p class="mine-topic">Need: ${esc(r.topic)}${levelTag(r.topicLevel, esc)}</p>
         <p class="req-why">Can help with: ${paired(r.offers, r.offerLevels).map((o) => esc(withLevel(o.t, o.lv))).join(', ')}</p>
         <span class="status ${cls}"><span class="status-dot" aria-hidden="true"></span>${label}</span>
         ${stale ? `<p class="mine-help">Classmates can’t see this post right now. Still need help? Renew it for ${POST_DAYS} more days.</p>` : ''}
+        ${nudge}
       </div>
       <div class="req-actions">${actions}</div>
       ${open ? `<div class="mine-helpers">${matchesForPost(r)}</div>` : ''}
@@ -203,8 +229,10 @@ function renderTopicsLink() {
 }
 
 function renderAll() {
-  swaps = swapsFor(mySides());
+  swaps = swapsFor(mySides()).filter((m) => !notInterested().includes(m.uid));
   renderTopicsLink(); renderSwaps(); renderMine(); renderRoadmap();
+  // The small notes at the top (js/home-extras.js) use the same data
+  document.dispatchEvent(new CustomEvent('studyswap:home-data', { detail: { me, profile, requests, classmates, swaps } }));
 }
 
 // "Adjust your topics": the button, any link to #topics, and arriving at index.html#topics
@@ -387,8 +415,9 @@ function askSwapRating(id) {
     body: 'Your rating is private. Nobody else sees it. It helps us make StudySwap better.',
     legend: 'Rate the swap from 1 to 5 stars',
     hint: 'Did someone make you uncomfortable? Use Report on their profile or in the chat, so a StudySwap admin sees it.',
-    send: (stars, note) => sendSwapFeedback(me, id, stars, note),
-    thanks: 'Thanks for the feedback.'
+    extras: true,   // "Could you explain it now?" + "My partner didn't show up"
+    send: (stars, note, extra) => sendSwapFeedback(me, id, stars, note, extra),
+    thanks: 'Thanks! Did you help them back yet? A swap goes both ways: tick it in your chat.'
   });
 }
 
@@ -408,6 +437,53 @@ $('mine-list').addEventListener('click', async (e) => {
     btn.disabled = false;
     toast('Couldn’t update that. Check your internet connection and try again.', 'error');
   }
+});
+
+// Pause all / Resume all (exams, vacation): open posts become 'paused' (hidden), and back
+$('pause-all').addEventListener('click', async () => {
+  const btn = $('pause-all');
+  const openMine = requests.filter((r) => r.uid === me.uid && r.status === 'open' && !isStale(r));
+  const target = openMine.length ? openMine : requests.filter((r) => r.uid === me.uid && r.status === 'paused');
+  const next = openMine.length ? 'paused' : 'open';
+  btn.disabled = true;
+  try {
+    for (const r of target) await setRequestStatus(r.id, next);
+    await refreshRequests();
+    toast(next === 'paused' ? 'Your posts are paused. Nobody sees them until you press Resume all.' : 'Your posts are back.', 'success');
+  } catch (err) {
+    console.error(err);
+    toast('Couldn’t update your posts. Check your internet connection and try again.', 'error');
+  } finally { btn.disabled = false; }
+});
+
+// Share a swap post: a short message + the StudySwap link (the phone's share menu, or copy)
+async function shareText(text) {
+  const url = location.origin + '/welcome.html';
+  try {
+    if (navigator.share) { await navigator.share({ title: 'StudySwap', text, url }); return; }
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    toast('Copied. Paste it in your class group chat or send it to a friend.', 'success');
+  } catch (err) { if (err && err.name !== 'AbortError') toast('Couldn’t share. Copy the link from your address bar instead.', 'error'); }
+}
+export { shareText };
+
+// Helping hours log (for service hours like National Honor Society): your "Helping someone"
+// study timer sessions as a CSV file. Self-reported: it's what you timed, not checked by anyone.
+$('hours-export').addEventListener('click', () => {
+  const helping = (sessions || []).filter((x) => x.kind === 'helping').sort((a, b) => a.startMs - b.startMs);
+  if (!helping.length) { toast('No helping time yet. Start the study timer and pick “Helping someone” when you help a classmate.', 'info'); return; }
+  const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const total = helping.reduce((n, x) => n + (x.minutes || 0), 0);
+  const rows = [['Date', 'Topic', 'Minutes'], ...helping.map((x) => [new Date(x.startMs).toLocaleDateString('en-US'), x.topic, x.minutes]),
+    [], ['Total hours', '', (total / 60).toFixed(2)],
+    [`Self-reported with the StudySwap study timer by ${me.first} ${me.last} (${me.school}). Not verified by StudySwap.`]];
+  const blob = new Blob([rows.map((r) => r.map(q).join(',')).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'studyswap-helping-hours.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(`Downloaded: ${(total / 60).toFixed(1)} hours of helping. Ask your adviser if they accept it.`, 'success');
 });
 
 // Accept swap / Suggest swap / Swap / Report
@@ -434,7 +510,21 @@ async function connect(btn, them, topic) {
 document.addEventListener('click', (e) => {
   const swap = e.target.closest('[data-swap]');
   const report = e.target.closest('[data-report]');
+  const hide = e.target.closest('[data-hide-swap]');
+  const share = e.target.closest('[data-share-post]');
   if (!me || !profile) return;
+  if (hide) {
+    const uid = hide.dataset.hideSwap;
+    store.set('studyswap-hide-swaps', [...notInterested(), uid].join(','));
+    renderAll();
+    toast('Hidden from your suggestions.', 'info', { action: 'Undo', onAction: () => { store.set('studyswap-hide-swaps', notInterested().filter((x) => x !== uid).join(',')); renderAll(); } });
+    return;
+  }
+  if (share) {
+    const r = requests.find((x) => x.id === share.dataset.sharePost);
+    if (r) shareText(`I need help with ${r.topic} and can help with ${(r.offers || []).join(', ')}. Swap with me on StudySwap!`);
+    return;
+  }
   if (swap) {
     const post = requests.find((r) => r.id === swap.dataset.post);
     const list = post ? swapsFor(postSides(post)) : swaps;

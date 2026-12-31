@@ -35,7 +35,9 @@ export async function startTimer(uid, topic, kind) {
 export async function stopTimer(uid, timer) {
   const minutes = Math.min(MAX_MINUTES, Math.floor((Date.now() - timer.startMs) / 60000));
   if (minutes < 1) { await deleteDoc(doc(db, 'timers', uid)); return null; }
-  const ref = doc(collection(db, 'sessions'));
+  // One session per timer: its id is your user id + the timer's start time (the rules check this,
+  // so the same timer can't be saved twice to inflate your hours).
+  const ref = doc(db, 'sessions', uid + '_' + timer.startedAt.toMillis());
   const session = { uid, topic: timer.topic, kind: timer.kind, startedAt: timer.startedAt, endedAt: serverTimestamp(), minutes };
   const batch = writeBatch(db);
   batch.set(ref, session);

@@ -28,7 +28,7 @@ service cloud.firestore {
     function validProfile(data) {
       return data.keys().hasOnly(['firstName', 'lastName', 'country', 'birthdate',
                                   'level', 'school', 'schoolFromList', 'createdAt',
-                                  'termsVersion', 'termsAcceptedAt', 'reach', 'grade'])
+                                  'termsVersion', 'termsAcceptedAt', 'reach', 'grade', 'schoolChangedAt'])
         && data.keys().hasAll(['firstName', 'lastName', 'country', 'birthdate',
                                'level', 'school', 'schoolFromList', 'createdAt'])
         && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 50
@@ -41,9 +41,11 @@ service cloud.firestore {
         && data.schoolFromList is bool
         // Grade within the level (js/grades.js). Optional so older accounts keep working.
         && (!('grade' in data) || gradeFitsLevel(data))
-        // Where to find swaps (Settings > Privacy). Left out = 'anywhere' (the default).
-        && (!('reach' in data) || data.reach in ['anywhere', 'school'])
+        // Where to find swaps (Settings > Privacy). 'all-schools' = Anywhere (the student turned it on).
+        // Left out, 'school', or the old 'anywhere' = only my school (the default since Nov 2026).
+        && (!('reach' in data) || data.reach in ['anywhere', 'school', 'all-schools'])
         && data.createdAt is timestamp
+        && (!('schoolChangedAt' in data) || data.schoolChangedAt is timestamp)
         && validTerms(data);
     }
 
@@ -79,6 +81,27 @@ service cloud.firestore {
         || (d.level == 'college' && d.grade in ['fr', 'so', 'jr', 'sr', 'grad']);
     }
 
+    // School + level unchanged (the normal case: name, grade, Anywhere, terms...)
+    function sameSchoolAndLevel() {
+      let a = request.resource.data;
+      let b = resource.data;
+      return a.level == b.level && a.school == b.school && a.schoolFromList == b.schoolFromList
+        && a.get('schoolChangedAt', null) == b.get('schoolChangedAt', null);
+    }
+    // Moving to a new school or up a level (8th grade -> high school, senior -> college, transfers).
+    // Only UP one level or the same level (never college -> middle school), your age must fit the new
+    // level, a grade is required, and only once every 90 days (schoolChangedAt = now).
+    function schoolChangeOk() {
+      let a = request.resource.data;
+      let b = resource.data;
+      return notSuspended()
+        && (a.level == b.level || (b.level == 'middle' && a.level == 'high') || (b.level == 'high' && a.level == 'college'))
+        && ageFitsLevel(a)
+        && 'grade' in a
+        && a.schoolChangedAt == request.time
+        && (!('schoolChangedAt' in b) || request.time > b.schoolChangedAt + duration.value(90, 'd'));
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
@@ -90,17 +113,15 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && 'termsVersion' in request.resource.data
         && request.resource.data.termsAcceptedAt == request.time;
-      // Updates: same checks, and birthdate, createdAt, country, level and school can't be changed
-      // later (matching is by school, or by country + level, so nobody can switch groups).
+      // Updates: same checks. Birthdate, createdAt and country never change. School and level only
+      // change through "Change school or level" in Settings (see schoolChangeOk below).
       allow update: if request.auth != null && request.auth.uid == uid
         && validProfile(request.resource.data)
         && request.resource.data.birthdate == resource.data.birthdate
         && request.resource.data.country == resource.data.country
-        && request.resource.data.level == resource.data.level
-        && request.resource.data.school == resource.data.school
-        && request.resource.data.schoolFromList == resource.data.schoolFromList
         && request.resource.data.createdAt == resource.data.createdAt
-        && termsTimeOk();
+        && termsTimeOk()
+        && (sameSchoolAndLevel() || schoolChangeOk());
       // You can delete your own account (Settings > Account > Delete account).
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
@@ -135,20 +156,26 @@ service cloud.firestore {
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     // A suspended account (suspended/{uid}, set by an admin) counts as having no account:
     // it can't post, connect, message, call, rate or report until an admin lifts it.
-    function hasAccount() { return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && notSuspended(); }
+    // Also needs a VERIFIED email (Google accounts always are), so nobody can post, connect, chat or
+    // call with a made-up email address. The welcome page checks this too, but only the rules are a lock.
+    function hasAccount() { return request.auth != null && request.auth.token.email_verified == true
+      && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && notSuspended(); }
     function notSuspended() { return request.auth != null && !exists(/databases/$(database)/documents/suspended/$(request.auth.uid)); }
     // Admins = people with an admins/{uid} record. Only added by hand in the Firebase console.
     function isAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function sameSchool() { return hasAccount() && me().school == resource.data.school; }
     // ---------- Anywhere: swaps with other schools ----------
-    // Your choice lives in users/{uid}: 'anywhere' (default) or 'school'. Your profile parts and
-    // swap posts carry a copy (reach) and your level of study (middle/high/college).
-    // You can find a student at ANOTHER school only when you BOTH chose 'anywhere', you're at
+    // Your choice lives in users/{uid}: 'all-schools' (Anywhere, only if you turned it on) or
+    // 'school' (the default). Records saved before Nov 2026 may say 'anywhere': that was the old
+    // default, so it now counts as 'school'. Your profile parts and swap posts carry a copy
+    // (reach) and your level of study (middle/high/college).
+    // You can find a student at ANOTHER school only when you BOTH turned on Anywhere, you're at
     // the SAME level, and you live in the SAME country. So a middle schooler in Texas can swap
     // with one in Florida, but a 13-year-old is never matched with a stranger in college.
-    function myReach() { return me().get('reach', 'anywhere'); }
+    function reachOf(u) { return u.get('reach', 'school') == 'all-schools' ? 'all-schools' : 'school'; }
+    function myReach() { return reachOf(me()); }
     function anywhereMatch(d) {
-      return hasAccount() && d.reach == 'anywhere' && myReach() == 'anywhere'
+      return hasAccount() && d.reach == 'all-schools' && myReach() == 'all-schools'
         && d.level == me().level && d.country == me().country;
     }
     // sameSchool, or the "Anywhere" rule above
@@ -185,7 +212,7 @@ service cloud.firestore {
     }
     // Copies of reach, level and country must match your private record (as it will be after this write).
     function reachCopyOk(d) {
-      return (!('reach' in d) || d.reach == meAfter(request.auth.uid).get('reach', 'anywhere'))
+      return (!('reach' in d) || d.reach == reachOf(meAfter(request.auth.uid)))
         && (!('level' in d) || d.level == meAfter(request.auth.uid).level)
         && (!('country' in d) || d.country == meAfter(request.auth.uid).country);
     }
@@ -301,9 +328,11 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       // You change the status, or bring reach + country in step with your private record.
-      allow update: if request.auth != null && request.auth.uid == resource.data.uid
+      // (Not while suspended: the admin page closes a suspended person's posts, and they stay closed.)
+      allow update: if request.auth != null && request.auth.uid == resource.data.uid && notSuspended()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'reach', 'country'])
-        && request.resource.data.status in ['open', 'solved', 'closed']
+        // 'paused' = "Pause my swaps" on Home: hidden from everyone until you resume
+        && request.resource.data.status in ['open', 'solved', 'closed', 'paused']
         && (!('reach' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.reach == myReach())
         && (!('country' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.country == me().country)
         && request.resource.data.updatedAt == request.time;
@@ -332,6 +361,21 @@ service cloud.firestore {
         && c.avatarColor in ['blue', 'navy', 'sky', 'green', 'coral', 'ink'];
     }
 
+    // A name card matches the person: their first name, and their last initial from their profile
+    // card ('' is allowed when they haven't made a profile card yet).
+    function realCard(c, uid, firstName) {
+      let card = /databases/$(database)/documents/profiles/$(uid);
+      return c.firstName == firstName
+        && (c.lastInitial == '' || (exists(card) && c.lastInitial == get(card).data.lastInitial));
+    }
+
+    // A pinned message: a copy of its text, who pinned it, and when (server time).
+    function pinOk(p) {
+      return p is map && p.keys().hasOnly(['text', 'by', 'at']) && p.keys().hasAll(['text', 'by', 'at'])
+        && p.text is string && p.text.size() >= 1 && p.text.size() <= 1000
+        && p.by == request.auth.uid && p.at == request.time;
+    }
+
     match /connections/{id} {
       allow read: if request.auth != null && request.auth.uid in resource.data.members;
       allow create: if hasAccount()
@@ -352,6 +396,11 @@ service cloud.firestore {
         && request.resource.data.cards.keys().hasOnly([request.auth.uid, request.resource.data.addressee])
         && memberCard(request.resource.data.cards[request.auth.uid])
         && memberCard(request.resource.data.cards[request.resource.data.addressee])
+        // The names on the request must be the real ones, so nobody can send a request that
+        // shows up as a teacher or a classmate. (Yours from your record, theirs from their card.)
+        && realCard(request.resource.data.cards[request.auth.uid], request.auth.uid, me().firstName)
+        && realCard(request.resource.data.cards[request.resource.data.addressee], request.resource.data.addressee,
+             get(/databases/$(database)/documents/profiles/$(request.resource.data.addressee)).data.firstName)
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       // Only the person who was asked can accept or decline, and only while it's pending.
@@ -362,7 +411,26 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && notSuspended()
         && !blockedEitherWay(resource.data.requester, resource.data.addressee);
-      allow delete: if request.auth != null && request.auth.uid in resource.data.members;
+      // Either person, once connected, can: mark the newest message time (for unread dots, saved with
+      // every message), pin one message to the top of the chat, or tick "they helped me".
+      allow update: if request.auth != null && request.auth.uid in resource.data.members
+        && resource.data.status == 'accepted' && notSuspended()
+        && !blockedEitherWay(resource.data.members[0], resource.data.members[1])
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMsgAt', 'lastFrom'])
+            && request.resource.data.lastMsgAt == request.time && request.resource.data.lastFrom == request.auth.uid)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin'])
+            && (!('pin' in request.resource.data) || pinOk(request.resource.data.pin)))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gotHelp'])
+            && request.resource.data.gotHelp is map
+            && request.resource.data.gotHelp.keys().hasOnly(resource.data.members)
+            && request.resource.data.gotHelp.diff(resource.data.get('gotHelp', {})).affectedKeys().hasOnly([request.auth.uid])
+            && (!(request.auth.uid in request.resource.data.gotHelp) || request.resource.data.gotHelp[request.auth.uid] is bool))
+        );
+      // Either person can remove it, EXCEPT a declined request: only the person who declined can
+      // remove that. Otherwise the asker could delete it and ask again, over and over.
+      allow delete: if request.auth != null && request.auth.uid in resource.data.members
+        && (resource.data.status != 'declined' || request.auth.uid == resource.data.addressee);
 
       match /messages/{mid} {
         function conn() { return get(/databases/$(database)/documents/connections/$(id)).data; }
@@ -378,7 +446,15 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
           && request.resource.data.sentAt == request.time;
-        allow update, delete: if false;
+        // 👍 on a message: thumbs = { uid: true }. You can only add or take away your own.
+        allow update: if request.auth != null && request.auth.uid in conn().members && conn().status == 'accepted'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['thumbs'])
+          && request.resource.data.thumbs is map
+          && request.resource.data.thumbs.keys().hasOnly(conn().members)
+          && request.resource.data.thumbs.diff(resource.data.get('thumbs', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.thumbs) || request.resource.data.thumbs[request.auth.uid] == true);
+        // You can delete messages YOU sent (used when you delete your account, so they don't stay behind).
+        allow delete: if request.auth != null && resource.data.from == request.auth.uid;
       }
     }
 
@@ -416,7 +492,8 @@ service cloud.firestore {
         && msgCopyOk(d.messages, 9));
     }
     match /reports/{id} {
-      allow read: if isAdmin();
+      // Admins read every report. You can read the ones YOU filed, to see if they were reviewed.
+      allow read: if isAdmin() || (request.auth != null && resource.data.reporter == request.auth.uid);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt'])
         && request.resource.data.status in ['new', 'resolved', 'dismissed']
@@ -484,6 +561,10 @@ service cloud.firestore {
         && request.resource.data.callee is string && request.resource.data.callee != request.auth.uid
         && request.resource.data.connId == pairId(request.auth.uid, request.resource.data.callee)
         && stillConnected(request.resource.data)
+        // Calls connect the two browsers directly, so each can see the other's internet address
+        // (a rough location). That's why calls are only between students at the SAME school.
+        // Chat with other schools still works.
+        && get(/databases/$(database)/documents/users/$(request.resource.data.callee)).data.school == me().school
         && request.resource.data.status == 'ringing'
         && sdpOk(request.resource.data.offer)
         && request.resource.data.answer == '' && request.resource.data.sharer == ''
@@ -557,9 +638,12 @@ service cloud.firestore {
     match /swapFeedback/{id} {
       allow read: if isAdmin();
       allow create: if hasAccount()
-        && request.resource.data.keys().hasOnly(['uid', 'requestId', 'stars', 'note', 'school', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'requestId', 'stars', 'note', 'school', 'createdAt', 'canExplain', 'noShow'])
         && request.resource.data.keys().hasAll(['uid', 'requestId', 'stars', 'note', 'school', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
+        // Optional: "Could you explain it to someone else now?" and "My partner didn't show up"
+        && (!('canExplain' in request.resource.data) || request.resource.data.canExplain in ['yes', 'partly', 'no'])
+        && (!('noShow' in request.resource.data) || request.resource.data.noShow is bool)
         && request.resource.data.requestId is string && request.resource.data.requestId.size() <= 128
         && id == request.resource.data.requestId + '_' + request.auth.uid
         && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.uid == request.auth.uid
@@ -610,6 +694,8 @@ service cloud.firestore {
         && request.resource.data.members.hasAll([request.auth.uid, request.resource.data.to])
         && request.resource.data.connId == pairId(request.auth.uid, request.resource.data.to)
         && acceptedPair(request.auth.uid, request.resource.data.to)
+        // Same school only, like calls (see calls/{callId})
+        && get(/databases/$(database)/documents/users/$(request.resource.data.to)).data.school == me().school
         && request.resource.data.startAt is timestamp
         && request.resource.data.startAt > request.time
         && request.resource.data.startAt < request.time + duration.value(30, 'd')
@@ -668,7 +754,9 @@ service cloud.firestore {
         && request.resource.data.minutes is int
         && request.resource.data.minutes >= 1 && request.resource.data.minutes <= 180
         && exists(/databases/$(database)/documents/timers/$(request.auth.uid))
-        && sessionFromTimer(request.resource.data, timerOf(request.auth.uid));
+        && sessionFromTimer(request.resource.data, timerOf(request.auth.uid))
+        // One session per timer (id = your user id + the timer's start time), so a timer can't be saved twice
+        && id == request.auth.uid + '_' + string(timerOf(request.auth.uid).startedAt.toMillis());
       allow update: if false;
     }
 
