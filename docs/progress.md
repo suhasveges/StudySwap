@@ -450,3 +450,6 @@ Update this at the end of every work session, then commit it.
   - README: links row, "Where things are in the code" table, "How it's tested" section
   - Root `npm run test:rules` runs the 52 rules tests (52 pass, fail 0). Mac needs Java on PATH, see tests/rules/README.md
   - Still to do (owner): screenshots or demo GIF and the demo video link in the README; ConstructED's judging rules couldn't be read automatically (Devpost blocks bots)
+
+- Docs: how matching is scoped (2026-12-30, branch docs/nationwide-matching, PR #81)
+  - CLAUDE.md and docs/spec.md now say what the app and rules do: "Only my school" is the default; students at different schools only match when BOTH turn on "Anywhere", at the same level and in the same country. Calls stay same-school. (The PR first said nationwide was the default; firestore.rules, auth-guard.js and Settings show it isn't.)
