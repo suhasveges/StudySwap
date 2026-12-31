@@ -7,6 +7,8 @@
 
 **Live app:** https://studyswap-d0cd1.web.app (free, for US middle school, high school and college students, 13+)
 
+[License: MIT](LICENSE) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Rules tests](tests/rules/README.md)
+
 ## The problem
 
 Students leave class with gaps in specific topics. The classmate who could explain it is often sitting a few seats away, but nobody knows who understands what, asking for help feels awkward, and tutoring costs money. Most "study buddy" apps are one-way: a few strong students get flooded with requests and quit.
@@ -45,6 +47,24 @@ Students leave class with gaps in specific topics. The classmate who could expla
 | Calls | Browser-to-browser audio (WebRTC), set up through Firestore |
 | Hosting | Firebase Hosting |
 | Cost | **$0.** Firebase free (Spark) plan only: no paid services, no Cloud Functions |
+
+## Where things are in the code
+
+| What | File |
+|---|---|
+| Mutual matching and the "why you matched" text | `public/js/requests.js` (`matchKind`, `matchReason`), `public/js/home.js` (`matchesForPost`) |
+| Same school, same name | `public/js/school-match.js`, school lists built by `scripts/build-schools.py` |
+| Topic autocorrect | `public/js/topic-check.js`, `public/js/spelling.js` |
+| Chat safety (text and links only) | `public/js/chat-safety.js`, `public/js/text-safety.js` |
+| Audio calls with screen share (WebRTC) | `public/js/calls.js`, `public/js/call-ui.js` |
+| Reports, suspensions and the admin page | `public/js/admin.js`, `public/admin.html` |
+| Who can read and write what | `firestore.rules` |
+| Product spec | `docs/spec.md` |
+
+## How it's tested
+
+- **52 automatic Security Rules tests** (`tests/rules/rules.test.js`) run against the Firebase emulator, a fake database on your own computer. They check, for example, that students at another school stay hidden unless both picked "Anywhere", a connection request with a fake name is refused, a blocked pair can't message, nobody can edit or delete the other person's messages, and calls to another school are refused. Setup: [tests/rules/README.md](tests/rules/README.md). Run: `npm run test:rules`.
+- A hand-run checklist for the parts that need two real people (sign-up, swaps, chat, calls): [docs/testing-checklist.md](docs/testing-checklist.md).
 
 ## Run it yourself
 
