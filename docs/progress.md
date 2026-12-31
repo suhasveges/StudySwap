@@ -453,3 +453,5 @@ Update this at the end of every work session, then commit it.
 
 - Docs: how matching is scoped (2026-12-30, branch docs/nationwide-matching, PR #81)
   - CLAUDE.md and docs/spec.md now say what the app and rules do: "Only my school" is the default; students at different schools only match when BOTH turn on "Anywhere", at the same level and in the same country. Calls stay same-school. (The PR first said nationwide was the default; firestore.rules, auth-guard.js and Settings show it isn't.)
+
+- README: demo video link added (2026-12-30, branch readme-demo-video): https://www.youtube.com/watch?v=rifgcRPLItw ("StudySwap Demo", 3:53, unlisted)
