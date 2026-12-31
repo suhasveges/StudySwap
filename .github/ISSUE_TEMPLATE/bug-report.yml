@@ -1,0 +1,25 @@
+name: Bug report
+description: Something in StudySwap isn't working.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Please **don't include passwords, emails or anyone's personal details**. For a security problem, use the private form in SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: "1. Go to ...  2. Press ...  3. See ..."
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "e.g. iPhone, Safari / Windows laptop, Chrome"

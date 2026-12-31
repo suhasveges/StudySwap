@@ -1,0 +1,15 @@
+name: Feature idea
+description: An idea to make StudySwap better for students.
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Who it helps and why

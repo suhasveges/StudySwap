@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "test:rules": "npx firebase-tools emulators:exec --only firestore --project demo-studyswap \"npm --prefix tests/rules test\""
+  },
   "dependencies": {
     "firebase": "^13.2.0"
   }

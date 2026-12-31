@@ -443,3 +443,10 @@ Update this at the end of every work session, then commit it.
   - Names must be unique in the whole US (same name = same school for matching): repeated names get "(City, ST)"; typed schools get "(ST)"
   - "Memorial HS Frisco" matches "Memorial High School (Frisco, TX)"
 
+
+- Repo ready for judging (2026-12-30, branch repo-standard-files)
+  - GitHub repo made **public** (secret scan of all history first: no keys found; the only emails are the contact ones already on the live site). Homepage, description and topics set; private vulnerability reporting on
+  - Added LICENSE (MIT), SECURITY.md, CONTRIBUTING.md, PR template, bug and idea issue forms
+  - README: links row, "Where things are in the code" table, "How it's tested" section
+  - Root `npm run test:rules` runs the 52 rules tests (52 pass, fail 0). Mac needs Java on PATH, see tests/rules/README.md
+  - Still to do (owner): screenshots or demo GIF and the demo video link in the README; ConstructED's judging rules couldn't be read automatically (Devpost blocks bots)
