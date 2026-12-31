@@ -7,6 +7,8 @@
 
 **Live app:** https://studyswap-d0cd1.web.app (free, for US middle school, high school and college students, 13+)
 
+**Demo video (4 min):** https://www.youtube.com/watch?v=rifgcRPLItw
+
 [License: MIT](LICENSE) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Rules tests](tests/rules/README.md)
 
 ## The problem
