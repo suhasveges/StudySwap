@@ -449,9 +449,18 @@ Update this at the end of every work session, then commit it.
   - Added LICENSE (MIT), SECURITY.md, CONTRIBUTING.md, PR template, bug and idea issue forms
   - README: links row, "Where things are in the code" table, "How it's tested" section
   - Root `npm run test:rules` runs the 52 rules tests (52 pass, fail 0). Mac needs Java on PATH, see tests/rules/README.md
-  - Still to do (owner): screenshots or demo GIF and the demo video link in the README; ConstructED's judging rules couldn't be read automatically (Devpost blocks bots)
+  - PRs #82, #81, #83, #84 merged 2026-12-30 (no app code or rules changed, nothing to deploy)
 
 - Docs: how matching is scoped (2026-12-30, branch docs/nationwide-matching, PR #81)
   - CLAUDE.md and docs/spec.md now say what the app and rules do: "Only my school" is the default; students at different schools only match when BOTH turn on "Anywhere", at the same level and in the same country. Calls stay same-school. (The PR first said nationwide was the default; firestore.rules, auth-guard.js and Settings show it isn't.)
 
 - README: demo video link added (2026-12-30, branch readme-demo-video): https://www.youtube.com/watch?v=rifgcRPLItw ("StudySwap Demo", 3:53, unlisted)
+- README: "No AI needed" line removed from Smart details (2026-12-30, PR #84). The app's help text and the spec still say matching uses rules, not AI (both true)
+
+## Session 2026-12-30: ready for ConstructED judging
+- Done: repo public, standard repo files, README code map + testing + demo video, docs match the matching rules, 52 rules tests pass
+- Skipped on purpose (owner's call): screenshots, checking ConstructED's rules (Devpost blocks automated reading)
+- Open:
+  - Demo video is 3:53: check ConstructED's video length limit
+  - Shlok: PR #81's text was corrected before merging (nationwide is not the default; Only my school is)
+  - Optional later: a Firestore emulator port in firebase.json, since 8080 can clash with other local tools
